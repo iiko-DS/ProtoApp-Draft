@@ -295,9 +295,9 @@
         desc: 'Один и тот же компонент — Input M. Высоту рамки задаёт режим: десктоп 48, мобила 56.',
         options: ['48 px — как на десктопе', '56 px — как на мобиле'] },
 
-      { id: 'q3', cat: 'Списки — List, Menu, Tree', title: 'Высота пункта — List, Menu, Tree, пункты Select', current: 'List/Menu 68 → 72 · Select 68 · Tree 44', action: 'выбрать',
-        desc: 'Высота одной строки списка.',
-        options: ['Однорядный 56, двухрядный 72 — единое', 'Как сейчас: 68 / 72 / 44'] },
+      { id: 'q3', cat: 'Списки — List, Menu, Tree', title: 'Высота пункта — List, Menu, Tree, пункты Select', current: 'мобила: List 72 · Menu 72 · Select 68 · Tree 72', action: 'выбрать',
+        desc: 'Высота одного пункта в мобильном слое — из стендов компонентов.',
+        options: ['Как в компонентах: List 72 · Menu 72 · Select 68 · Tree 72', 'Все 72 — подтянуть Select'] },
       { id: 'btnh', cat: 'Кнопки — Button, Button Group, Button Icon, Button Toggle', title: 'Высота кнопки M — Button, Button Group, Button Toggle', current: '44 (12/16); S 28, XS 24', action: 'выбрать',
         desc: 'Высота кнопки среднего размера.',
         options: ['44 px — как сейчас', '48 px'] },
@@ -531,6 +531,43 @@
       var btn = function (label, style) {
         return '<button type="button" class="ds-btn ds-btn--m ds-btn--filled ds-btn--accent" style="' + (style || '') + '"><span class="ds-btn__label">' + label + '</span></button>';
       };
+      /* Пункты списков — точная разметка стендов List_DS, Menu_DS, Select_DS, Tree_DS.
+         Высоту даёт css компонента (мобила: List/Menu/Tree 72, Select 68). single — без подписи сверху. */
+      var svgIco = function (name) { return '<svg class="i-' + name + '" data-ds-icon="1" aria-hidden="true" focusable="false"></svg>'; };
+      var itemMarkup = function (kind, single, pad, extra) {
+        var add = (pad ? 'padding:' + pad + ';' : '') + (extra || '');
+        var up = function (cls) { return single ? '' : '<span class="' + cls + '__label-up">Label up</span>'; };
+        var down = function (cls) { return single ? '' : '<span class="' + cls + '__label-down">Label down</span>'; };
+        if (kind === 'list') {
+          return '<div class="ds-list-item" role="button" tabindex="0" style="width:100%;' + add + '">' +
+            '<span class="ds-list-item__element-left">' + svgIco('check_box_outline_blank') + '</span>' +
+            '<div class="ds-list-item__content">' + up('ds-list-item') +
+              '<span class="ds-list-item__text">List item text</span>' + down('ds-list-item') +
+            '</div>' +
+            '<span class="ds-list-item__element-right">' + svgIco('info') + '</span></div>';
+        }
+        if (kind === 'menu') {
+          return '<div class="ds-menu-container" style="width:100%"><div class="ds-menu-container__content">' +
+            '<div class="ds-menu-item" style="' + add + '">' +
+              '<div class="ds-menu-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></div>' +
+              '<div class="ds-menu-item__content">' + up('ds-menu-item') +
+                '<span class="ds-menu-item__text">Menu item text</span>' + down('ds-menu-item') +
+              '</div>' +
+              '<div class="ds-menu-item__element-right"><span class="ds-menu-item__icon">' + svgIco('info') + '</span></div>' +
+            '</div></div></div>';
+        }
+        if (kind === 'select') {
+          return '<div class="ds-select-container" style="width:100%"><div class="ds-select-container__content">' +
+            '<div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="' + add + '">' +
+              '<div class="ds-select-item__content">' + up('ds-select-item') +
+                '<span class="ds-select-item__label">Select item text</span>' + down('ds-select-item') +
+              '</div></div></div></div>';
+        }
+        return '<div class="ds-list-item" role="button" tabindex="0" style="width:100%;' + add + '">' +
+          '<span class="ds-list-item__element-left">' + svgIco('keyboard_arrow_right') + '</span>' +
+          '<div class="ds-list-item__content"><span class="ds-list-item__text">Tree item text</span></div>' +
+          '<span class="ds-list-item__element-right">' + svgIco('info') + '</span></div>';
+      };
       var ic = function (name, sizeCls) {
         return '<span class="ds-icon-size ds-icon-size--' + (sizeCls || '5x') + '"><svg class="i-' + name + '" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>';
       };
@@ -752,58 +789,18 @@
         };
       };
       R.listrow = function (v) {
-        var ansSingle = v.indexOf('Однорядный') === 0;
-        var single = false;
-        var svg = function (name) { return '<svg class="i-' + name + '" data-ds-icon="1" aria-hidden="true" focusable="false"></svg>'; };
-        var listRow = function () {
-          return '<div class="ds-list-item" role="button" tabindex="0" style="width:100%">' +
-            '<span class="ds-list-item__element-left">' + svg('check_box_outline_blank') + '</span>' +
-            '<div class="ds-list-item__content">' +
-              (single ? '' : '<span class="ds-list-item__label-up">Label up</span>') +
-              '<span class="ds-list-item__text">List item text</span>' +
-              (single ? '' : '<span class="ds-list-item__label-down">Label down</span>') +
-            '</div>' +
-            '<span class="ds-list-item__element-right">' + svg('info') + '</span></div>';
-        };
-        var menuRowReal = function () {
-          return '<div class="ds-menu-container" style="width:100%"><div class="ds-menu-container__content">' +
-            '<div class="ds-menu-item">' +
-              '<div class="ds-menu-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></div>' +
-              '<div class="ds-menu-item__content">' +
-                (single ? '' : '<span class="ds-menu-item__label-up">Label up</span>') +
-                '<span class="ds-menu-item__text">Menu item text</span>' +
-                (single ? '' : '<span class="ds-menu-item__label-down">Label down</span>') +
-              '</div>' +
-              '<div class="ds-menu-item__element-right"><span class="ds-menu-item__icon">' + svg('info') + '</span></div>' +
-            '</div></div></div>';
-        };
-        var selectRowReal = function () {
-          return '<div class="ds-select-container" style="width:100%"><div class="ds-select-container__content">' +
-            '<div class="ds-select-item ds-select-item--false" role="option" tabindex="-1">' +
-              '<div class="ds-select-item__content">' +
-                (single ? '' : '<span class="ds-select-item__label-up">Label up</span>') +
-                '<span class="ds-select-item__label">Select item text</span>' +
-                (single ? '' : '<span class="ds-select-item__label-down">Label down</span>') +
-              '</div></div></div></div>';
-        };
-        var treeRowReal = function () {
-          return '<div class="ds-list-item" role="button" tabindex="0" style="width:100%">' +
-            '<span class="ds-list-item__element-left">' + svg('keyboard_arrow_right') + '</span>' +
-            '<div class="ds-list-item__content"><span class="ds-list-item__text">Tree item text</span></div>' +
-            '<span class="ds-list-item__element-right">' + svg('info') + '</span></div>';
-        };
-        var set = function (one) {
-          single = one;
+        var all72 = v.indexOf('Все 72') === 0;
+        var set = function (withoutLabels, select72) {
           return stack(
-            part('Menu item', menuRowReal()) +
-            part('Select item', selectRowReal()) +
-            part('List item', listRow()) +
-            part('Tree item', treeRowReal())
+            part('Menu item', itemMarkup('menu', withoutLabels)) +
+            part('Select item', itemMarkup('select', withoutLabels, '', select72 ? 'min-height:72px;' : '')) +
+            part('List item', itemMarkup('list', withoutLabels)) +
+            part('Tree item', itemMarkup('tree', withoutLabels))
           );
         };
         return {
-          desktop: set(false) + note('на десктопе — подпись + текст + подпись, высоту дают паддинги пункта'),
-          mobile: set(ansSingle) + note(ansSingle ? 'выбрано: подписи убраны — пункты свернулись сами' : 'как сейчас: подписи сверху и снизу — пункт выше')
+          desktop: set(false, false) + note('на десктопе пункты 68 — высота из css компонента'),
+          mobile: set(false, all72) + note(all72 ? 'выбрано: Select 72 — как остальные пункты' : 'как в компонентах: Select 68, остальные 72')
         };
       };
       R.fieldheight = function (v) {
@@ -885,18 +882,14 @@
       R.rowpad = function (v) {
         var a = v.indexOf('16 по') === 0;
         var set = function (unified) {
-          var pad = unified ? 'padding:12px 16px;' : '';
-          var listStyle = 'width:100%;' + pad;
-          var menuI = menuRow(0).replace('class="ds-menu-item" style="width:100%;', 'class="ds-menu-item" style="width:100%;' + pad);
-          var selI = selectRow(0).replace('class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="width:100%;', 'class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="width:100%;' + pad);
-          var treeI = treeRow(0).replace('class="ds-list-item" style="width:100%;', 'class="ds-list-item" style="width:100%;' + pad);
+          var pad = unified ? '12px 16px' : '';
           var hint = unified ? hintHtml(12, 16) : hintHtml(8, 12);
           return stack(
-            part('Expansion Panel', expansion('12px 16px')) +
-            part('List item', listItem('', '', listStyle)) +
-            part('Menu item', menuI) +
-            part('Select item', selI) +
-            part('Tree item', treeI) +
+            part('Expansion Panel', expansion(unified ? '12px 16px' : '')) +
+            part('List item', itemMarkup('list', false, pad)) +
+            part('Menu item', itemMarkup('menu', false, pad)) +
+            part('Select item', itemMarkup('select', false, pad)) +
+            part('Tree item', itemMarkup('tree', false, pad)) +
             part('Hint', hint) +
             part('Sidenav item', navItem())
           );
@@ -1434,7 +1427,7 @@
     }
     document.addEventListener('mousemove', function (e) {
       if (!tapCursorEl) return;
-      var inside = e.target && e.target.closest ? e.target.closest('.sv-demo__panel--mob') : null;
+      var inside = e.target && e.target.closest ? e.target.closest('.sv-q[data-id="q1"] .sv-demo__panel--mob') : null;
       if (inside) {
         tapCursorEl.style.display = 'block';
         tapCursorEl.style.left = e.clientX + 'px';
@@ -1761,7 +1754,10 @@
         return;
       }
       showGh('Загружаем ответы из GitHub…', true);
-      fetch('https://api.github.com/repos/' + repo + '/issues?state=all&labels=' + encodeURIComponent(GH_LABEL) + '&per_page=100', {
+      /* Метку может поставить только участник с правами записи, поэтому ответы ищем
+         и по метке, и по заголовку [survey-mobile] — так они подхватятся, даже если
+         дизайнер создал issue без метки. */
+      fetch('https://api.github.com/repos/' + repo + '/issues?state=all&per_page=100&sort=updated', {
         headers: { 'Accept': 'application/vnd.github+json' }
       }).then(function (res) {
         if (res.status === 403) throw new Error('GitHub ограничил запросы (лимит 60 в час). Повторите позже.');
@@ -1773,6 +1769,9 @@
         var added = 0;
         issues.forEach(function (issue) {
           if (issue.pull_request) return;
+          var title = String(issue.title || '');
+          var labels = (issue.labels || []).map(function (l) { return typeof l === 'string' ? l : (l && l.name) || ''; });
+          if (title.indexOf('[survey-mobile]') !== 0 && labels.indexOf(GH_LABEL) < 0) return;
           var data = extractIssueJson(issue.body || '');
           if (!data || !data.answers || typeof data.answers !== 'object') return;
           var author = String(data.author || (issue.user && issue.user.login) || '').trim();
@@ -2128,5 +2127,7 @@
     };
   })();
   </script>
+  <!-- Инспектор размеров: Ctrl — навести, Ctrl+клик — закрепить, Esc — закрыть -->
+  <script src="../../_prototype/measure.js"></script>
 </body>
 </html>
