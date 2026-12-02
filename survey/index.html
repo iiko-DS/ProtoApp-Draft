@@ -767,12 +767,13 @@
       R.tap = function (v) {
         var button = btn('Кнопка');
         var input = '<div style="width:100%">' + field('Label') + '</div>';
+        var mobInput = '<div style="width:100%">' + field('Label', 'height:' + tapSize() + 'px') + '</div>';
         return {
           desktop: stack(part('Button', button) + part('Form Field Input', input)) + note('мышь — зона нажатия не нужна'),
           mobile: stack(
             part('Button · ' + tapSize(), btn('Кнопка', 'height:' + tapSize() + 'px;min-height:' + tapSize() + 'px')) +
-            part('Form Field Input · поле 56', input)
-          ) + note('кнопка ' + tapSize() + ' · поле 56')
+            part('Form Field Input · ' + tapSize(), mobInput)
+          ) + note('кнопка ' + tapSize() + ' · поле ' + tapSize())
         };
       };
       R.rowmin = function (v) {
