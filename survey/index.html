@@ -319,10 +319,6 @@
       { id: 'q6', cat: 'Оверлеи — Dialog, Backdrop, Snackbar, Hint, Banners', title: 'Боковые паддинги панелей — Dialog, шторка, Banners, шапка', current: '16; у Dialog 24', action: 'выбрать',
         desc: 'Отступы от края панелей и шапки.',
         options: ['16 px везде', '16 px, в Dialog 24 — как сейчас'] },
-      { id: 'q19', cat: 'Оверлеи — Dialog, Backdrop, Snackbar, Hint, Banners', title: 'Жесты — Menu, Snackbar, Hint', current: 'свайп — Menu и Snackbar; long-press — Hint', action: 'выбрать',
-        desc: 'Свайп вниз закрывает Menu и Snackbar; Hint вызывается долгим нажатием.',
-        options: ['Свайп вниз — Menu и Snackbar; long-press — Hint (как сейчас)', 'Свайп вниз — Menu и Snackbar; Hint без жестов', 'Без жестов везде'] },
-
       { id: 'q2', cat: 'Навигация — Sidenav, Tabs, Stepper', title: 'Минимальная высота нажимаемой строки — Sidenav, Tabs, Stepper', current: 'Sidenav 56 · Tabs 48 · Stepper 44', action: 'подтвердить',
         desc: 'Минимальная высота кликабельной строки вне списков.',
         options: ['44 px', '48 px — как минимум сейчас'] },
@@ -335,7 +331,7 @@
       q11: 'width', q7: 'rowpad', q18: 'scroll', q21: 'fullscreen',
       q20: 'overlays', q4: 'fieldheight', q3: 'listrow',
       btnh: 'btnheight', btnw: 'btnwidth', btntgl: 'btntoggle', q9: 'support', q4b: 'chipheight',
-      q6: 'panelpad', q19: 'gestures', q2: 'rowmin', qbadge: 'badgestatus'
+      q6: 'panelpad', q2: 'rowmin', qbadge: 'badgestatus'
     };
 
     var DEMOS = {
@@ -1106,21 +1102,19 @@
       };
       R.gestures = function (v) {
         var none = v.indexOf('Без жестов') === 0;
-        var longPress = v.indexOf('Свайп вниз — Menu и Snackbar; long-press') === 0;
         var swipe = !none;
         var deskSet = function () {
-          return stack(part('Menu item', menuRow(0)) + part('Snackbar', snackbarHtml()) + part('Hint', hintHtml(8, 12)));
+          return stack(part('Menu item', menuRow(0)) + part('Snackbar', snackbarHtml()));
         };
         var mobSet = function () {
           return stack(
             part('Menu item', (swipe ? '<span class="sv-grip"></span>' : '') + menuRow(0)) +
-            part('Snackbar', snackbarHtml()) +
-            (longPress ? part('Hint', hintHtml(8, 12)) : '')
+            part('Snackbar', snackbarHtml())
           );
         };
         return {
           desktop: deskSet() + note('мышь — клик, без жестов'),
-          mobile: mobSet() + note(none ? 'без жестов' : ('свайп — Menu и Snackbar' + (longPress ? '; long-press — Hint' : '; Hint без жестов')))
+          mobile: mobSet() + note(none ? 'без жестов' : 'свайп вниз — Menu и Snackbar')
         };
       };
       R.overlays = function (v) {
@@ -1294,37 +1288,58 @@
       };
       R.badgestatus = function (v) {
         var desk = v.indexOf('Остаётся') === 0;
-        var badges = '<div style="display:flex;align-items:center;gap:8px">' +
-          '<span class="ds-badge ds-badge--counter ds-badge--accent">5</span>' +
-          '<span class="ds-badge ds-badge--counter ds-badge--positive">99+</span>' +
-          '<span class="ds-badge ds-badge--point ds-badge--negative"></span>' +
-          '</div>';
-        var statusEl = function (style, type, label, withIcon) {
-          return '<div class="ds-status ds-status--' + style + ' ds-status--' + type + '" style="align-self:flex-start">' +
-            (withIcon ? '<span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon">' + ic('info', '4x') + '</span></span></span>' : '') +
-            '<span class="ds-status__label">' + label + '</span>' +
+        var svg = function (name) { return '<svg class="i-' + name + '" data-ds-icon="1" aria-hidden="true" focusable="false"></svg>'; };
+        /* Badge на носителе: смещение — половина габарита за верхний правый угол
+           (счётчик −9/−9, точка −4/−4) — правило стенда Badge_DS, обвязка места */
+        var badgeOnBtn = '<span style="position:relative;display:inline-flex;margin:9px 9px 9px 0">' +
+            '<button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></button>' +
+            '<span class="ds-badge ds-badge--counter ds-badge--positive" style="position:absolute;top:-9px;right:-9px">7</span>' +
+          '</span>';
+        var badgeOnIcon = '<span style="position:relative;display:inline-flex;margin:9px 9px 9px 0">' +
+            '<button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" aria-label="Уведомления">' +
+              '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x">' + svg('notifications') + '</span></span>' +
+            '</button>' +
+            '<span class="ds-badge ds-badge--point ds-badge--negative" style="position:absolute;top:-4px;right:-4px"></span>' +
+          '</span>';
+        var badges = '<div style="display:flex;align-items:flex-start;gap:16px">' + badgeOnBtn + badgeOnIcon + '</div>';
+        /* Status — в строке списка (реальный List item + Status в правом слоте) */
+        var statusRow = function (text, style, label) {
+          return '<div class="ds-list-item" style="width:100%">' +
+            '<div class="ds-list-item__content"><span class="ds-list-item__text">' + text + '</span></div>' +
+            '<span class="ds-list-item__element-right"><span class="ds-status ds-status--' + style + ' ds-status--filled"><span class="ds-status__label">' + label + '</span></span></span>' +
             '</div>';
         };
-        var status = '<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">' +
-          statusEl('accent', 'filled', 'Активно', true) +
-          statusEl('positive', 'filled', 'Готово', true) +
-          statusEl('warning', 'filled', 'В работе', true) +
-          statusEl('negative', 'filled', 'Отклонён', true) +
+        var status = '<div style="display:flex;flex-direction:column;width:100%">' +
+            statusRow('Заказ № 1284', 'positive', 'Готово') +
+            statusRow('Заказ № 1285', 'warning', 'В работе') +
+            statusRow('Заказ № 1286', 'negative', 'Отклонён') +
           '</div>';
-        var stepRow = function (rowH) {
-          var items = ['Концепция', 'Название и адрес', 'Меню'];
-          var div = '<span class="ds-stepper__divider"></span>';
-          return '<div class="ds-stepper">' +
-            items.map(function (t, i) {
-              return '<span class="ds-step' + (i === 0 ? ' ds-step--selected' : '') + '" style="min-height:' + rowH + 'px"><span class="ds-step__num">' + (i + 1) + '</span>' + t + '</span>' + (i < items.length - 1 ? div : '');
+        /* Stepper — как в живом примере стенда: шаги + счётчик + кнопки */
+        var stepper = function (vertical) {
+          var names = ['Концепция', 'Название и адрес', 'Меню'];
+          var row = '<div class="ds-stepper' + (vertical ? ' ds-stepper--vertical' : '') + '">' +
+            names.map(function (t, i) {
+              return '<button type="button" class="ds-step' + (i === 0 ? ' ds-step--selected' : '') + '">' + t + '</button>' +
+                (i < names.length - 1 ? '<span class="ds-stepper__divider"></span>' : '');
             }).join('') + '</div>';
+          var controls = '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;margin-top:12px">' +
+              '<span class="ds-text-body-s-14-normal-regular">1 из 3</span>' +
+              '<span style="display:flex;gap:8px">' +
+                '<button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" disabled><span class="ds-btn__label">Назад</span></button>' +
+                '<button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Далее</span></button>' +
+              '</span></div>';
+          return row + controls;
         };
         return {
-          desktop: stack(part('Badge', badges) + part('Status · с подложкой', status) + part('Stepper', stepRow(24))) + note('Badge 19×18, точка 8×8 · Status 24 и 12/16 · шаг Stepper 24'),
+          desktop: stack(
+            part('Badge на кнопке и на кнопке-иконке', badges) +
+            part('Status в строке списка', status) +
+            part('Stepper в форме', stepper(false))
+          ) + note('Badge 19×18, точка 8×8 · Status 24 и 12/16 · шаг Stepper 24'),
           mobile: stack(
-            part('Badge', badges) +
-            part(desk ? 'Status · с подложкой — как на десктопе' : 'Status · с подложкой — как сейчас', desk ? '<div data-mode="desktop">' + status + '</div>' : status) +
-            part(desk ? 'Stepper — как на десктопе' : 'Stepper — как сейчас', stepRow(desk ? 24 : 48))
+            part('Badge на кнопке и на кнопке-иконке', badges) +
+            part(desk ? 'Status в строке списка — как на десктопе' : 'Status в строке списка', desk ? '<div data-mode="desktop" style="width:100%">' + status + '</div>' : status) +
+            part(desk ? 'Stepper в форме — как на десктопе' : 'Stepper в форме', desk ? '<div data-mode="desktop" style="width:100%">' + stepper(false) + '</div>' : stepper(true))
           ) + note(desk ? 'Status 24 и 12/16, шаг Stepper 24 — как на десктопе' : 'Status 32 и 14/20, шаг Stepper 48 — как сейчас')
         };
       };
