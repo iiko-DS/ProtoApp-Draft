@@ -1,0 +1,2117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мобильная версия ДС — общие решения</title>
+  <link rel="stylesheet" href="../../Design-System/components-web/font.css">
+  <link rel="stylesheet" href="../../Design-System/components-web/tokens.css">
+  <link rel="stylesheet" href="../../Design-System/components-web/components/index.css">
+  <link rel="stylesheet" href="../../Design-System/components-web/components/Checkbox_DS/checkbox.css">
+  <link rel="stylesheet" href="../../Design-System/components-web/components/Checkbox_DS/checkbox-icons.css">
+  <link rel="stylesheet" href="../../Design-System/components-web/components/Radio-Button_DS/radio-icons.css">
+  <link rel="stylesheet" href="../../Design-System/components-mobile/modes.css">
+  <link rel="stylesheet" href="../../Design-System/components-mobile/components/index.css">
+  <link rel="stylesheet" href="../../Design-System/components-web/fixes.css">
+  <link rel="stylesheet" href="../../Design-System/icons/icons.css">
+  <link rel="stylesheet" href="../../Design-System/organisms/app-header/app-header.css">
+  <style>
+    :root {
+      --sv-bg: #f5f6f8;
+      --sv-card: #ffffff;
+      --sv-border: #e0e0e0;
+      --sv-text: var(--ds-color-text-primary, #212121);
+      --sv-text-2: var(--ds-color-text-secondary, #616161);
+      --sv-accent: var(--ds-palette-accent-500, #448aff);
+      --sv-radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--sv-bg);
+      color: var(--sv-text);
+      font-family: var(--ds-font-family, Roboto, Arial, sans-serif);
+      -webkit-font-smoothing: antialiased;
+    }
+    .sv-wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 72px; }
+
+    /* ── Шапка ─────────────────────────────────────────────── */
+    .sv-head { margin-bottom: 24px; }
+    .sv-h1 { margin: 0 0 8px; font-size: 24px; line-height: 32px; font-weight: 500; }
+    .sv-lead { margin: 0 0 16px; font-size: 14px; line-height: 20px; color: var(--sv-text-2); max-width: 720px; }
+    .sv-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .sv-name { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+    .sv-name label { font-size: 12px; line-height: 16px; color: var(--sv-text-2); white-space: nowrap; }
+
+    /* ── Поля (нативные, оформлены токенами ДС) ────────────── */
+    .sv-input, .sv-textarea {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid var(--sv-border);
+      border-radius: var(--sv-radius);
+      background: #fff;
+      font: 400 14px/20px var(--ds-font-family, Roboto, Arial, sans-serif);
+      color: var(--sv-text);
+      outline: none;
+    }
+    .sv-textarea { min-height: 64px; padding: 10px 16px; resize: vertical; }
+    .sv-input:focus, .sv-textarea:focus { border-color: var(--sv-accent); }
+    .sv-input::placeholder, .sv-textarea::placeholder { color: #9e9e9e; }
+    .sv-name .sv-input { width: 200px; min-height: 40px; padding: 8px 12px; }
+
+    /* ── Карточки вопросов ─────────────────────────────────── */
+    .sv-cat { margin: 32px 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
+    .sv-q {
+      background: var(--sv-card);
+      border: 1px solid var(--sv-border);
+      border-radius: var(--sv-radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .sv-q__head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+    .sv-q__num {
+      flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px;
+      background: var(--ds-palette-accent-50, #eef4ff); color: var(--sv-accent);
+      font-size: 13px; line-height: 28px; font-weight: 500; text-align: center;
+    }
+    .sv-q__title { margin: 2px 0 4px; font-size: 14px; line-height: 20px; font-weight: 500; }
+    .sv-q__meta { margin: 0; font-size: 12px; line-height: 16px; color: var(--sv-text-2); }
+    .sv-q__desc { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: #616161; }
+    .sv-q__act { color: var(--sv-accent); }
+    .sv-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+
+    /* Радиокнопка — вид по ДС, но без внешних файлов */
+    .sv-radio { position: relative; display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+    .sv-radio__input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .sv-radio__box { flex: 0 0 auto; width: 20px; height: 20px; border: 2px solid #757575; border-radius: 50%; position: relative; box-sizing: border-box; }
+    .sv-radio__input:checked + .sv-radio__box { border-color: #448aff; }
+    .sv-radio__input:checked + .sv-radio__box::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: #448aff; }
+    .sv-radio__input:focus-visible + .sv-radio__box { box-shadow: 0 0 0 2px #a8c9ff; }
+    .sv-radio__label { font-size: 14px; line-height: 20px; }
+
+    /* Кнопки — вид по ДС (M, радиус 8, accent/neutral) */
+    .sv-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; padding: 8px 12px; border: 0; border-radius: 8px;
+      background: transparent; color: #448aff; cursor: pointer;
+      font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500;
+    }
+    .sv-btn:focus-visible { outline: 2px solid #a8c9ff; outline-offset: 2px; }
+    .sv-btn--accent { background: #448aff; color: #fff; }
+    .sv-btn--accent:hover { background: #2f7bf5; }
+    .sv-btn--text:hover { background: #eef4ff; }
+    .sv-btn--outlined { border: 1px solid #e0e0e0; color: #212121; }
+    .sv-btn--outlined:hover { background: #fafafa; }
+    .sv-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sv-extra .sv-input { min-height: 40px; padding: 8px 12px; }
+    @media (max-width: 640px) {
+      .sv-extra { grid-template-columns: 1fr; }
+      .sv-demo { grid-template-columns: 1fr; }
+      .sv-name { margin-left: 0; width: 100%; }
+      .sv-name .sv-input { flex: 1 1 auto; width: auto; }
+      .sv-tabs { align-items: stretch; }
+    }
+
+    /* ── Визуальные примеры ───────────────────────────────── */
+    .sv-demo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+    .sv-demo__panel { min-width: 0; border: 1px solid var(--sv-border); border-radius: 8px; background: #fafafa; padding: 8px; }
+    .sv-demo__cap { display: block; font-size: 11px; line-height: 14px; color: #616161; margin-bottom: 6px; }
+    .sv-demo__stage { min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow: hidden; padding-left: 8px; box-sizing: border-box; }
+    .sv-demo__stage > * { max-width: 100%; }
+    /* Обвязка примеров: у частей Dialog в css ДС артбордная ширина 500 — в примерах по ширине блока */
+    .sv-demo__stage .ds-dialog-header,
+    .sv-demo__stage .ds-dialog-content,
+    .sv-demo__stage .ds-dialog-footer { width: 100%; min-width: 0; }
+    .sv-demo__stage .ds-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .sv-demo__stage .ds-tabs::-webkit-scrollbar { display: none; }
+    .sv-demo__stage .ds-chips { flex: 0 0 auto; }
+    .sv-demo__stage .ds-chips__chip-text { white-space: nowrap; }
+    .sv-demo__stage--mob { }
+    .sv-demo__panel--mob, .sv-demo__panel--mob * { cursor: none; }
+    .sv-tap-cursor { position: fixed; left: 0; top: 0; display: none; border-radius: 50%; background: rgba(68,138,255,.45); pointer-events: none; z-index: 9999; transform: translate(-50%,-50%); }
+    .sv-demo__note { font-size: 11px; line-height: 14px; color: #9e9e9e; text-align: center; }
+    .sv-demo__btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #448aff; border-radius: 8px; color: #fff; font-size: 12px; line-height: 1; }
+    .sv-demo__hit { display: flex; align-items: center; justify-content: center; border-radius: 8px; }
+    .sv-demo__field { width: 100%; background: #fff; border: 1px solid #9e9e9e; border-radius: 12px; display: flex; align-items: center; font-size: 12px; color: #212121; }
+    .sv-demo__rowline { width: 100%; display: flex; align-items: center; gap: 8px; background: #fff; border-bottom: 1px solid #e0e0e0; font-size: 12px; color: #212121; }
+    .sv-demo__chip { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 16px; background: #eef4ff; color: #448aff; font-size: 12px; white-space: nowrap; }
+    .sv-demo__card { background: #fff; border: 1px solid #e0e0e0; box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 12px; font-size: 12px; text-align: center; }
+    .sv-demo__panelbox { width: 100%; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; }
+    .sv-demo__inner { background: #eef4ff; border-radius: 4px; color: #448aff; font-size: 11px; text-align: center; padding: 6px; }
+    .sv-demo__glyph { display: inline-block; background: #616161; border-radius: 4px; }
+    .sv-demo__icon { display: inline-block; width: 16px; height: 16px; background: #9e9e9e; border-radius: 4px; flex: 0 0 auto; }
+    .sv-demo__check { display: inline-block; width: 18px; height: 18px; border: 2px solid #448aff; border-radius: 50%; flex: 0 0 auto; }
+    .sv-demo__long { width: 100%; font-size: 12px; color: #212121; }
+    .sv-hit { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+    .sv-hit--row { display: flex; width: 100%; }
+    .sv-hit--zone { outline: 1px dashed #a8c9ff; outline-offset: 2px; border-radius: 10px; background: rgba(68,138,255,.05); }
+    .sv-grip { display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--ds-color-stroke-default, #e0e0e0); margin: 0 auto 4px; }
+    .sv-scrollx { cursor: grab; touch-action: pan-x; }
+    .sv-scrollx:active { cursor: grabbing; }
+    [data-q10-screen] .ds-autocomplete-form,
+    [data-q10-screen] .ds-select-form { width: 100% !important; min-width: 0 !important; }
+    [data-q10-screen] .ds-input { width: 100% !important; min-width: 0 !important; }
+    [data-q10-panel] .ds-select-container,
+    [data-q10-sheet-body] .ds-select-container { min-height: 0 !important; width: 100% !important; max-height: 300px; overflow-y: auto; overflow-x: hidden; }
+    [data-q10-panel] .ds-select-item,
+    [data-q10-sheet-body] .ds-select-item { width: 100%; }
+    [data-q10-panel] .ds-select-container__content,
+    [data-q10-sheet-body] .ds-select-container__content { display: flex; flex-direction: column; }
+    .sv-tapzone { display: flex; align-items: center; justify-content: center; background: rgba(68,138,255,.12); border-radius: 10px; box-sizing: border-box; }
+    .sv-sheet-flat .ds-menu-container,
+    .sv-sheet-flat .ds-select-container,
+    .sv-sheet-flat .ds-hint-container,
+    .sv-sheet-flat .ds-dialog-view { min-height: 0 !important; width: 100% !important; max-width: none !important; box-shadow: none !important; border-radius: 0 !important; background: transparent !important; gap: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+    .sv-sheet-flat .ds-menu-item,
+    .sv-sheet-flat .ds-select-item { width: 100% !important; background: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+    .sv-screen { display: flex; flex-direction: column; width: 100%; border: 1px solid var(--sv-border); border-radius: 12px; overflow: hidden; background: #fff; }
+    .sv-inset { display: flex; align-items: center; justify-content: center; width: 100%; background: #eeeeee; color: #9e9e9e; font-size: 10px; line-height: 12px; }
+    .sv-inset--top { height: 44px; }
+    .sv-inset--bottom { height: 34px; }
+    @media (max-width: 640px) {
+      .sv-wrap { padding: 16px 8px 56px; }
+      .sv-q { padding: 8px; }
+      .sv-demo { grid-template-columns: 1fr; }
+      .sv-demo__panel { padding: 0; border: 0; background: none; }
+    }
+
+    /* ── Панель действий ───────────────────────────────────── */
+    .sv-bar {
+      position: sticky; bottom: 0; z-index: 10;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-top: 16px; padding: 12px 16px;
+      background: rgba(255,255,255,.96); border: 1px solid var(--sv-border);
+      border-radius: var(--sv-radius); backdrop-filter: blur(6px);
+    }
+    .sv-progress { font-size: 13px; line-height: 18px; color: var(--sv-text-2); margin-right: auto; }
+    .sv-progress b { color: var(--sv-text); font-weight: 500; }
+    .sv-msg { font-size: 13px; line-height: 18px; color: #b3261e; }
+    .sv-msg--ok { color: #2e7d32; }
+
+    /* ── Аналитика ─────────────────────────────────────────── */
+    .sv-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+    .sv-file {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 999px;
+      background: #eef4ff; color: var(--sv-accent); font-size: 12px; line-height: 16px;
+    }
+    .sv-file button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0; }
+    .sv-summary { margin: 16px 0 0; font-size: 14px; line-height: 20px; }
+    .sv-summary b { font-weight: 500; }
+    .sv-badge { display: inline-block; margin: 4px 0 12px; padding: 2px 10px; border-radius: 999px; font-size: 12px; line-height: 18px; }
+    .sv-badge--ok { background: #e8f5e9; color: #2e7d32; }
+    .sv-badge--split { background: #fff8e1; color: #b26a00; }
+    .sv-badge--none { background: #eee; color: #616161; }
+    .sv-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 18px; margin: 4px 0 8px; }
+    .sv-table th, .sv-table td { padding: 6px 8px; border: 1px solid var(--sv-border); text-align: left; vertical-align: top; }
+    .sv-table th { background: #fafafa; font-weight: 500; }
+    .sv-table td:first-child { width: 45%; }
+    .sv-comments { margin: 4px 0 0; font-size: 12px; line-height: 18px; color: var(--sv-text-2); }
+    .sv-analytics-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+    .sv-empty { padding: 24px; text-align: center; color: var(--sv-text-2); font-size: 14px; }
+    .sv-note { margin-top: 24px; font-size: 12px; line-height: 16px; color: #9e9e9e; }
+  </style>
+</head>
+<body>
+  <div class="sv-wrap">
+    <header class="sv-head">
+      <h1 class="sv-h1">Мобильная версия ДС — общие решения</h1>
+      <p class="sv-lead">Отметьте по каждому пункту один вариант или впишите своё значение. Черновик сохраняется в браузере — можно закрыть страницу и вернуться. В конце нажмите «Сохранить в GitHub» — ответы останутся в issues общего репозитория, либо «Скачать мои ответы» и отправьте файл.</p>
+      <div class="sv-tabs" role="group" aria-label="Раздел">
+        <button type="button" class="sv-btn sv-btn--accent" id="tab-form" aria-pressed="true">Анкета</button>
+        <button type="button" class="sv-btn sv-btn--text" id="tab-analytics" aria-pressed="false">Аналитика</button>
+        <span class="sv-name">
+          <label for="sv-name">Имя дизайнера</label>
+          <input class="sv-input" id="sv-name" type="text" placeholder="Ваше имя" autocomplete="name">
+        </span>
+      </div>
+    </header>
+
+    <section id="view-form">
+      <div id="sv-questions"></div>
+      <div class="sv-bar">
+        <span class="sv-progress" id="sv-progress">Отвечено: <b>0</b> из 21</span>
+        <span class="sv-msg" id="sv-msg" role="status"></span>
+        <button type="button" class="sv-btn sv-btn--text" id="sv-reset">Очистить</button>
+        <button type="button" class="sv-btn sv-btn--outlined" id="sv-github">Сохранить в GitHub</button>
+        <button type="button" class="sv-btn sv-btn--accent" id="sv-download">Скачать мои ответы</button>
+      </div>
+    </section>
+
+    <section id="view-analytics" hidden>
+      <div id="sv-analytics"><p class="sv-empty">Загружаем ответы из GitHub…</p></div>
+      <p class="sv-summary" id="sv-summary"></p>
+      <div class="sv-files" id="sv-files-list"></div>
+      <div class="sv-analytics-actions">
+        <button type="button" class="sv-btn sv-btn--outlined" id="sv-gh-load">Обновить из GitHub</button>
+        <button type="button" class="sv-btn sv-btn--outlined" id="sv-csv">Экспорт CSV</button>
+        <button type="button" class="sv-btn sv-btn--text" id="sv-clear">Очистить</button>
+      </div>
+      <p class="sv-msg" id="sv-gh-msg" role="status"></p>
+    </section>
+
+    <p class="sv-note">Ответы хранятся в issues репозитория; аналитика читает их через GitHub API прямо в браузере.</p>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var QUESTIONS = [
+      { id: 'q1', cat: 'Глобальные значения', title: 'Минимальная тач-цель — глобально для всех компонентов', current: '44', action: 'подтвердить',
+        desc: 'Невидимая зона нажатия вокруг интерактивного элемента — единое значение для всех компонентов. Исключение — иконки: у них зона 32 px (вопрос 2).',
+        options: ['44 px — как сейчас', '48 px'] },
+      { id: 'q5', cat: 'Глобальные значения', title: 'Размер иконки — Button Icon, Dialog, Search, Stepper, Timepicker, Datepicker, Card, Table, Sidenav, шапка, Icon Size', current: '20 + 24 в крестиках, стрелках, действиях и шапке', action: 'выбрать',
+        desc: '24 px — все иконки одинаковые; либо как сейчас: 20 px обычные и 24 px в крестиках, стрелках, действиях и шапке. **Зона нажатия у иконок — 32 px (исключение из общего правила 44).**',
+        options: ['24 px — все иконки одинаковые', '20 px обычные + 24 px в крестиках, стрелках, действиях и шапке — как сейчас'] },
+      { id: 'q12', cat: 'Глобальные значения', title: 'Скругление углов — Dialog, Button, Card, Chip, Banners, Snackbar, поля (Input, Select)', current: 'Dialog 12 · Button 8 · Chip 12 · Snackbar 8', action: 'выбрать',
+        desc: 'Углы панелей, кнопок, карточек и полей.',
+        options: ['12 px — единое', 'Как сейчас: Dialog 12, Button 8, Chip 12', '16 px — как в макете'] },
+      { id: 'q10', cat: 'Глобальные значения', title: 'Расстояние между элементами в группах — Chips, Button Group, Button Icon Group, Icon Group', current: '8', action: 'подтвердить',
+        desc: 'Промежуток между элементами внутри группы.',
+        options: ['8 px — как сейчас', '12 px'] },
+      { id: 'q14', cat: 'Глобальные значения', title: 'Обрезка длинного текста — Button, Sidenav, Chip, List', current: 'Button/Sidenav/Chip — 1 строка; List — 2', action: 'выбрать',
+        desc: 'Что делать, когда текст не помещается в строку.',
+        options: ['1 строка с многоточием — как сейчас', '2 строки'] },
+      { id: 'q11', cat: 'Глобальные значения', title: 'Ширина контейнеров — Form Field Input, Autocomplete, Chips Input, Input Number, Textarea, Select, Search, List, Menu (шторка), Banners', current: '100 %', action: 'подтвердить',
+        desc: 'Поля, списки, шторка и баннер по ширине блока или по содержимому.',
+        options: ['100 % ширины контейнера — как сейчас', 'По содержимому'] },
+      { id: 'q7', cat: 'Глобальные значения', title: 'Паддинги строк и шапок — Expansion Panel, List, Menu, Select, Tree, Hint, Sidenav', current: '8–16, у каждого своё', action: 'выбрать',
+        desc: 'Внутренние отступы шапок и строк.',
+        options: ['16 по бокам / 12 сверху-снизу', 'Как сейчас: от 8 до 16, у каждого своё'] },
+      { id: 'q18', cat: 'Глобальные значения', title: 'Прокрутка — Tabs, Chips', current: 'полосы скрыты', action: 'подтвердить',
+        desc: 'Горизонтальная прокрутка при переполнении и видимость полос.',
+        options: ['Как сейчас: полосы скрыты', 'Показывать полосы прокрутки'] },
+      { id: 'q21', cat: 'Глобальные значения', title: 'Dialog и Search на мобиле — на всю ширину или на весь экран', current: 'на всю ширину, высота — по содержимому', action: 'выбрать',
+        desc: 'Подстраиваются под ширину мобилы, но не под высоту. Полноэкранные занимают и ширину, и высоту.',
+        options: ['На всю ширину, высота — по содержимому — как сейчас', 'На весь экран — ширина и высота'] },
+      { id: 'q20', cat: 'Глобальные значения', title: 'Выпадающие у полей Form Field на мобиле — список под полем или шторка', current: 'шторка снизу', action: 'выбрать',
+        desc: 'У семейства полей есть подгруппы со списком: Select, Autocomplete, Menu, Datepicker, Timepicker. На десктопе список открывается под полем. На мобиле — так же под полем или шторкой снизу, как сейчас?',
+        options: ['Шторка снизу — как сейчас', 'Список под полем — как на десктопе'] },
+
+      { id: 'q4', cat: 'Поля ввода — Form Field Input, Autocomplete, Chips Input, Input Number, Textarea, Select, Timepicker, Search', title: 'Высота поля и внутренние паддинги — Form Field Input, Autocomplete, Chips Input, Input Number, Textarea, Select, Timepicker, Search', current: 'десктоп 48 (12/12) · мобила 56 (16/8)', action: 'выбрать',
+        desc: 'Один и тот же компонент — Input M. Высоту рамки задаёт режим: десктоп 48, мобила 56.',
+        options: ['48 px — как на десктопе', '56 px — как на мобиле'] },
+
+      { id: 'q3', cat: 'Списки — List, Menu, Tree', title: 'Высота пункта — List, Menu, Tree, пункты Select', current: 'List/Menu 68 → 72 · Select 68 · Tree 44', action: 'выбрать',
+        desc: 'Высота одной строки списка.',
+        options: ['Однорядный 56, двухрядный 72 — единое', 'Как сейчас: 68 / 72 / 44'] },
+      { id: 'btnh', cat: 'Кнопки — Button, Button Group, Button Icon, Button Toggle', title: 'Высота кнопки M — Button, Button Group, Button Toggle', current: '44 (12/16); S 28, XS 24', action: 'выбрать',
+        desc: 'Высота кнопки среднего размера.',
+        options: ['44 px — как сейчас', '48 px'] },
+      { id: 'btnw', cat: 'Кнопки — Button, Button Group, Button Icon, Button Toggle', title: 'Ширина кнопки в формах и диалогах — Button, Button Group', current: 'full-width', action: 'выбрать',
+        desc: 'Кнопка на всю ширину или по содержимому.',
+        options: ['Full-width — как сейчас', 'По содержимому'] },
+      { id: 'btntgl', cat: 'Кнопки — Button, Button Group, Button Icon, Button Toggle', title: 'Количество сегментов Button Toggle — Button Toggle', current: 'в коде прокрутка; по M3/HIG — 2–5 сегментов', action: 'выбрать',
+        desc: 'Material и HIG: 2–5 сегментов; больше — Chips/Tabs или шторка/dropdown, без прокрутки.',
+        options: ['2–5 сегментов; больше — Chips/Tabs или шторка (правило M3/HIG)', 'Разрешить больше 5 с прокруткой внутри'] },
+
+      { id: 'q9', cat: 'Контролы выбора — Checkbox, Radio Button, Slide Toggle', title: 'Зона нажатия — Checkbox, Radio Button, Slide Toggle', current: 'строка 48 на мобиле', action: 'выбрать',
+        desc: 'Маркер чекбокса и радио — 20 px, тумблера — 24 px в высоту. Зона нажатия вокруг маркера: 44 — общая тач-цель, или 48 — строка как сейчас.',
+        options: ['44 px — общая тач-цель', '48 px — как сейчас на мобиле'] },
+
+      { id: 'q4b', cat: 'Чипы — Chips', title: 'Видимая высота чипа (без тач-зоны) — Chips', current: '32', action: 'выбрать',
+        desc: 'Только видимая высота; тач-зона — в вопросе про тач-цель.',
+        options: ['32 px — как сейчас', '40 px', '48 px'] },
+
+      { id: 'q6', cat: 'Оверлеи — Dialog, Backdrop, Snackbar, Hint, Banners', title: 'Боковые паддинги панелей — Dialog, шторка, Banners, шапка', current: '16; у Dialog 24', action: 'выбрать',
+        desc: 'Отступы от края панелей и шапки.',
+        options: ['16 px везде', '16 px, в Dialog 24 — как сейчас'] },
+      { id: 'q19', cat: 'Оверлеи — Dialog, Backdrop, Snackbar, Hint, Banners', title: 'Жесты — Menu, Snackbar, Hint', current: 'свайп — Menu и Snackbar; long-press — Hint', action: 'выбрать',
+        desc: 'Свайп вниз закрывает Menu и Snackbar; Hint вызывается долгим нажатием.',
+        options: ['Свайп вниз — Menu и Snackbar; long-press — Hint (как сейчас)', 'Свайп вниз — Menu и Snackbar; Hint без жестов', 'Без жестов везде'] },
+
+      { id: 'q2', cat: 'Навигация — Sidenav, Tabs, Stepper', title: 'Минимальная высота нажимаемой строки — Sidenav, Tabs, Stepper', current: 'Sidenav 56 · Tabs 48 · Stepper 44', action: 'подтвердить',
+        desc: 'Минимальная высота кликабельной строки вне списков.',
+        options: ['44 px', '48 px — как минимум сейчас'] },
+      { id: 'qbadge', cat: 'Контент — Badge, Status, Stepper', title: 'Badge, Status и Stepper на мобиле — размеры', current: 'Status 32 и 14/20 · Stepper 48 · Badge без изменений', action: 'выбрать',
+        desc: 'Badge на мобиле не меняется: Counter 19×18, точка 8×8. Status: на мобиле Filled 32 (паддинги 6/8, иконка 20) и подпись 14/20; на десктопе — 24 и 12/16. Шаг Stepper: на десктопе 24, на мобиле 48.',
+        options: ['Меняется на мобиле — как сейчас', 'Остаётся как на десктопе'] }
+    ];
+    var DEMO_BY_ID = {
+      q1: 'tap', q5: 'icons', q12: 'radius', q10: 'gap', q14: 'trunc',
+      q11: 'width', q7: 'rowpad', q18: 'scroll', q21: 'fullscreen',
+      q20: 'overlays', q4: 'fieldheight', q3: 'listrow',
+      btnh: 'btnheight', btnw: 'btnwidth', btntgl: 'btntoggle', q9: 'support', q4b: 'chipheight',
+      q6: 'panelpad', q19: 'gestures', q2: 'rowmin', qbadge: 'badgestatus'
+    };
+
+    var DEMOS = {
+      tap: function (v) {
+        var size = v.indexOf('44') === 0 ? 44 : 48;
+        return {
+          desktop: '<div class="sv-demo__rowline" style="height:40px;justify-content:flex-start"><span class="sv-demo__btn" style="width:36px;height:36px"></span></div><span class="sv-demo__note">мышь — зона нажатия не нужна</span>',
+          mobile: '<div class="sv-demo__hit" style="width:' + size + 'px;height:' + size + 'px"><span class="sv-demo__btn" style="width:40px;height:40px"></span></div><span class="sv-demo__note">тач-цель ' + size + ' × ' + size + '</span>'
+        };
+      },
+      rowmin: function (v) {
+        var h = v === '44' ? 44 : 48;
+        return {
+          desktop: '<div class="sv-demo__rowline" style="height:40px"><span class="sv-demo__icon"></span>Строка меню</div><span class="sv-demo__note">сейчас 40</span>',
+          mobile: '<div class="sv-demo__rowline" style="height:' + h + 'px"><span class="sv-demo__icon"></span>Строка меню</div><span class="sv-demo__note">строка ' + h + '</span>'
+        };
+      },
+      listrow: function (v) {
+        var h = v.indexOf('Одна строка') === 0 ? 72 : 68;
+        var row = '<div class="sv-demo__rowline" style="height:' + h + 'px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px"><b style="font-weight:500">Пункт списка</b><span style="color:#616161">Подпись</span></div>';
+        return {
+          desktop: '<div class="sv-demo__rowline" style="height:68px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px"><b style="font-weight:500">Пункт списка</b><span style="color:#616161">Подпись</span></div><span class="sv-demo__note">сейчас 68</span>',
+          mobile: row + '<span class="sv-demo__note">высота ' + h + '</span>'
+        };
+      },
+      heights: function (v) {
+        var one = v.indexOf('Одна') === 0;
+        return {
+          desktop: '<span class="sv-demo__btn" style="height:36px;padding:0 12px">Кнопка 36</span><span class="sv-demo__field" style="height:48px;padding:0 12px">Поле 48</span><span class="sv-demo__chip">Чип 32</span>',
+          mobile: one
+            ? '<span class="sv-demo__btn" style="height:48px;padding:0 16px">Кнопка 48</span><span class="sv-demo__field" style="height:48px;padding:0 16px">Поле 48</span><span class="sv-demo__chip" style="height:48px;border-radius:24px">Чип 48</span>'
+            : '<span class="sv-demo__btn" style="height:44px;padding:0 16px">Кнопка 44</span><span class="sv-demo__field" style="height:56px;padding:0 16px">Поле 56</span><span class="sv-demo__chip">Чип 32</span>'
+        };
+      },
+      icons: function (v) {
+        var big = v.indexOf('20 и 24') === 0;
+        return {
+          desktop: '<span class="sv-demo__glyph" style="width:20px;height:20px"></span><span class="sv-demo__note">иконка 20</span>',
+          mobile: '<span class="sv-demo__glyph" style="width:20px;height:20px"></span>' + (big ? '<span class="sv-demo__glyph" style="width:24px;height:24px"></span>' : '') + '<span class="sv-demo__note">' + (big ? '20 и 24 у крупных' : '20 везде') + '</span>'
+        };
+      },
+      panelpad: function (v) {
+        var pad = v.indexOf('16 везде') === 0 ? 16 : 24;
+        return {
+          desktop: '<div class="sv-demo__panelbox" style="padding:24px"><div class="sv-demo__inner">Панель</div></div><span class="sv-demo__note">отступ 24</span>',
+          mobile: '<div class="sv-demo__panelbox" style="padding:' + pad + 'px"><div class="sv-demo__inner">Панель</div></div><span class="sv-demo__note">отступ ' + pad + '</span>'
+        };
+      },
+      rowpad: function (v) {
+        var a = v.indexOf('16 по бокам') === 0;
+        return {
+          desktop: '<div class="sv-demo__rowline" style="height:40px;padding:0 16px;justify-content:flex-start">Шапка</div><span class="sv-demo__note">12 / 16</span>',
+          mobile: '<div class="sv-demo__rowline" style="height:44px;padding:12px ' + (a ? 16 : 12) + 'px;justify-content:flex-start">Шапка</div><span class="sv-demo__note">' + (a ? '16 по бокам · 12 сверху-снизу' : 'как сейчас (8–16)') + '</span>'
+        };
+      },
+      fieldpad: function () {
+        return {
+          desktop: '<span class="sv-demo__field" style="height:48px;padding:0 12px">Поле 48 · 12</span><span class="sv-demo__note">12 по бокам</span>',
+          mobile: '<span class="sv-demo__field" style="height:56px;padding:8px 16px">Поле 56 · 8/16</span><span class="sv-demo__note">16 по бокам · 8 сверху-снизу</span>'
+        };
+      },
+      support: function (v) {
+        var zero = v.indexOf('12/16') === 0;
+        var ml = zero ? 0 : 28;
+        var label = '<div class="sv-demo__rowline" style="height:36px;justify-content:flex-start;border:0"><span class="sv-demo__check"></span>Подпись</div><div style="width:100%;font-size:11px;color:#616161;margin-left:' + ml + 'px">Подсказка</div>';
+        return {
+          desktop: label + '<span class="sv-demo__note">подсказка с отступом 28</span>',
+          mobile: label + '<span class="sv-demo__note">подсказка ' + (ml ? 'с отступом 28' : 'без отступа') + '</span>'
+        };
+      },
+      gap: function (v) {
+        var g = v === '12' ? 12 : 8;
+        var row = '<div style="display:flex;gap:' + g + 'px;justify-content:center"><span class="sv-demo__chip">Чип</span><span class="sv-demo__chip">Чип</span></div>';
+        return {
+          desktop: row + '<span class="sv-demo__note">gap 8</span>',
+          mobile: row + '<span class="sv-demo__note">gap ' + g + '</span>'
+        };
+      },
+      width: function (v) {
+        var full = v.indexOf('100 %') === 0;
+        return {
+          desktop: '<span class="sv-demo__field" style="height:48px;padding:0 12px;width:100%;max-width:250px">Поле 250</span><span class="sv-demo__note">фиксированная ширина</span>',
+          mobile: '<span class="sv-demo__field" style="height:56px;padding:0 16px;width:' + (full ? '100' : '60') + '%">Поле ' + (full ? '100 %' : 'по содержимому') + '</span>'
+        };
+      },
+      radius: function (v) {
+        var r = v.indexOf('16') >= 0 ? 16 : 12;
+        return {
+          desktop: '<div class="sv-demo__card" style="border-radius:12px;width:130px">Диалог</div><span class="sv-demo__note">радиус 12</span>',
+          mobile: '<div class="sv-demo__card" style="border-radius:' + r + 'px;width:140px">Диалог</div><span class="sv-demo__note">радиус ' + r + '</span>'
+        };
+      },
+      text: function (v) {
+        var all = v.indexOf('16/24 весь') === 0;
+        var fs = all ? 16 : 14;
+        var lh = all ? 24 : 20;
+        return {
+          desktop: '<p style="margin:0;font-size:14px;line-height:20px;text-align:center">Основной текст на экране</p><span class="sv-demo__note">14 / 20</span>',
+          mobile: '<p style="margin:0;font-size:' + fs + 'px;line-height:' + lh + 'px;text-align:center">Основной текст на экране</p><span class="sv-demo__note">' + (all ? 'весь текст 16 / 24' : '16 / 24 только поля') + '</span>'
+        };
+      },
+      trunc: function (v) {
+        var two = v.indexOf('2 строки') === 0;
+        var text = 'Длинное название пункта меню, которое не помещается';
+        var one = '<div class="sv-demo__long" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + text + '</div>';
+        var twoLines = '<div class="sv-demo__long" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + text + '</div>';
+        return {
+          desktop: one + '<span class="sv-demo__note">одна строка с …</span>',
+          mobile: (two ? twoLines : one) + '<span class="sv-demo__note">' + (two ? 'две строки' : 'одна строка с …') + '</span>'
+        };
+      },
+      states: function () {
+        var d = '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">';
+        return {
+          desktop: d + '<span class="sv-demo__btn" style="height:36px;padding:0 10px">Default</span><span class="sv-demo__btn" style="height:36px;padding:0 10px;background:#2f7bf5">Press</span><span class="sv-demo__btn" style="height:36px;padding:0 10px;background:#eeeeee;color:#9e9e9e">Disable</span></div>',
+          mobile: d + '<span class="sv-demo__btn" style="height:44px;padding:0 12px">Default</span><span class="sv-demo__btn" style="height:44px;padding:0 12px;background:#2f7bf5">Press</span><span class="sv-demo__btn" style="height:44px;padding:0 12px;background:#eeeeee;color:#9e9e9e">Disable</span></div>'
+        };
+      },
+      safe: function (v) {
+        var top = v.indexOf('Низ 34 + верх') === 0;
+        var none = v.indexOf('Не учитывать') === 0;
+        var inset = none ? 0 : 34;
+        return {
+          desktop: '<span class="sv-demo__note">safe area относится только к мобильным экранам</span>',
+          mobile: (top ? '<div style="width:100%;height:20px;background:#e0e0e0;border-radius:4px 4px 0 0"></div>' : '') +
+            '<div style="width:100%;height:48px;background:#fff;border:1px solid #e0e0e0;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#616161">Контент</div>' +
+            '<div style="width:100%;height:' + inset + 'px;background:' + (inset ? '#eeeeee' : 'transparent') + ';border-radius:0 0 4px 4px"></div>' +
+            '<span class="sv-demo__note">низ ' + (inset ? 34 : 0) + (top ? ' + верх 44/24' : '') + '</span>'
+        };
+      },
+      scroll: function () {
+        return {
+          desktop: '<div class="sv-demo__rowline" style="height:36px;justify-content:flex-start;gap:12px;padding:0 12px">Таб 1 · Таб 2 · Таб 3</div><span class="sv-demo__note">стрелки прокрутки</span>',
+          mobile: '<div style="display:flex;gap:8px;width:100%;overflow:hidden"><span class="sv-demo__chip" style="height:36px">Таб 1</span><span class="sv-demo__chip" style="height:36px">Таб 2</span><span class="sv-demo__chip" style="height:36px">Таб 3</span></div><span class="sv-demo__note">горизонтальная прокрутка</span>'
+        };
+      },
+      gestures: function (v) {
+        var label = v.indexOf('Только свайп') === 0 ? 'только свайп' : (v.indexOf('Не задаём') === 0 ? 'без жестов' : 'свайп + long-press');
+        return {
+          desktop: '<span class="sv-demo__note">жесты только на тач-экранах</span>',
+          mobile: '<div style="width:100%;height:56px;background:#fff;border:1px solid #e0e0e0;border-radius:12px 12px 0 0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#616161">Шторка ↓</div><span class="sv-demo__note">' + label + '</span>'
+        };
+      },
+      overlays: function (v) {
+        var sheet = v.indexOf('Все выпадающие') === 0;
+        return {
+          desktop: '<span class="sv-demo__field" style="height:36px;padding:0 12px">Поле</span><div style="width:100%;background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:6px;font-size:11px;color:#616161;text-align:center">Список под полем</div>',
+          mobile: '<span class="sv-demo__field" style="height:56px;padding:0 16px">Поле</span>' + (sheet
+            ? '<div style="width:100%;height:44px;background:#fff;border:1px solid #e0e0e0;border-radius:12px 12px 0 0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#616161">Шторка снизу</div>'
+            : '<div style="width:100%;background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:6px;font-size:11px;color:#616161;text-align:center">Список под полем</div>')
+        };
+      },
+      fullscreen: function (v) {
+        var full = v.indexOf('Да') === 0;
+        return {
+          desktop: '<div class="sv-demo__card" style="width:130px">Диалог</div><span class="sv-demo__note">по центру</span>',
+          mobile: full
+            ? '<div style="width:100%;height:110px;background:#fff;border:1px solid #e0e0e0;border-radius:8px;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;font-size:11px;color:#616161">Весь экран</div>'
+            : '<div style="width:85%;height:64px;background:#fff;border:1px solid #e0e0e0;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#616161">Диалог по центру</div>'
+        };
+      },
+      loading: function (v) {
+        var on = v.indexOf('Нужен') === 0;
+        var spin = '<span style="display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%"></span>';
+        return {
+          desktop: '<span class="sv-demo__btn" style="height:36px;padding:0 12px">Кнопка</span>',
+          mobile: '<span class="sv-demo__btn" style="height:44px;padding:0 16px">' + (on ? spin : '') + 'Кнопка</span><span class="sv-demo__note">' + (on ? 'состояние Loading' : 'Loading нет') + '</span>'
+        };
+      },
+      formchange: function () {
+        return {
+          desktop: '<div class="sv-demo__rowline" style="height:40px;justify-content:flex-start;padding:0 12px">Страница</div><span class="sv-demo__note">таблица на весь экран</span>',
+          mobile: '<div style="width:70%;height:80px;background:#fff;border:1px solid #e0e0e0;border-radius:0 12px 12px 0;padding:8px;font-size:11px;color:#616161">Drawer 360</div><span class="sv-demo__note">drawer / вертикальный stepper</span>'
+        };
+      },
+      none: function () {
+        return {
+          desktop: '<span class="sv-demo__note">Визуально не отличается — вопрос про процесс</span>',
+          mobile: '<span class="sv-demo__note">Визуально не отличается</span>'
+        };
+      }
+    };
+
+    /* ── Примеры на реальных компонентах ДС ──────────────────
+       Разметка и классы — из components-web / components-mobile.
+       Зона нажатия берётся из ответа на вопрос 1 (44/48). */
+    (function () {
+      var note = function (t) { return '<span class="sv-demo__note">' + t + '</span>'; };
+      var tapSize = function () {
+        var a = state.answers.q1 || {};
+        return (a.choice || '').indexOf('44') === 0 ? 44 : 48;
+      };
+      var hit = function (inner, size, row, zone) {
+        var s = Math.max(tapSize(), size || 0);
+        return '<div class="sv-hit' + (row ? ' sv-hit--row' : '') + (zone ? ' sv-hit--zone' : '') + '" style="min-width:' + s + 'px;min-height:' + s + 'px">' + inner + '</div>';
+      };
+      var btn = function (label, style) {
+        return '<button type="button" class="ds-btn ds-btn--m ds-btn--filled ds-btn--accent" style="' + (style || '') + '"><span class="ds-btn__label">' + label + '</span></button>';
+      };
+      var ic = function (name, sizeCls) {
+        return '<span class="ds-icon-size ds-icon-size--' + (sizeCls || '5x') + '"><svg class="i-' + name + '" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>';
+      };
+      var field = function (label, frameStyle, style) {
+        return '<div class="ds-input ds-input--m" style="width:100%;' + (style || '') + '"><div class="ds-input__frame" style="' + (frameStyle || '') + '">' +
+          '<span class="ds-input__icon">' + ic('info') + '</span>' +
+          '<div class="ds-input__content"><span class="ds-input__field">' + (label || 'Label') + '</span></div>' +
+          '<span class="ds-input__icon">' + ic('close') + '</span>' +
+          '</div></div>';
+      };
+      var chip = function (label, style) {
+        return '<span class="ds-chips ds-chips--outlined" style="' + (style || '') + '"><span class="ds-chips__chip-container"><span class="ds-chips__chip-text">' + (label || 'Склад кухня') + '</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>';
+      };
+      var listItem = function (title, sub, style, textStyle) {
+        return '<div class="ds-list-item" role="button" tabindex="0" style="' + (style || '') + '">' +
+          '<span class="ds-list-item__element-left"><svg class="i-check_box_outline_blank" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>' +
+          '<div class="ds-list-item__content">' +
+          '<span class="ds-list-item__label-up">' + (sub || 'Label up') + '</span>' +
+          '<span class="ds-list-item__text" style="' + (textStyle || '') + '">' + (title || 'List item text') + '</span>' +
+          '</div>' +
+          '<span class="ds-list-item__element-right"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>' +
+          '</div>';
+      };
+      var listContainer = function (rows, itemStyle) {
+        return '<div class="ds-list-container">' +
+          '<div class="ds-list-container__item"><div class="ds-list-container__content"><span class="ds-list-container__label">Title list</span></div></div>' +
+          '<div class="ds-divider ds-divider--m"></div>' +
+          rows +
+          '</div>';
+      };
+      var dialog = function (style, contentStyle) {
+        return '<div class="ds-dialog-view" style="width:100%;max-width:500px;' + (style || '') + '">' +
+          '<div class="ds-dialog-header"><div class="ds-dialog-header__title-container" style="padding:16px 16px 8px"><span class="ds-dialog-header__label">Dialog title</span><span class="ds-dialog-header__icon">' + ic('close', '6x') + '</span></div><span class="ds-dialog-header__description" style="padding:0 16px 8px">Подзаголовок</span></div>' +
+          '<div class="ds-dialog-content" style="padding:0 16px 16px;' + (contentStyle || '') + '"><div style="display:flex;flex-direction:column;gap:4px"><span class="ds-dialog-content__label">Content title</span><span class="ds-text-body-s-14-normal-regular">В блоке контента может быть всё что угодно</span></div></div></div>';
+      };
+      var panel = function (p) {
+        return '<div class="ds-dialog-view" style="width:100%;max-width:500px">' +
+          '<div class="ds-dialog-header" style="padding:' + p + 'px 16px"><div class="ds-dialog-header__title-container"><span class="ds-dialog-header__label">Title</span></div></div>' +
+          '<div class="ds-dialog-content" style="padding:0 16px 16px"><span class="ds-text-body-s-14-normal-regular">Содержимое</span></div></div>';
+      };
+      var expansion = function (pad) {
+        return '<div class="ds-expansion" style="width:100%"><div class="ds-expansion__header" style="padding:' + pad + '">' +
+          '<span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-keyboard_arrow_down" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>' +
+          '<span class="ds-expansion__title">Title text</span></div></div>';
+      };
+      var checkbox = function (ml) {
+        return '<div class="ds-checkbox-wrap"><label class="ds-checkbox">' +
+          '<input class="ds-checkbox__input" type="checkbox">' +
+          '<span class="ds-checkbox__box"></span>' +
+          '<span class="ds-checkbox__label">Checkbox label</span>' +
+          '</label><span class="ds-checkbox__support"' + (ml ? ' style="margin-left:' + ml + 'px"' : '') + '>Support/Error text</span></div>';
+      };
+      var tabs = function () {
+        return '<div class="ds-tabs" role="tablist" aria-label="Tabs"><button type="button" class="ds-tab ds-tab--active" role="tab" aria-selected="true">Общие</button><button type="button" class="ds-tab" role="tab" aria-selected="false">Товары</button><button type="button" class="ds-tab" role="tab" aria-selected="false">История</button></div>';
+      };
+      var menuItemHtml = function (label) {
+        return '<div class="ds-menu-item" style="width:100%">' +
+          '<div class="ds-menu-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></div>' +
+          '<div class="ds-menu-item__content"><span class="ds-menu-item__label-up">Label up</span><span class="ds-menu-item__text">' + (label || 'Menu item text') + '</span></div>' +
+          '<div class="ds-menu-item__element-right"><span class="ds-menu-item__icon">' + ic('info') + '</span></div>' +
+          '</div>';
+      };
+      var menu = function (label) {
+        return '<div class="ds-menu-container" style="width:100%">' + menuItemHtml(label) + '</div>';
+      };
+      var iconBox = function (size) {
+        return '<span class="ds-icon-size ds-icon-size--' + (size >= 24 ? '6x' : '5x') + '"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>';
+      };
+      /* подпись + компонент в столбик; ширина — по блоку */
+      var part = function (caption, html) {
+        return '<div style="display:flex;flex-direction:column;gap:4px;width:100%;min-width:0;align-items:flex-start">' +
+          '<span class="sv-demo__note" style="text-align:left">' + caption + '</span>' + html + '</div>';
+      };
+      var stack = function (parts) {
+        return '<div style="display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;align-items:stretch">' + parts + '</div>';
+      };
+      var ellipsis1 = 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      var clamp2 = 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal';
+      var menuRow = function (h, textStyle) {
+        return '<div class="ds-menu-container" style="width:100%;min-height:0"><div class="ds-menu-item" style="width:100%;' + (h ? 'min-height:' + h + 'px;' : '') + '">' +
+          '<div class="ds-menu-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></div>' +
+          '<div class="ds-menu-item__content" style="min-width:0"><span class="ds-menu-item__label-up">Label up</span><span class="ds-menu-item__text" style="' + (textStyle || '') + '">' + (h ? 'Menu item text' : 'Menu item text') + '</span></div>' +
+          '<div class="ds-menu-item__element-right"><span class="ds-menu-item__icon">' + ic('info') + '</span></div></div></div>';
+      };
+      var selectRow = function (h) {
+        return '<div class="ds-select-container" style="width:100%;min-height:0;padding:0;box-shadow:none;background:none"><div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="width:100%;' + (h ? 'min-height:' + h + 'px;' : '') + '">' +
+          '<div class="ds-select-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></div>' +
+          '<div class="ds-select-item__content"><span class="ds-select-item__label-up">Label up</span><span class="ds-select-item__subtitle">Select item text</span></div>' +
+          '<div class="ds-select-item__element-right"><span class="ds-select-item__icon-size">' + ic('info') + '</span></div></div></div>';
+      };
+      var treeRow = function (h) {
+        return '<div class="ds-list-item" style="width:100%;' + (h ? 'min-height:' + h + 'px;' : '') + '">' +
+          '<span class="ds-list-item__element-left">' + ic('keyboard_arrow_right') + '</span>' +
+          '<div class="ds-list-item__content"><span class="ds-list-item__label-up">Label up</span><span class="ds-list-item__text">Tree item text</span></div>' +
+          '<span class="ds-list-item__element-right">' + ic('info') + '</span></div>';
+      };
+      var textareaHtml = function () {
+        return '<div class="ds-textarea ds-textarea--empty" style="width:100%"><div class="ds-textarea__input-frame"><div class="ds-textarea__input-content"><span class="ds-textarea__label">Label</span></div></div></div>';
+      };
+      var statusHtml = function () {
+        return '<div class="ds-status ds-status--neutral ds-status--filled"><span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon">' + ic('info', '4x') + '</span></span></span><span class="ds-status__label">Status text</span><span class="ds-status__element-right"><span class="ds-status__info"><span class="ds-status__icon">' + ic('close', '4x') + '</span></span></span></div>';
+      };
+      var snackbarHtml = function () {
+        return '<div class="ds-snackbar ds-snackbar--single ds-snackbar--dark" style="width:100%;margin:0"><div class="ds-snackbar__body"><span class="ds-snackbar__icon" style="color:#ffffff"><svg class="i-info" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span><div class="ds-snackbar__content"><span class="ds-snackbar__label">Snackbar text</span></div></div></div>';
+      };
+      var hintHtml = function (vpad, hpad) {
+        var v = (vpad == null ? 8 : vpad), hp = (hpad == null ? 12 : hpad);
+        return '<div class="ds-hint-container ds-hint-container--default"><div class="ds-hint-container__body"><div class="ds-hint-header ds-hint-header--neutral" style="padding:' + v + 'px ' + hp + 'px 4px"><span class="ds-hint-header__icon ds-hint-header__icon--info">' + ic('info') + '</span><span class="ds-hint-header__title">Hint title</span><span class="ds-hint-header__icon ds-hint-header__icon--clear">' + ic('close') + '</span></div><div class="ds-hint-content ds-hint-content--text" style="padding:' + v + 'px ' + hp + 'px"><span class="ds-hint-content__text">Hint content</span></div></div></div>';
+      };
+      var navItem = function (label, style) {
+        return '<div class="ds-sidenav-view" style="width:260px;max-width:100%"><div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded" style="width:100%;' + (style || '') + '">' + ic('home') + '<span class="ds-sidenav-item__label">' + (label || 'Item L1') + '</span></div></div>';
+      };
+      var radioHtml = function (ml, sfx) {
+        var item = '<label class="ds-radio"><input class="ds-radio__input" type="radio" name="sv-radio-' + (sfx || 'd') + '"><span class="ds-radio__box"></span><span class="ds-radio__label">Radio button label</span></label>';
+        return '<span class="ds-radio__support" style="margin:0 0 4px">Support/Error text</span><div style="display:flex;flex-direction:column;gap:8px">' + item + item + item + '</div>';
+      };
+      var toggleHtml = function (ml) {
+        return '<label class="ds-slide-toggle"><span class="ds-slide-toggle__row">' +
+          '<input class="ds-slide-toggle__input" type="checkbox">' +
+          '<span class="ds-slide-toggle__track"></span>' +
+          '<span class="ds-slide-toggle__title">Title</span>' +
+          '</span></label>';
+      };
+      var btnToggleHtml = function () {
+        return '<span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Вид">' +
+          '<button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Список</span></button>' +
+          '<button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Сетка</span></button>' +
+          '<button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Карта</span></button>' +
+          '</span>';
+      };
+      /* шапка приложения — статичный экземпляр организма app-header (app-header.js MARKUP), без его JS */
+      var apphHeader = function (cls) {
+        var A = '../../Design-System/organisms/app-header/';
+        return '<div class="apph ' + (cls || 'apph--mobile') + '" style="width:100%">' +
+          '<div class="apph__left">' +
+            '<div class="apph__logo-block">' +
+              '<span class="apph__item ds-icon-size ds-icon-size--6x ds-icon-size--state" role="button" tabindex="0" aria-label="Меню"><img src="' + A + 'icon-menu.svg" width="24" height="24" alt=""></span>' +
+              '<span class="apph__logo-wrap"><img src="' + A + 'logo-iiko.svg" width="60" height="24" alt="iiko"></span>' +
+            '</div>' +
+            '<div class="apph__store apph__item ds-text-ui" role="button" tabindex="0" aria-label="Рестораны: Все рестораны (5)">' +
+              '<span class="ds-text-ui__element-left"><span class="ds-icon-size ds-icon-size--5x"><svg class="i-storefront" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>' +
+              '<span class="ds-text-ui__content"><span class="ds-text-ui__label apph__store-name">Все рестораны (5)</span></span>' +
+              '<span class="ds-text-ui__element-right"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img src="' + A + 'icon-arrow-drop-down-24.svg" width="20" height="20" alt=""></span></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="apph__center">' +
+            '<div class="apph__tabs" role="tablist" aria-label="Период">' +
+              '<span class="apph__tab" role="tab" aria-selected="false">д</span><span class="apph__tab" role="tab" aria-selected="false">н</span><span class="apph__tab" role="tab" aria-selected="false">м</span><span class="apph__tab apph__tab--active" role="tab" aria-selected="true">г</span><span class="apph__tab" role="tab" aria-selected="false">п</span>' +
+            '</div>' +
+            '<div class="apph__pill">' +
+              '<div class="apph__select">' +
+                '<span class="apph__nav apph__item" role="button" tabindex="0" aria-label="Предыдущий период"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img src="' + A + 'icon-chevron-left.svg" width="20" height="20" alt=""></span></span>' +
+                '<span class="apph__date apph__item" role="button" tabindex="0" aria-label="Период"><span class="apph__date-text">01.01.26 - 31.12.26</span></span>' +
+                '<span class="apph__nav apph__item" role="button" tabindex="0" aria-label="Следующий период"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img src="' + A + 'icon-chevron-right.svg" width="20" height="20" alt=""></span></span>' +
+              '</div>' +
+              '<span class="apph__cal apph__item" role="button" tabindex="0" aria-label="Календарь"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img src="' + A + 'icon-date-range.svg" width="20" height="20" alt=""></span></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="apph__right">' +
+            '<button class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined apph__search" type="button" aria-label="Поиск"><span class="ds-btn__icon"><img src="' + A + 'icon-search.svg" width="20" height="20" alt=""></span><span class="ds-btn__label">Поиск</span></button>' +
+            '<span class="apph__help apph__item" role="button" tabindex="0" aria-label="Помощь"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img src="' + A + 'icon-help.svg" width="20" height="20" alt=""></span></span>' +
+            '<span class="apph__bell apph__item" role="button" tabindex="0" aria-label="Уведомления"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img src="' + A + 'icon-bell-dot.svg" width="20" height="20" alt=""></span></span>' +
+          '</div>' +
+          '<div class="apph__mright">' +
+            '<span class="apph__mpill"><span class="apph__mdate">01.01.26 - 31.12.26</span><img src="' + A + 'icon-date-range.svg" width="24" height="24" alt=""></span>' +
+            '<span class="apph__item" role="button" tabindex="0" aria-label="Фильтры"><img src="' + A + 'icon-tune.svg" width="24" height="24" alt=""></span>' +
+            '<span class="apph__item apph__badge-wrap" role="button" tabindex="0" aria-label="Настройки"><img src="' + A + 'icon-settings.svg" width="24" height="24" alt=""><span class="apph__badge">2</span></span>' +
+          '</div>' +
+        '</div>';
+      };
+      var bannerHtml = function (vertical) {
+        return '<div class="ds-banner ds-banner--neutral ' + (vertical ? 'ds-banner--vertical' : 'ds-banner--horizontal') + '" style="width:100%">' +
+          '<span class="ds-banner__icon">' + ic('notifications') + '</span>' +
+          '<span class="ds-banner__text">Banner text</span>' +
+          '<span class="ds-banner__buttons"><span class="ds-btn-group ds-btn-group--horizontal"><span class="ds-btn ds-btn--s ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></span><span class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Button</span></span></span></span>' +
+          '<span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>' +
+        '</div>';
+      };
+      var searchHtml = function () {
+        return '<span class="ds-search">' +
+          '<span class="ds-search__icon">' + ic('search') + '</span>' +
+          '<span class="ds-search__label">Search text</span>' +
+          '<span class="ds-search__right-icon"><span class="ds-divider"></span>' + ic('search_off') + '</span>' +
+        '</span>';
+      };
+      /* Datepicker — готовый экземпляр со стенда Datepicker_DS (outerHTML), без snap-классов */
+      var datepickerHtml = function () {
+        return '<div class="ds-datepicker ds-datepicker--static"><div class="ds-datepicker__control-panel"><span class="ds-elements ds-elements--month ds-elements--default ds-datepicker__head" role="button" tabindex="0" data-cal-head="" aria-label="Переключить вид"><span class="ds-control-panel__label">Июнь 2026</span><span class="ds-control-panel__icon"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span></span><span class="ds-control-panel__button-icon-group"><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="-1" aria-label="Предыдущий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_left" data-ds-icon="1" aria-hidden="true"></span></span></span><span class="ds-control-panel__button-icon" role="button" tabindex="0" data-cal-step="1" aria-label="Следующий месяц"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons i-keyboard_arrow_right" data-ds-icon="1" aria-hidden="true"></span></span></span></span></div><div class="ds-datepicker__elements"><span class="ds-datepicker__label">ПН</span><span class="ds-datepicker__label">ВТ</span><span class="ds-datepicker__label">СР</span><span class="ds-datepicker__label">ЧТ</span><span class="ds-datepicker__label">ПТ</span><span class="ds-datepicker__label">СБ</span><span class="ds-datepicker__label">ВС</span></div><div class="ds-datepicker__divider"></div><div class="ds-datepicker__days"><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">01</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">02</span></span><span class="ds-elements ds-elements--cell ds-elements--today"><span class="ds-elements__label">03</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">04</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">05</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">06</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">07</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">08</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">09</span></span><span class="ds-elements ds-elements--cell ds-elements--selected"><span class="ds-elements__label">10</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">11</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">12</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">13</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">14</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">15</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">16</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">17</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">18</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">19</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">20</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">21</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">22</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">23</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">24</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">25</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">26</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">27</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">28</span></span></div><div class="ds-datepicker__week-6"><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">29</span></span><span class="ds-elements ds-elements--cell ds-elements--default"><span class="ds-elements__label">30</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--disabled"><span class="ds-elements__label">1</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--disabled"><span class="ds-elements__label">2</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--disabled"><span class="ds-elements__label">3</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--disabled"><span class="ds-elements__label">4</span></span><span class="ds-elements ds-elements--cell ds-elements--default ds-elements--disabled"><span class="ds-elements__label">5</span></span></div></div></div>';
+      };
+      var bottomBar = function (pb) {
+        return '<div class="ds-bottom-action-bar ds-bottom-action-bar--primary-only"' + (pb != null ? ' style="padding-bottom:' + pb + 'px"' : '') + '>' +
+          '<button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled ds-btn--full-width"><span class="ds-btn__label">Готово</span></button></div>';
+      };
+
+      var R = {};
+
+      R.tap = function (v) {
+        var button = btn('Кнопка');
+        var input = '<div style="width:100%">' + field('Label') + '</div>';
+        return {
+          desktop: stack(part('Button', button) + part('Form Field Input', input)) + note('мышь — зона нажатия не нужна'),
+          mobile: stack(
+            part('Button · ' + tapSize(), btn('Кнопка', 'height:' + tapSize() + 'px;min-height:' + tapSize() + 'px')) +
+            part('Form Field Input · поле 56', input)
+          ) + note('кнопка ' + tapSize() + ' · поле 56')
+        };
+      };
+      R.rowmin = function (v) {
+        var h = v.indexOf('44') === 0 ? 44 : 48;
+        var set = function (mh) {
+          var st = mh ? 'height:' + mh + 'px;min-height:' + mh + 'px;' : '';
+          var tab = '<div class="ds-tabs" role="tablist" style="width:100%"><button class="ds-tab ds-tab--active" role="tab" aria-selected="true" style="' + st + '">Tab element</button></div>';
+          var step = '<button type="button" class="ds-step ds-step--bg" style="' + st + '">Концепция</button>';
+          return stack(part('Sidenav item', navItem('Item L1', st)) + part('Tab', tab) + part('Stepper step', step));
+        };
+        return {
+          desktop: set(0) + note('как сейчас — у каждого своя высота'),
+          mobile: set(h) + note('высота строк ' + h + ' px — у всех трёх')
+        };
+      };
+      R.listrow = function (v) {
+        var ansSingle = v.indexOf('Однорядный') === 0;
+        var single = false;
+        var svg = function (name) { return '<svg class="i-' + name + '" data-ds-icon="1" aria-hidden="true" focusable="false"></svg>'; };
+        var listRow = function () {
+          return '<div class="ds-list-item" role="button" tabindex="0" style="width:100%">' +
+            '<span class="ds-list-item__element-left">' + svg('check_box_outline_blank') + '</span>' +
+            '<div class="ds-list-item__content">' +
+              (single ? '' : '<span class="ds-list-item__label-up">Label up</span>') +
+              '<span class="ds-list-item__text">List item text</span>' +
+              (single ? '' : '<span class="ds-list-item__label-down">Label down</span>') +
+            '</div>' +
+            '<span class="ds-list-item__element-right">' + svg('info') + '</span></div>';
+        };
+        var menuRowReal = function () {
+          return '<div class="ds-menu-container" style="width:100%"><div class="ds-menu-container__content">' +
+            '<div class="ds-menu-item">' +
+              '<div class="ds-menu-item__element-left"><label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label></div>' +
+              '<div class="ds-menu-item__content">' +
+                (single ? '' : '<span class="ds-menu-item__label-up">Label up</span>') +
+                '<span class="ds-menu-item__text">Menu item text</span>' +
+                (single ? '' : '<span class="ds-menu-item__label-down">Label down</span>') +
+              '</div>' +
+              '<div class="ds-menu-item__element-right"><span class="ds-menu-item__icon">' + svg('info') + '</span></div>' +
+            '</div></div></div>';
+        };
+        var selectRowReal = function () {
+          return '<div class="ds-select-container" style="width:100%"><div class="ds-select-container__content">' +
+            '<div class="ds-select-item ds-select-item--false" role="option" tabindex="-1">' +
+              '<div class="ds-select-item__content">' +
+                (single ? '' : '<span class="ds-select-item__label-up">Label up</span>') +
+                '<span class="ds-select-item__label">Select item text</span>' +
+                (single ? '' : '<span class="ds-select-item__label-down">Label down</span>') +
+              '</div></div></div></div>';
+        };
+        var treeRowReal = function () {
+          return '<div class="ds-list-item" role="button" tabindex="0" style="width:100%">' +
+            '<span class="ds-list-item__element-left">' + svg('keyboard_arrow_right') + '</span>' +
+            '<div class="ds-list-item__content"><span class="ds-list-item__text">Tree item text</span></div>' +
+            '<span class="ds-list-item__element-right">' + svg('info') + '</span></div>';
+        };
+        var set = function (one) {
+          single = one;
+          return stack(
+            part('Menu item', menuRowReal()) +
+            part('Select item', selectRowReal()) +
+            part('List item', listRow()) +
+            part('Tree item', treeRowReal())
+          );
+        };
+        return {
+          desktop: set(false) + note('на десктопе — подпись + текст + подпись, высоту дают паддинги пункта'),
+          mobile: set(ansSingle) + note(ansSingle ? 'выбрано: подписи убраны — пункты свернулись сами' : 'как сейчас: подписи сверху и снизу — пункт выше')
+        };
+      };
+      R.fieldheight = function (v) {
+        var big = v.indexOf('56') === 0;
+        var inputHtml =
+          '<div class="ds-input ds-input--m ds-input--empty" style="width:100%">' +
+            '<div class="ds-input__frame">' +
+              '<span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x">' + ic('info') + '</span></span>' +
+              '<div class="ds-input__content"><span class="ds-input__field">Label</span></div>' +
+              '<span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x">' + ic('info') + '</span></span>' +
+            '</div>' +
+          '</div>';
+        return {
+          desktop: inputHtml + note('режим desktop: высота рамки 48'),
+          mobile: (big ? inputHtml : '<div data-mode="desktop" style="width:100%">' + inputHtml + '</div>') + note(big ? 'режим mobile: высота рамки 56' : 'выбрано как на десктопе: высота рамки 48')
+        };
+      };
+      R.chipheight = function (v) {
+        var h = v.indexOf('32') === 0 ? 32 : (v.indexOf('40') === 0 ? 40 : 48);
+        var st = h === 32 ? '' : 'height:' + h + 'px;border-radius:' + (h / 2) + 'px';
+        return {
+          desktop: chip('Чип') + note('высота 32'),
+          mobile: hit(chip('Чип', st)) + note('высота ' + h + ' · зона ' + tapSize())
+        };
+      };
+      R.iconheight = function (v) {
+        var s = v.indexOf('48') === 0 ? 48 : 40;
+        var iconBtn = function (size) {
+          return '<button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--filled" style="width:' + size + 'px;height:' + size + 'px"><span class="ds-btn-icon__icon">' + ic('info') + '</span></button>';
+        };
+        return {
+          desktop: iconBtn(36) + note('размер 36'),
+          mobile: hit(iconBtn(s)) + note('размер ' + s + ' · зона ' + tapSize())
+        };
+      };
+      R.icons = function (v) {
+        var all24 = v.indexOf('24 px') === 0;
+        var icb = function (name, isBig) { return '<span class="ds-icon-size ds-icon-size--' + (isBig ? '6x' : '5x') + '"><svg class="i-' + name + '" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span>'; };
+        var rows = [
+          ['Button Icon', 'info', false],
+          ['Dialog · крестик', 'close', true],
+          ['Search · очистка', 'search_off', true],
+          ['Stepper · стрелка', 'keyboard_arrow_right', true],
+          ['Timepicker · стрелка', 'keyboard_arrow_left', true],
+          ['Datepicker · стрелка', 'arrow_drop_down', true],
+          ['Card · действия', 'info', true],
+          ['Table · действия', 'info', true],
+          ['Sidenav · иконка', 'home', false],
+          ['Icon Size', 'info', false],
+          ['шапка · настройки', 'settings', true]
+        ];
+        var set = function (mode, zone) {
+          return stack(rows.map(function (r) {
+            var html = icb(r[1], mode === '24' || r[2]);
+            if (zone) html = '<div class="sv-hit sv-hit--zone" style="width:32px;height:32px;min-width:32px;min-height:32px">' + html + '</div>';
+            return part(r[0], html);
+          }).join(''));
+        };
+        return {
+          desktop: set('mix', false) + note('как сейчас: 20 обычные + 24 в крестиках, стрелках, действиях и шапке'),
+          mobile: set(all24 ? '24' : 'mix', true) + note(all24 ? '24 px — все иконки' : '20 обычные + 24 в крестиках, стрелках, действиях и шапке')
+        };
+      };
+      R.panelpad = function (v) {
+        var p = v.indexOf('16 px везде') === 0 ? 16 : 24;
+        var set = function (dialogPad, verticalBanner, headerCls) {
+          return stack(
+            part('Dialog', panel(dialogPad)) +
+            part('Шторка', menu()) +
+            part('Banner', bannerHtml(verticalBanner)) +
+            part('Шапка приложения', apphHeader(headerCls))
+          );
+        };
+        return {
+          desktop: set(24, false, 'apph--mini') + note('как сейчас: Dialog 24, остальные 16'),
+          mobile: set(p, true, 'apph--mobile') + note('выбрано: ' + (p === 16 ? '16 везде' : '16, у Dialog 24'))
+        };
+      };
+      R.rowpad = function (v) {
+        var a = v.indexOf('16 по') === 0;
+        var set = function (unified) {
+          var pad = unified ? 'padding:12px 16px;' : '';
+          var listStyle = 'width:100%;' + pad;
+          var menuI = menuRow(0).replace('class="ds-menu-item" style="width:100%;', 'class="ds-menu-item" style="width:100%;' + pad);
+          var selI = selectRow(0).replace('class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="width:100%;', 'class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="width:100%;' + pad);
+          var treeI = treeRow(0).replace('class="ds-list-item" style="width:100%;', 'class="ds-list-item" style="width:100%;' + pad);
+          var hint = unified ? hintHtml(12, 16) : hintHtml(8, 12);
+          return stack(
+            part('Expansion Panel', expansion('12px 16px')) +
+            part('List item', listItem('', '', listStyle)) +
+            part('Menu item', menuI) +
+            part('Select item', selI) +
+            part('Tree item', treeI) +
+            part('Hint', hint) +
+            part('Sidenav item', navItem())
+          );
+        };
+        return {
+          desktop: set(false) + note('как сейчас — у каждого свои отступы'),
+          mobile: set(a) + note(a ? 'выбрано: 16 по бокам / 12 сверху-снизу' : 'как сейчас — у каждого своё')
+        };
+      };
+      R.fieldpad = function (v) {
+        var own = v.indexOf('Свои') === 0;
+        var set = function () {
+          return stack(
+            part('Input', field()) +
+            part('Textarea', textareaHtml()) +
+            part('Select item', selectRow(0))
+          );
+        };
+        return {
+          desktop: set() + note('все три — с отступами 16 по бокам / 8 сверху-снизу'),
+          mobile: set() + note(own ? 'свои значения — впишите в поле ниже' : 'как сейчас — 16 по бокам / 8 сверху-снизу')
+        };
+      };
+      R.support = function (v) {
+        var size = v.indexOf('48') === 0 ? 48 : 44;
+        var zone = function (marker) {
+          return '<span class="sv-hit sv-hit--zone" style="width:' + size + 'px;height:' + size + 'px;min-width:' + size + 'px;min-height:' + size + 'px">' + marker + '</span>';
+        };
+        var cb = '<label class="ds-checkbox" style="min-height:0"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label>';
+        var rd = '<label class="ds-radio" style="min-height:0"><input class="ds-radio__input" type="radio" name="sv-q9"><span class="ds-radio__box"></span></label>';
+        var tg = '<label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span></span></label>';
+        var zoneAuto = function (marker) {
+          return '<span class="sv-hit sv-hit--zone" style="height:' + size + 'px;min-height:' + size + 'px;min-width:' + size + 'px;padding:0 4px;box-sizing:border-box">' + marker + '</span>';
+        };
+        var set = function () {
+          return stack(part('Checkbox', zone(cb)) + part('Radio Button', zone(rd)) + part('Slide Toggle', zoneAuto(tg)));
+        };
+        return {
+          desktop: stack(part('Checkbox', cb) + part('Radio Button', rd) + part('Slide Toggle', tg)) + note('как сейчас: на десктопе зона нажатия — по маркеру'),
+          mobile: set() + note('зона нажатия ' + size + ' × ' + size + ' · маркер 20, тумблер 24')
+        };
+      };
+      R.gap = function (v) {
+        var g = v.indexOf('12') === 0 ? 12 : 8;
+        var sets = function (gv) {
+          var st = 'gap:' + gv + 'px';
+          var chips = '<span class="ds-chips-group" style="' + st + '">' + chip('Склад кухня') + chip('Категория: 4') + '</span>';
+          var b1 = '<button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--filled"><span class="ds-btn__label">Button</span></button>';
+          var buttons = '<div class="ds-btn-group ds-btn-group--horizontal" style="' + st + '">' + b1 + b1 + '</div>';
+          var ib = '<button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--accent ds-btn-icon--outlined"><span class="ds-btn-icon__icon">' + ic('info') + '</span></button>';
+          var iconBtns = '<span class="ds-btn-icon-group" role="group" aria-label="Действия" style="' + st + '">' + ib + ib + '</span>';
+          var iconsG = '<div class="ds-icon-group" style="' + st + '">' + ic('keyboard_arrow_down') + ic('info') + '</div>';
+          return stack(part('Chips group', chips) + part('Button group', buttons) + part('Button icon group', iconBtns) + part('Icon group', iconsG));
+        };
+        return {
+          desktop: sets(8) + note('как сейчас — gap 8'),
+          mobile: sets(g) + note('выбрано — gap ' + g)
+        };
+      };
+      R.width = function (v) {
+        var full = v.indexOf('100 %') === 0;
+        var w = full ? '100%' : '60%';
+        var two = function (grid, ww) {
+          return '<div style="display:grid;' + grid + ';gap:12px;width:100%;min-width:0">' +
+            '<div style="min-width:0;width:' + ww + '">' + field('Label') + '</div>' +
+            '<div style="min-width:0;width:' + ww + '">' + field('Label') + '</div></div>';
+        };
+        var set = function (ww, grid, colW) {
+          colW = colW || ww;
+          var inp = '<div style="width:' + ww + '">' + field() + '</div>';
+          var ta = '<div style="width:' + ww + '">' + textareaHtml() + '</div>';
+          var sel = '<div style="width:' + ww + '">' + selectRow(0) + '</div>';
+          var srch = '<div style="width:' + ww + '">' + searchHtml() + '</div>';
+          var list = '<div style="width:' + ww + '"><div class="ds-list-container" style="width:100%"><div class="ds-list-container__item"><div class="ds-list-container__content"><span class="ds-list-container__label">Title list</span></div></div><div class="ds-divider ds-divider--m"></div>' + listItem('List item text', '', 'width:100%') + '</div></div>';
+          var menuW = '<div style="width:' + ww + '">' + menu() + '</div>';
+          var bnr = '<div style="width:' + ww + '">' + bannerHtml(false) + '</div>';
+          return stack(
+            part('2 колонки — Form Field Input', two(grid, colW)) +
+            part('Form Field Input', inp) +
+            part('Textarea', ta) +
+            part('Select', sel) +
+            part('Search', srch) +
+            part('List', list) +
+            part('Menu (шторка)', menuW) +
+            part('Banners', bnr)
+          );
+        };
+        return {
+          desktop: set('300px', 'grid-template-columns:140px 140px', '100%') + note('фиксированные ширины — как сейчас'),
+          mobile: set(w, 'grid-template-columns:1fr 1fr', w) + note(w === '100%' ? 'ширина 100 % — все компоненты' : 'ширина 60 % — по содержимому')
+        };
+      };
+      R.radius = function (v) {
+        var mode = v.indexOf('16') >= 0 ? '16' : (v.indexOf('Как сейчас') === 0 ? 'mix' : '12');
+        var set = function (md) {
+          var rad = function (c) { return md === 'mix' ? c : (md === '16' ? 16 : 12); };
+          var dlg = dialog('border-radius:' + rad(12) + 'px');
+          var btn = '<button type="button" class="ds-btn ds-btn--m ds-btn--filled ds-btn--accent" style="border-radius:' + rad(8) + 'px"><span class="ds-btn__label">Button</span></button>';
+          var card = '<div class="ds-card ds-card--filled" style="width:100%;max-width:320px;border-radius:' + rad(12) + 'px">' +
+            '<div class="ds-card__header"><p class="ds-card__label-up">Label up</p><p class="ds-card__title">Card title</p><p class="ds-card__label-down">Label down</p></div>' +
+            '<div class="ds-card__content"><p class="ds-text-body-m-16-normal-medium">Content title</p><p class="ds-text-body-m-16-normal-regular">В блоке контента может быть всё что угодно</p></div>' +
+            '<div class="ds-card__footer ds-card__footer--right"><div class="ds-card__footer__action"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled"><span class="ds-btn__label">Подробнее</span></button></div></div></div>';
+          var chipB = chip('Чип', 'border-radius:' + rad(12) + 'px');
+          var banner = bannerHtml(false).replace('style="width:100%"', 'style="width:100%;border-radius:' + rad(12) + 'px"');
+          var snk = snackbarHtml().replace('style="width:100%;margin:0"', 'style="width:100%;margin:0;border-radius:' + rad(8) + 'px"');
+          var inp = field('Label', 'border-radius:' + rad(12) + 'px');
+          var sel = selectRow(0).replace('class="ds-select-container" style="width:100%;', 'class="ds-select-container" style="width:100%;border-radius:' + rad(12) + 'px;').replace('class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="width:100%;', 'class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="width:100%;border-radius:' + rad(12) + 'px;');
+          return stack(part('Dialog', dlg) + part('Button', btn) + part('Card', card) + part('Chip', chipB) + part('Banners', banner) + part('Snackbar', snk) + part('Input', inp) + part('Select', sel));
+        };
+        return {
+          desktop: set('mix') + note('как сейчас: Dialog 12 · Button 8 · Chip 12 · Snackbar 8'),
+          mobile: set(mode) + note(mode === 'mix' ? 'как сейчас: Dialog 12, Button 8, Chip 12' : 'радиус ' + (mode === '16' ? 16 : 12))
+        };
+      };
+      R.text = function (v) {
+        var all = v.indexOf('весь текст') >= 0;
+        var ui = function (size) {
+          return '<div class="ds-text-ui"><div style="display:flex;flex-direction:column"><span class="ds-text-ui__label-up">Заказ</span><span class="ds-text-ui__list-item" style="font-size:' + size + 'px;line-height:' + (size === 16 ? 24 : 20) + 'px">№1042 · Стол 7</span></div></div>';
+        };
+        return {
+          desktop: ui(14) + note('14 / 20'),
+          mobile: ui(all ? 16 : 14) + note(all ? 'весь текст 16 / 24' : '16 / 24 только поля')
+        };
+      };
+      R.trunc = function (v) {
+        var two = v.indexOf('2 строки') >= 0 || v.indexOf('Две строки') === 0;
+        var set = function (ts, grow) {
+          var gBtn = grow ? ';height:auto;min-height:44px;align-items:flex-start;padding-top:8px;padding-bottom:8px' : '';
+          var gNav = grow ? ';height:auto;min-height:56px;align-items:flex-start' : '';
+          var gChip = grow ? ';height:auto;min-height:32px;align-items:flex-start' : '';
+          var btnHtml = '<button type="button" class="ds-btn ds-btn--m ds-btn--filled ds-btn--accent" style="max-width:100%;overflow:hidden' + gBtn + '"><span class="ds-btn__label" style="' + ts + '">Очень длинное название действия, которое не помещается</span></button>';
+          var navHtml = '<div class="ds-sidenav-view" style="width:260px;max-width:100%"><div class="ds-sidenav-item ds-sidenav-item--l1 ds-sidenav-item--expanded" style="width:100%;overflow:hidden' + gNav + '">' + ic('home') + '<span class="ds-sidenav-item__label" style="' + ts + '">Длинное название пункта меню, которое не помещается</span></div></div>';
+          var chipHtml = '<span class="ds-chips ds-chips--outlined" style="max-width:100%' + gChip + '"><span class="ds-chips__chip-container" style="min-width:0"><span class="ds-chips__chip-text" style="' + ts + '">Длинный текст чипа, который не помещается</span></span><span class="ds-chips__close"><span class="ds-chips__icon"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span></span>';
+          var listHtml = listItem('Длинное название пункта меню, которое не помещается в строку', '', 'width:100%', ts);
+          return stack(
+            part('Button', btnHtml) +
+            part('Sidenav item', navHtml) +
+            part('Chip', chipHtml) +
+            part('List item', listHtml)
+          );
+        };
+        return {
+          desktop: set(ellipsis1, false) + note('как сейчас — одна строка с «…»'),
+          mobile: set(two ? clamp2 : ellipsis1, two) + note(two ? 'выбрано — две строки у всех четырёх' : 'одна строка с «…»')
+        };
+      };
+      R.states = function () {
+        var inp = '<div class="ds-input ds-input--m ds-input--disabled" style="width:100%"><div class="ds-input__frame"><div class="ds-input__content"><span class="ds-input__field">Label</span></div></div></div>';
+        var cb = '<label class="ds-checkbox"><input class="ds-checkbox__input" type="checkbox" checked><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Checkbox label</span></label>';
+        var sel = selectRow(0).replace('ds-select-item--false', 'ds-select-item--true');
+        var set = function () {
+          return stack(part('Input · Disabled', inp) + part('Select item · выбран', sel) + part('Checkbox · отмечен', cb) + part('Status', statusHtml()));
+        };
+        return {
+          desktop: set() + note('press = цвета hover · Disabled ниже 3:1'),
+          mobile: set() + note('press = цвета hover · зона нажатия у каждого')
+        };
+      };
+      R.safe = function (v) {
+        var none = v.indexOf('Не учитывать') === 0;
+        var both = v.indexOf('сверху 44') >= 0;
+        var topPad = both && !none ? 44 : 0;
+        var bottomPad = none ? 0 : 34;
+        var zone = function (pos, h) {
+          return '<div style="position:absolute;left:0;right:0;' + pos + ':0;height:' + h + 'px;z-index:5;pointer-events:none;background:rgba(244,67,54,.12);border-' + (pos === 'top' ? 'bottom' : 'top') + ':1px dashed #ef9a9a"></div>';
+        };
+        var screen = function (withZones, tPad, bPad, withBar) {
+          return '<div style="position:relative;width:100%;max-width:360px;height:340px;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden;background:#fff">' +
+            '<div style="position:absolute;left:0;right:0;top:' + tPad + 'px">' + apphHeader('apph--mobile') + '</div>' +
+            '<div style="position:absolute;left:0;right:0;top:' + tPad + 'px;bottom:' + (bPad + (withBar ? 56 : 0)) + 'px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#9e9e9e">контент экрана</div>' +
+            (withBar ? '<div style="position:absolute;left:0;right:0;bottom:' + bPad + 'px">' + bottomBar(12) + '</div>' : '') +
+            (withZones ? zone('top', 44) + zone('bottom', 34) : '') +
+            '</div>';
+        };
+        var msg = none
+          ? 'не учитываем — шапка уйдёт под чёлку, кнопка под индикатор'
+          : (both ? 'обе зоны: шапка ниже на 44, бар выше индикатора на 34' : 'сейчас: снизу 34, сверху шапка вплотную к чёлке');
+        return {
+          desktop: screen(false, 0, 0, false) + note('на десктопе системных зон нет — отступы 0'),
+          mobile: '<span class="sv-demo__note" style="text-align:left">красным — системная зона сверху: статус-бар и чёлка, 44 px</span>' +
+            screen(true, topPad, bottomPad, true) +
+            '<span class="sv-demo__note" style="text-align:left">красным — системная зона снизу: индикатор Home, 34 px</span>' +
+            note(msg)
+        };
+      };
+      R.scroll = function (v) {
+        var bars = v.indexOf('Показывать') === 0;
+        var set = function (showBars) {
+          var sbar = showBars ? 'overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:#9e9e9e #eeeeee' : 'overflow-x:auto;scrollbar-width:none';
+          var names = ['Общие', 'Товары', 'История', 'Остатки', 'Поставки', 'Склады'];
+          var tabs6 = '<div class="ds-tabs sv-scrollx" role="tablist" aria-label="Tabs" style="' + (showBars ? 'overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:#9e9e9e #eeeeee' : '') + '">' + names.map(function (t, i) { return '<button class="ds-tab' + (i === 0 ? ' ds-tab--active' : '') + '" role="tab" aria-selected="' + (i === 0) + '">' + t + '</button>'; }).join('') + '</div>';
+          var row = function (inner) { return '<div class="sv-scrollx" style="display:flex;gap:8px;width:100%;' + sbar + '">' + inner + '</div>'; };
+          var chips5 = chip('Склад кухня') + chip('Категория: 4') + chip('Ещё чип') + chip('Поставщик') + chip('Смена');
+          return stack(
+            part('Tabs', tabs6) +
+            part('Chips', row(chips5))
+          );
+        };
+        return {
+          desktop: set(false) + note('таб 32 · полосы скрыты'),
+          mobile: set(bars) + note('таб 48 · ' + (bars ? 'полосы прокрутки видны' : 'полосы скрыты, прокрутка пальцем'))
+        };
+      };
+      R.gestures = function (v) {
+        var none = v.indexOf('Без жестов') === 0;
+        var longPress = v.indexOf('Свайп вниз — Menu и Snackbar; long-press') === 0;
+        var swipe = !none;
+        var deskSet = function () {
+          return stack(part('Menu item', menuRow(0)) + part('Snackbar', snackbarHtml()) + part('Hint', hintHtml(8, 12)));
+        };
+        var mobSet = function () {
+          return stack(
+            part('Menu item', (swipe ? '<span class="sv-grip"></span>' : '') + menuRow(0)) +
+            part('Snackbar', snackbarHtml()) +
+            (longPress ? part('Hint', hintHtml(8, 12)) : '')
+          );
+        };
+        return {
+          desktop: deskSet() + note('мышь — клик, без жестов'),
+          mobile: mobSet() + note(none ? 'без жестов' : ('свайп — Menu и Snackbar' + (longPress ? '; long-press — Hint' : '; Hint без жестов')))
+        };
+      };
+      R.overlays = function (v) {
+        var sheet = v.indexOf('Шторка снизу') === 0;
+        var screen = function (inner) {
+          return '<div style="position:relative;width:100%;max-width:360px;height:520px;background:#fff;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden">' + inner +
+            '<div style="position:absolute;left:0;right:0;bottom:0;height:34px;z-index:4;display:flex;align-items:center;justify-content:center;background:#fff;border-top:1px solid rgba(0,0,0,.08)">' +
+              '<span style="width:108px;height:4px;border-radius:2px;background:#9e9e9e"></span>' +
+            '</div>' +
+            '</div>';
+        };
+        var scrim = '<div style="position:absolute;left:0;right:0;top:0;bottom:34px;background:rgba(0,0,0,.32)"></div>';
+        var grip = '<span class="sv-grip" style="margin:0 auto 8px"></span>';
+        var sheetBox = function (inner) {
+          return '<div style="position:absolute;left:0;right:0;bottom:34px;max-height:82%;overflow:hidden;background:#fff;border-radius:12px 12px 0 0;padding:8px 0">' + grip + '<div class="sv-sheet-flat">' + inner + '</div></div>';
+        };
+        var bottomBox = function (inner) {
+          return '<div style="position:absolute;left:0;right:0;bottom:34px;background:#fff;padding:8px 0">' + inner + '</div>';
+        };
+        var centered = function (inner) {
+          return '<div style="position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%)">' + inner + '</div>';
+        };
+        var bottomInset = function (inner, pad) {
+          return '<div style="position:absolute;left:' + pad + 'px;right:' + pad + 'px;bottom:' + (34 + pad) + 'px">' + inner + '</div>';
+        };
+        /* Разметка — точь-в-точь со стендов Autocomplete_DS и Select_DS (без snap-* и id) */
+        var acField = '<div class="ds-autocomplete-form ds-autocomplete-form--empty" data-q10-field="ac">' +
+          '<div class="ds-input ds-input--m ds-input--empty">' +
+            '<div class="ds-input__frame">' +
+              '<div class="ds-input__content">' +
+                '<span class="ds-input__label" hidden>Город</span>' +
+                '<input class="ds-input__field" type="text" placeholder="Город" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-haspopup="listbox" data-q10-input>' +
+              '</div>' +
+              '<span class="ds-input__icon" data-q10-clear role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><svg class="i-close" data-ds-icon="1" aria-hidden="true" focusable="false"></svg></span></span>' +
+            '</div>' +
+          '</div></div>';
+        var acList = '<div class="ds-select-container" role="listbox" aria-label="Подсказки">' +
+            '<div class="ds-select-container__content">' +
+              '<div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">Москва</span></div>' +
+              '<div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">Санкт-Петербург</span></div>' +
+              '<div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">Казань</span></div>' +
+            '</div></div>';
+        var selField = '<div class="ds-select-form ds-select-form--m ds-select-form--empty" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Выбор значения" data-q10-field="sel">' +
+            '<div class="ds-input ds-input--m ds-input--empty">' +
+              '<div class="ds-input__frame">' +
+                '<div class="ds-input__content">' +
+                  '<span class="ds-input__label" hidden>Label</span>' +
+                  '<span class="ds-input__field" data-q10-value>Label</span>' +
+                '</div>' +
+                '<span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span>' +
+              '</div>' +
+            '</div></div>';
+        var selectRows = '<div class="ds-select-container ds-select-container--container" role="listbox">' +
+            '<div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">Select item text</span></div>' +
+            '<div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">Select item text</span></div>' +
+            '<div class="ds-select-item ds-select-item--false" role="option" tabindex="-1"><span class="ds-select-item__label">Select item text</span></div>' +
+          '</div>';
+        var screenHtml = function (mode, row) {
+          var cell = function (inner, kind) {
+            return '<div style="position:relative;' + (row ? 'flex:1 1 0;min-width:0' : 'width:100%') + '">' + inner +
+              (mode === 'inline'
+                ? '<div data-q10-panel="' + kind + '" hidden style="position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:6"></div>'
+                : '') +
+              '</div>';
+          };
+          var fields = '<div style="display:flex;' + (row ? 'flex-direction:row;gap:8px;align-items:flex-start' : 'flex-direction:column;gap:10px') + '">' +
+              cell(acField, 'ac') + cell(selField, 'sel') +
+            '</div>';
+          return '<div data-q10-screen data-q10-mode="' + mode + '" style="position:relative;width:100%;max-width:' + (row ? '520px' : '360px') + ';height:' + (row ? '250px' : '340px') + ';background:#fff;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden">' +
+            '<div style="position:relative;z-index:1;padding:12px 12px 0">' + fields + '</div>' +
+            '<div data-q10-scrim hidden style="position:absolute;left:0;right:0;top:0;bottom:34px;background:rgba(0,0,0,.32);z-index:2"></div>' +
+            '<div data-q10-sheet hidden style="position:absolute;left:0;right:0;bottom:34px;z-index:3;max-height:82%;overflow:hidden;background:#fff;border-radius:12px 12px 0 0;padding:8px 0">' + grip + '<div class="sv-sheet-flat" data-q10-sheet-body></div></div>' +
+            '<div hidden data-q10-src="ac" style="display:none">' + acList + '</div>' +
+            '<div hidden data-q10-src="sel" style="display:none">' + selectRows + '</div>' +
+            '<div style="position:absolute;left:0;right:0;bottom:0;height:34px;z-index:4;display:flex;align-items:center;justify-content:center;background:#fff;border-top:1px solid rgba(0,0,0,.08)">' +
+              '<span style="width:108px;height:4px;border-radius:2px;background:#9e9e9e"></span>' +
+            '</div>' +
+            '</div>';
+        };
+        return {
+          desktop: part('Десктоп: поля в одну строку, клик по полю — список под ним', screenHtml('inline', true)) + note('как на десктопе: список открывается под полем'),
+          mobile: part(sheet ? 'Мобила: шторка снизу' : 'Мобила: список под полем', screenHtml(sheet ? 'sheet' : 'inline', false)) +
+            note((sheet ? 'выбрано — шторка снизу, как сейчас' : 'выбрано — список под полем, как на десктопе') + ' · правило для Select, Autocomplete, Menu, Datepicker, Timepicker')
+        };
+      };
+      R.fullscreen = function (v) {
+        var full = v.indexOf('На весь экран') === 0;
+        var screen = function (inner) {
+          return '<div style="width:100%;max-width:360px;height:360px;background:#eeeeee;border:1px solid #e0e0e0;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center">' + inner + '</div>';
+        };
+        var dlg = dialog(full ? 'width:100%;height:100%;max-width:none;border-radius:0' : 'width:100%;border-radius:12px');
+        var srch = full
+          ? '<div style="width:100%;height:100%;background:#fff;display:flex;flex-direction:column;padding:8px 0">' + searchHtml() + '</div>'
+          : searchHtml();
+        var dtp = datepickerHtml();
+        return {
+          desktop: stack(part('Dialog', dialog()) + part('Search', searchHtml())) + note('Dialog по центру · Search 243'),
+          mobile: stack(
+            part('Dialog', screen(dlg)) +
+            part('Search', screen(srch))
+          ) + note(full ? 'Dialog и Search — на весь экран' : 'на всю ширину, высота — по содержимому')
+        };
+      };
+      R.loading = function (v) {
+        var on = v.indexOf('Нужен') === 0;
+        var spin = '<span style="display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;margin-right:6px;vertical-align:-2px"></span>';
+        return { desktop: btn('Кнопка') + note('высота 36'), mobile: hit(btn((on ? spin : '') + 'Кнопка')) + note('высота 44 · ' + (on ? 'состояние Loading' : 'Loading нет')) };
+      };
+      R.formchange = function (v) {
+        var fix = v.indexOf('Фиксируем') === 0;
+        var tableHtml = function () {
+          var cell = function (t, head) { return '<div class="' + (head ? 'ds-table-header-cell' : 'ds-table-content-cell') + '" style="flex:1 1 0;min-width:0"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">' + t + '</span></div></div></div></div>'; };
+          return '<div class="ds-table" style="width:100%"><div class="ds-table-header-row">' + cell('Товар', 1) + cell('Остаток', 1) + '</div><div class="ds-table-content-row">' + cell('Молоко') + cell('12') + '</div></div>';
+        };
+        var stepHtml = function (vertical) {
+          var items = ['Концепция', 'Название и адрес', 'Меню'];
+          var div = '<span class="ds-stepper__divider"></span>';
+          return '<div class="ds-stepper' + (vertical ? ' ds-stepper--vertical' : '') + '">' +
+            items.map(function (t, i) {
+              return '<span class="ds-step' + (i === 0 ? ' ds-step--bg ds-step--selected' : '') + '"><span class="ds-step__num">' + (i + 1) + '</span>' + t + '</span>' + (i < items.length - 1 ? div : '');
+            }).join('') +
+            '</div>';
+        };
+        var cardHtml = function () {
+          return '<div class="ds-card ds-card--filled" style="width:100%"><div class="ds-card__content"><p class="ds-text-body-m-16-normal-medium">Молоко</p><p class="ds-text-body-s-14-normal-regular">Остаток: 12</p></div></div>';
+        };
+        var set = function (drawer) {
+          var nav = drawer
+            ? '<div style="width:100%;max-width:360px;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.16);padding:8px 0">' + navItem() + '</div>'
+            : navItem();
+          var capS = drawer ? 'Sidenav — выезжающая панель' : 'Sidenav — как на десктопе';
+          var capT = drawer ? 'Stepper — шаги в столбик' : 'Stepper — как на десктопе';
+          var capB = drawer ? 'Table — карточки вместо строк' : 'Table — как на десктопе';
+          return stack(part(capS, nav) + part(capT, stepHtml(drawer)) + part(capB, drawer ? cardHtml() : tableHtml()));
+        };
+        return {
+          desktop: stack(part('Sidenav', navItem()) + part('Stepper', stepHtml(false)) + part('Table', tableHtml())) + note('как сейчас — постоянная панель, горизонтальный степпер, таблица'),
+          mobile: set(fix) + note(fix ? 'выбрано — выезжающая панель, шаги в столбик, карточки' : 'как сейчас — как на десктопе')
+        };
+      };
+      R.stepsize = function (v) {
+        var small = v.indexOf('24 px') === 0;
+        var h = small ? 24 : 48;
+        var steps = function (rowH) {
+          var items = ['Концепция', 'Название и адрес', 'Меню'];
+          var div = '<span class="ds-stepper__divider"></span>';
+          return '<div class="ds-stepper">' +
+            items.map(function (t, i) {
+              return '<span class="ds-step' + (i === 0 ? ' ds-step--selected' : '') + '" style="min-height:' + rowH + 'px"><span class="ds-step__num">' + (i + 1) + '</span>' + t + '</span>' + (i < items.length - 1 ? div : '');
+            }).join('') + '</div>';
+        };
+        return {
+          desktop: part('Stepper', steps(24)) + note('шаг 24 — как сейчас'),
+          mobile: part('Stepper на мобиле', steps(h)) + note('высота шага ' + h + ' px')
+        };
+      };
+      R.stepform = function (v) {
+        var vert = v.indexOf('Шаги в столбик') === 0;
+        var steps = function (vertical) {
+          var items = ['Концепция', 'Название и адрес', 'Меню'];
+          var div = '<span class="ds-stepper__divider"></span>';
+          return '<div class="ds-stepper' + (vertical ? ' ds-stepper--vertical' : '') + '">' +
+            items.map(function (t, i) {
+              return '<span class="ds-step' + (i === 0 ? ' ds-step--bg ds-step--selected' : '') + '"><span class="ds-step__num">' + (i + 1) + '</span>' + t + '</span>' + (i < items.length - 1 ? div : '');
+            }).join('') + '</div>';
+        };
+        return {
+          desktop: part('Stepper', steps(false)) + note('как сейчас — шаги в строку'),
+          mobile: part(vert ? 'Stepper — шаги в столбик' : 'Stepper — шаги в строку', steps(vert)) + note(vert ? 'выбрано — шаги в столбик' : 'как сейчас — шаги в строку')
+        };
+      };
+      R.badgestatus = function (v) {
+        var desk = v.indexOf('Остаётся') === 0;
+        var badges = '<div style="display:flex;align-items:center;gap:8px">' +
+          '<span class="ds-badge ds-badge--counter ds-badge--accent">5</span>' +
+          '<span class="ds-badge ds-badge--counter ds-badge--positive">99+</span>' +
+          '<span class="ds-badge ds-badge--point ds-badge--negative"></span>' +
+          '</div>';
+        var statusEl = function (style, type, label, withIcon) {
+          return '<div class="ds-status ds-status--' + style + ' ds-status--' + type + '" style="align-self:flex-start">' +
+            (withIcon ? '<span class="ds-status__element-left"><span class="ds-status__info"><span class="ds-status__icon">' + ic('info', '4x') + '</span></span></span>' : '') +
+            '<span class="ds-status__label">' + label + '</span>' +
+            '</div>';
+        };
+        var status = '<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">' +
+          statusEl('accent', 'filled', 'Активно', true) +
+          statusEl('positive', 'filled', 'Готово', true) +
+          statusEl('warning', 'filled', 'В работе', true) +
+          statusEl('negative', 'filled', 'Отклонён', true) +
+          '</div>';
+        var stepRow = function (rowH) {
+          var items = ['Концепция', 'Название и адрес', 'Меню'];
+          var div = '<span class="ds-stepper__divider"></span>';
+          return '<div class="ds-stepper">' +
+            items.map(function (t, i) {
+              return '<span class="ds-step' + (i === 0 ? ' ds-step--selected' : '') + '" style="min-height:' + rowH + 'px"><span class="ds-step__num">' + (i + 1) + '</span>' + t + '</span>' + (i < items.length - 1 ? div : '');
+            }).join('') + '</div>';
+        };
+        return {
+          desktop: stack(part('Badge', badges) + part('Status · с подложкой', status) + part('Stepper', stepRow(24))) + note('Badge 19×18, точка 8×8 · Status 24 и 12/16 · шаг Stepper 24'),
+          mobile: stack(
+            part('Badge', badges) +
+            part(desk ? 'Status · с подложкой — как на десктопе' : 'Status · с подложкой — как сейчас', desk ? '<div data-mode="desktop">' + status + '</div>' : status) +
+            part(desk ? 'Stepper — как на десктопе' : 'Stepper — как сейчас', stepRow(desk ? 24 : 48))
+          ) + note(desk ? 'Status 24 и 12/16, шаг Stepper 24 — как на десктопе' : 'Status 32 и 14/20, шаг Stepper 48 — как сейчас')
+        };
+      };
+      R.itempad = function (v) {
+        var uni = v.indexOf('8 сверху-снизу') === 0;
+        var set = function (unified) {
+          var pad = unified ? 'padding:8px 16px;' : '';
+          var menuI = menuRow(0).replace('class="ds-menu-item" style="width:100%;', 'class="ds-menu-item" style="width:100%;' + pad);
+          var selI = selectRow(0).replace('class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="width:100%;', 'class="ds-select-item ds-select-item--false" role="option" tabindex="-1" style="width:100%;' + pad);
+          var listI = listItem('', '', 'width:100%;' + pad);
+          var treeI = treeRow(0).replace('class="ds-list-item" style="width:100%;', 'class="ds-list-item" style="width:100%;' + pad);
+          return stack(part('Menu item', menuI) + part('Select item', selI) + part('List item', listI) + part('Tree item', treeI));
+        };
+        return {
+          desktop: set(false) + note('как сейчас — у каждого свои отступы'),
+          mobile: set(uni) + note(uni ? 'выбрано: 8 сверху-снизу / 16 по бокам' : 'как сейчас — у каждого своё')
+        };
+      };
+      R.btnheight = function (v) {
+        var h = v.indexOf('48') === 0 ? 48 : 44;
+        var set = function (hh) {
+          var st = 'height:' + hh + 'px;min-height:' + hh + 'px;padding:0 16px';
+          var b = '<button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" style="' + st + '"><span class="ds-btn__label">Button</span></button>';
+          var g = '<div class="ds-btn-group ds-btn-group--horizontal"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" style="' + st + '"><span class="ds-btn__label">Отмена</span></button>' + b + '</div>';
+          var tg = '<span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Вид"><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" style="' + st + '"><span class="ds-btn__label">Список</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" style="' + st + '"><span class="ds-btn__label">Сетка</span></button></span>';
+          return stack(part('Button', b) + part('Button Group', g) + part('Button Toggle', tg));
+        };
+        return {
+          desktop: set(36) + note('как сейчас — M 36'),
+          mobile: set(h) + note('высота кнопки M ' + h + ' px')
+        };
+      };
+      R.btnwidth = function (v) {
+        var full = v.indexOf('Full-width') === 0;
+        var set = function (isFull) {
+          var ws = isFull ? 'width:100%;flex:1 1 0;justify-content:center' : '';
+          var b = '<button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" style="' + ws + '"><span class="ds-btn__label">Button</span></button>';
+          var g = '<div class="ds-btn-group ds-btn-group--horizontal" style="' + (isFull ? 'width:100%' : '') + '"><button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" style="' + ws + '"><span class="ds-btn__label">Отмена</span></button><button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" style="' + ws + '"><span class="ds-btn__label">Сохранить</span></button></div>';
+          return stack(part('Button', b) + part('Button Group', g));
+        };
+        return {
+          desktop: set(false) + note('по содержимому'),
+          mobile: set(full) + note(full ? 'full-width — как сейчас' : 'по содержимому')
+        };
+      };
+      R.tablemode = function (v) {
+        var cards = v.indexOf('Карточки') === 0;
+        var cell = function (t, head) { return '<div class="' + (head ? 'ds-table-header-cell' : 'ds-table-content-cell') + '" style="flex:1 1 0;min-width:0"><div class="ds-element-cell ds-element-cell--text-ui"><div class="ds-text-ui"><div class="ds-text-ui__content"><span class="ds-text-ui__list-item">' + t + '</span></div></div></div></div>'; };
+        var table = '<div class="ds-table" style="width:100%"><div class="ds-table-header-row">' + cell('Товар', 1) + cell('Остаток', 1) + '</div><div class="ds-table-content-row">' + cell('Молоко') + cell('12') + '</div></div>';
+        var cardView = '<div style="display:flex;flex-direction:column;gap:8px;width:100%">' +
+          '<div class="ds-card ds-card--filled" style="width:100%"><div class="ds-card__content"><p class="ds-text-body-s-14-normal-regular">Молоко</p><p class="ds-card__label-down">Остаток: 12</p></div></div>' +
+          '<div class="ds-card ds-card--filled" style="width:100%"><div class="ds-card__content"><p class="ds-text-body-s-14-normal-regular">Сливки</p><p class="ds-card__label-down">Остаток: 4</p></div></div>' +
+          '</div>';
+        return {
+          desktop: table + note('как на десктопе'),
+          mobile: (cards ? cardView : table) + note(cards ? 'карточки/скролл — как сейчас' : 'как на десктопе')
+        };
+      };
+      R.btntoggle = function (v) {
+        var many = v.indexOf('Разрешить') === 0;
+        var names = ['Список', 'Сетка', 'Карта', 'Плитка', 'Галерея', 'Схема'];
+        var set = function (count) {
+          var segs = names.slice(0, count).map(function (t, i) {
+            return '<button type="button" class="ds-btn ds-btn--m ' + (i === 0 ? 'ds-btn--accent ds-btn--filled' : 'ds-btn--neutral ds-btn--text') + '"><span class="ds-btn__label">' + t + '</span></button>';
+          }).join('');
+          return '<span class="ds-button-toggle ds-button-toggle--outlined ds-button-toggle--text" role="group" aria-label="Вид">' + segs + '</span>';
+        };
+        return {
+          desktop: set(5) + note('как на десктопе'),
+          mobile: set(many ? 6 : 3) + note(many ? '6 сегментов — прокрутка внутри (не по M3/HIG)' : '3 сегмента — в пределах 2–5')
+        };
+      };
+      R.none = function () {
+        return { desktop: note('Визуально не отличается — вопрос про процесс'), mobile: note('Визуально не отличается') };
+      };
+
+      Object.keys(R).forEach(function (k) { DEMOS[k] = R[k]; });
+    })();
+
+    var tapCursorEl = null;
+    function applyTapCursor() {
+      var a = state.answers.q1 || {};
+      var v = (a.choice || '').trim() || '44';
+      var s = v.indexOf('44') === 0 ? 44 : 48;
+      if (!tapCursorEl) {
+        tapCursorEl = document.createElement('div');
+        tapCursorEl.className = 'sv-tap-cursor';
+        document.body.appendChild(tapCursorEl);
+      }
+      tapCursorEl.style.width = s + 'px';
+      tapCursorEl.style.height = s + 'px';
+    }
+    document.addEventListener('mousemove', function (e) {
+      if (!tapCursorEl) return;
+      var inside = e.target && e.target.closest ? e.target.closest('.sv-demo__panel--mob') : null;
+      if (inside) {
+        tapCursorEl.style.display = 'block';
+        tapCursorEl.style.left = e.clientX + 'px';
+        tapCursorEl.style.top = e.clientY + 'px';
+      } else {
+        tapCursorEl.style.display = 'none';
+      }
+    });
+    function renderAllDemos() {
+      QUESTIONS.forEach(renderDemoFor);
+      applyTapCursor();
+    }
+
+    function renderDemoFor(q) {
+      var card = document.querySelector('.sv-q[data-id="' + q.id + '"]');
+      if (!card) return;
+      var box = card.querySelector('.sv-demo');
+      if (!box) return;
+      var a = state.answers[q.id] || {};
+      var v = (a.choice || '').trim() || q.options[0];
+      var fn = DEMOS[DEMO_BY_ID[q.id]] || DEMOS.none;
+      var out = fn(v);
+      box.innerHTML =
+        '<div class="sv-demo__panel"><span class="sv-demo__cap">Десктоп · реальный компонент ДС</span><div class="sv-demo__stage" data-mode="desktop">' + out.desktop + '</div></div>' +
+        '<div class="sv-demo__panel sv-demo__panel--mob"><span class="sv-demo__cap">Мобила · реальный компонент ДС</span><div class="sv-demo__stage sv-demo__stage--mob" data-mode="mobile">' + out.mobile + '</div></div>';
+    }
+
+    var LS_KEY = 'dsMobileSurvey.v1';
+    var GH_LABEL = 'survey-mobile';
+    var DEFAULT_REPO = 'iiko-DS/ProtoApp-Draft';
+    var state = { name: '', repo: '', answers: {} };
+    var participants = [];
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    /* ── Данные ответа ─────────────────────────────────────── */
+    function getAnswer(id) {
+      if (!state.answers[id]) state.answers[id] = { choice: '', custom: '', comment: '' };
+      return state.answers[id];
+    }
+    function isAnswered(q) {
+      var a = state.answers[q.id];
+      return !!a && (!!a.choice || !!(a.custom && a.custom.trim()));
+    }
+    function answeredCount() {
+      return QUESTIONS.filter(isAnswered).length;
+    }
+
+    /* ── Сохранение черновика ──────────────────────────────── */
+    function saveDraft() {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify({ name: state.name, answers: state.answers, savedAt: new Date().toISOString() }));
+      } catch (e) { /* file:// без localStorage — не критично */ }
+    }
+    function loadDraft() {
+      try {
+        var raw = localStorage.getItem(LS_KEY);
+        if (!raw) return false;
+        var data = JSON.parse(raw);
+        if (!data || typeof data !== 'object') return false;
+        state.name = data.name || '';
+        state.answers = data.answers || {};
+        return answeredCount() > 0 || !!state.name;
+      } catch (e) { return false; }
+    }
+
+    /* ── Отрисовка анкеты ──────────────────────────────────── */
+    function renderForm() {
+      var wrap = $('sv-questions');
+      wrap.innerHTML = '';
+      var lastCat = '';
+      QUESTIONS.forEach(function (q, index) {
+        if (q.cat !== lastCat) {
+          var h = document.createElement('h2');
+          h.className = 'sv-cat';
+          h.textContent = q.cat;
+          wrap.appendChild(h);
+          lastCat = q.cat;
+        }
+        var card = document.createElement('article');
+        card.className = 'sv-q';
+        card.dataset.id = q.id;
+
+        var head = document.createElement('div');
+        head.className = 'sv-q__head';
+        var num = document.createElement('span');
+        num.className = 'sv-q__num';
+        num.textContent = String(index + 1);
+        var headText = document.createElement('div');
+        var title = document.createElement('h3');
+        title.className = 'sv-q__title';
+        title.textContent = q.title;
+        var meta = document.createElement('p');
+        meta.className = 'sv-q__meta';
+        meta.textContent = 'Сейчас в ДС: ' + q.current + ' · ';
+        var act = document.createElement('span');
+        act.className = 'sv-q__act';
+        act.textContent = q.action;
+        meta.appendChild(act);
+        headText.appendChild(title);
+        if (q.desc) {
+          var desc = document.createElement('p');
+          desc.className = 'sv-q__desc';
+          desc.innerHTML = escapeHtml(q.desc).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+          headText.appendChild(desc);
+        }
+        headText.appendChild(meta);
+        head.appendChild(num);
+        head.appendChild(headText);
+        card.appendChild(head);
+
+        var opts = document.createElement('div');
+        opts.className = 'sv-opts';
+        opts.setAttribute('role', 'radiogroup');
+        opts.setAttribute('aria-label', q.title);
+        q.options.forEach(function (opt, i) {
+          var label = document.createElement('label');
+          label.className = 'sv-radio';
+          var input = document.createElement('input');
+          input.className = 'sv-radio__input';
+          input.type = 'radio';
+          input.name = 'sv_' + q.id;
+          input.value = opt;
+          input.id = 'sv_' + q.id + '_' + i;
+          var box = document.createElement('span');
+          box.className = 'sv-radio__box';
+          var text = document.createElement('span');
+          text.className = 'sv-radio__label';
+          text.textContent = opt;
+          label.appendChild(input);
+          label.appendChild(box);
+          label.appendChild(text);
+          input.addEventListener('change', function () {
+            getAnswer(q.id).choice = opt;
+            updateProgress();
+            renderAllDemos();
+            saveDraft();
+          });
+          opts.appendChild(label);
+        });
+        card.appendChild(opts);
+
+        var demo = document.createElement('div');
+        demo.className = 'sv-demo';
+        card.appendChild(demo);
+
+        var extra = document.createElement('div');
+        extra.className = 'sv-extra';
+        var custom = document.createElement('input');
+        custom.className = 'sv-input';
+        custom.type = 'text';
+        custom.placeholder = 'Своё значение (необязательно)';
+        custom.setAttribute('data-role', 'custom');
+        custom.addEventListener('input', function () {
+          getAnswer(q.id).custom = custom.value;
+          updateProgress();
+          saveDraft();
+        });
+        var comment = document.createElement('textarea');
+        comment.className = 'sv-textarea';
+        comment.rows = 2;
+        comment.placeholder = 'Комментарий (необязательно)';
+        comment.setAttribute('data-role', 'comment');
+        comment.addEventListener('input', function () {
+          getAnswer(q.id).comment = comment.value;
+          saveDraft();
+        });
+        extra.appendChild(custom);
+        extra.appendChild(comment);
+        card.appendChild(extra);
+
+        wrap.appendChild(card);
+      });
+      restoreFormValues();
+      renderAllDemos();
+      updateProgress();
+    }
+
+    function restoreFormValues() {
+      $('sv-name').value = state.name || '';
+      QUESTIONS.forEach(function (q) {
+        var card = document.querySelector('.sv-q[data-id="' + q.id + '"]');
+        if (!card) return;
+        var a = state.answers[q.id];
+        if (!a) return;
+        if (a.choice) {
+          var input = card.querySelector('input[type="radio"][value="' + CSS.escape(a.choice) + '"]');
+          if (input) input.checked = true;
+        }
+        var custom = card.querySelector('[data-role="custom"]');
+        if (custom) custom.value = a.custom || '';
+        var comment = card.querySelector('[data-role="comment"]');
+        if (comment) comment.value = a.comment || '';
+      });
+    }
+
+    function updateProgress() {
+      $('sv-progress').innerHTML = 'Отвечено: <b>' + answeredCount() + '</b> из ' + QUESTIONS.length;
+    }
+
+    function showMessage(text, ok) {
+      var el = $('sv-msg');
+      el.textContent = text;
+      el.className = 'sv-msg' + (ok ? ' sv-msg--ok' : '');
+    }
+
+    function showGh(text, ok) {
+      var el = $('sv-gh-msg');
+      el.textContent = text;
+      el.className = 'sv-msg' + (ok ? ' sv-msg--ok' : '');
+    }
+
+    /* ── Файл ответов ──────────────────────────────────────── */
+    function buildFile() {
+      return {
+        version: 1,
+        author: (state.name || '').trim(),
+        date: new Date().toISOString(),
+        answers: JSON.parse(JSON.stringify(state.answers))
+      };
+    }
+
+    function slug(text) {
+      return (text || 'designer').trim().replace(/[^\p{L}\p{N}_-]+/gu, '-').slice(0, 60);
+    }
+
+    function download(name, content, type) {
+      var blob = new Blob([content], { type: type || 'application/octet-stream' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    /* ── GitHub: сохранение в issues ───────────────────────── */
+    function detectRepo() {
+      var host = location.hostname || '';
+      var parts = location.pathname.split('/').filter(Boolean);
+      var m = host.match(/^([^.]+)\.github\.io$/i);
+      if (m && parts.length) return m[1] + '/' + parts[0];
+      return '';
+    }
+
+    function githubRepo() {
+      var repo = (state.repo || '').trim()
+        .replace(/^https?:\/\/github\.com\//i, '')
+        .replace(/\/+$/, '');
+      return /^[\w.-]+\/[\w.-]+$/.test(repo) ? repo : '';
+    }
+
+    function issueContent(file) {
+      var payload = { version: 1, author: file.author, date: file.date, answers: file.answers };
+      var body = 'Ответы анкеты «Мобильная версия ДС».\n\n```json\n' + JSON.stringify(payload) + '\n```';
+      return { title: '[survey-mobile] ' + file.author, body: body };
+    }
+
+    function buildIssueUrl() {
+      var repo = githubRepo();
+      if (!repo) return '';
+      var c = issueContent(buildFile());
+      var base = 'https://github.com/' + repo + '/issues/new?title=' + encodeURIComponent(c.title) + '&labels=' + encodeURIComponent(GH_LABEL);
+      var url = base + '&body=' + encodeURIComponent(c.body);
+      return url.length > 7000 ? base : url;
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () {});
+        return true;
+      }
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function saveToGitHub() {
+      if (!(state.name || '').trim()) {
+        showMessage('Впишите имя дизайнера — по нему собираем ответы');
+        $('sv-name').focus();
+        return;
+      }
+      var repo = githubRepo();
+      if (!repo) {
+        showMessage('Не удалось определить репозиторий');
+        return;
+      }
+      var c = issueContent(buildFile());
+      var url = buildIssueUrl();
+      if (url && url.indexOf('&body=') < 0) {
+        copyText(c.body);
+        showMessage('Текст ответов скопирован — вставьте его в тело issue (Ctrl+V)', true);
+      } else {
+        showMessage('Открываем GitHub: нажмите «Submit new issue» — ответы сохранятся в репозитории', true);
+      }
+      window.open(url || ('https://github.com/' + repo + '/issues/new'), '_blank', 'noopener');
+    }
+
+    function extractIssueJson(text) {
+      if (!text) return null;
+      var m = text.match(/```json\s*([\s\S]*?)```/i);
+      var raw = m ? m[1] : null;
+      if (!raw) {
+        var start = text.indexOf('{');
+        var end = text.lastIndexOf('}');
+        if (start >= 0 && end > start) raw = text.slice(start, end + 1);
+      }
+      if (!raw) return null;
+      try { return JSON.parse(raw); } catch (e) { return null; }
+    }
+
+    function loadFromGitHub() {
+      var repo = githubRepo();
+      if (!repo) {
+        showGh('Не удалось определить репозиторий', false);
+        return;
+      }
+      showGh('Загружаем ответы из GitHub…', true);
+      fetch('https://api.github.com/repos/' + repo + '/issues?state=all&labels=' + encodeURIComponent(GH_LABEL) + '&per_page=100', {
+        headers: { 'Accept': 'application/vnd.github+json' }
+      }).then(function (res) {
+        if (res.status === 403) throw new Error('GitHub ограничил запросы (лимит 60 в час). Повторите позже.');
+        if (!res.ok) throw new Error('GitHub ответил ' + res.status + ' — проверьте репозиторий');
+        return res.json();
+      }).then(function (issues) {
+        if (!Array.isArray(issues)) throw new Error('Неожиданный ответ GitHub');
+        participants = [];
+        var added = 0;
+        issues.forEach(function (issue) {
+          if (issue.pull_request) return;
+          var data = extractIssueJson(issue.body || '');
+          if (!data || !data.answers || typeof data.answers !== 'object') return;
+          var author = String(data.author || (issue.user && issue.user.login) || '').trim();
+          if (!author) return;
+          var entry = { author: author, date: data.date || issue.created_at || '', answers: data.answers, file: 'issue #' + issue.number };
+          var idx = -1;
+          for (var i = 0; i < participants.length; i++) {
+            if (participants[i].author.toLowerCase() === author.toLowerCase()) { idx = i; break; }
+          }
+          if (idx >= 0) {
+            var prev = Date.parse(participants[idx].date || '') || 0;
+            var next = Date.parse(entry.date || '') || 0;
+            if (next >= prev) participants[idx] = entry;
+          } else {
+            participants.push(entry);
+          }
+          added++;
+        });
+        renderAnalytics();
+        showGh(added ? 'Из GitHub: issues обработано ' + added + ', участников ' + participants.length : 'В issues с меткой ' + GH_LABEL + ' ответов не найдено', added > 0);
+      }).catch(function (err) {
+        showGh(err.message || 'Не удалось загрузить из GitHub', false);
+      });
+    }
+
+    /* ── Аналитика ─────────────────────────────────────────── */
+    function variantsOf(entry, q) {
+      var a = entry.answers[q.id];
+      if (!a) return '';
+      var choice = (a.choice || '').trim();
+      var custom = (a.custom || '').trim();
+      if (custom) return 'Своё: ' + custom;
+      return choice;
+    }
+
+    function renderAnalytics() {
+      var box = $('sv-analytics');
+      box.innerHTML = '';
+      renderFiles();
+      var sum = $('sv-summary');
+      if (!participants.length) {
+        sum.textContent = '';
+        box.innerHTML = '<p class="sv-empty">Ответов в issues с меткой ' + GH_LABEL + ' пока нет.</p>';
+        return;
+      }
+      var names = participants.map(function (p) { return p.author; });
+      sum.innerHTML = 'Участников: <b>' + participants.length + '</b> — ' + names.map(function (n) {
+        return '<span class="sv-file">' + escapeHtml(n) + '</span>';
+      }).join(' ');
+
+      QUESTIONS.forEach(function (q, index) {
+        var variants = {};
+        var comments = [];
+        var skipped = [];
+        participants.forEach(function (p) {
+          var v = variantsOf(p, q);
+          if (!v) { skipped.push(p.author); }
+          else {
+            if (!variants[v]) variants[v] = [];
+            variants[v].push(p.author);
+          }
+          var c = p.answers[q.id] && (p.answers[q.id].comment || '').trim();
+          if (c) comments.push(p.author + ': «' + c + '»');
+        });
+        var keys = Object.keys(variants).sort(function (a, b) { return variants[b].length - variants[a].length; });
+        var answered = participants.length - skipped.length;
+        var badgeClass = 'sv-badge--none';
+        var badgeText = 'нет ответов';
+        if (keys.length === 1 && answered === participants.length) {
+          badgeClass = 'sv-badge--ok'; badgeText = 'консенсус';
+        } else if (keys.length === 1) {
+          badgeClass = 'sv-badge--split'; badgeText = 'один вариант · ответили ' + answered + ' из ' + participants.length;
+        } else if (keys.length > 1) {
+          badgeClass = 'sv-badge--split'; badgeText = 'разные мнения (' + keys.length + ')';
+        }
+
+        var card = document.createElement('article');
+        card.className = 'sv-q';
+        card.innerHTML =
+          '<h3 class="sv-q__title">' + (index + 1) + '. ' + escapeHtml(q.title) + '</h3>' +
+          '<p class="sv-q__meta">Сейчас в ДС: ' + escapeHtml(q.current) + ' · ответили: ' + answered + ' из ' + participants.length + '</p>' +
+          '<span class="sv-badge ' + badgeClass + '">' + badgeText + '</span>' +
+          (keys.length
+            ? '<table class="sv-table"><thead><tr><th>Вариант</th><th>Голосов</th><th>Кто</th></tr></thead><tbody>' +
+              keys.map(function (k) {
+                return '<tr><td>' + escapeHtml(k) + '</td><td>' + variants[k].length + '</td><td>' + escapeHtml(variants[k].join(', ')) + '</td></tr>';
+              }).join('') + '</tbody></table>'
+            : '') +
+          (skipped.length ? '<p class="sv-comments">Без ответа: ' + escapeHtml(skipped.join(', ')) + '</p>' : '') +
+          (comments.length ? '<p class="sv-comments">Комментарии: ' + escapeHtml(comments.join('; ')) + '</p>' : '');
+        box.appendChild(card);
+      });
+    }
+
+    function renderFiles() {
+      var box = $('sv-files-list');
+      box.innerHTML = '';
+      participants.forEach(function (p, i) {
+        var chip = document.createElement('span');
+        chip.className = 'sv-file';
+        chip.textContent = p.author + (p.date ? ' · ' + p.date.slice(0, 10) : '');
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.setAttribute('aria-label', 'Убрать ' + p.author);
+        remove.textContent = '×';
+        remove.addEventListener('click', function () {
+          participants.splice(i, 1);
+          renderAnalytics();
+        });
+        chip.appendChild(remove);
+        box.appendChild(chip);
+      });
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+
+    function exportCSV() {
+      if (!participants.length) { showMessage('Нет данных для экспорта'); return; }
+      var rows = [['№', 'Вопрос', 'Вариант', 'Голосов', 'Кто', 'Комментарии']];
+      QUESTIONS.forEach(function (q, index) {
+        var variants = {};
+        var comments = [];
+        participants.forEach(function (p) {
+          var v = variantsOf(p, q);
+          if (v) {
+            if (!variants[v]) variants[v] = [];
+            variants[v].push(p.author);
+          }
+          var c = p.answers[q.id] && (p.answers[q.id].comment || '').trim();
+          if (c) comments.push(p.author + ': ' + c);
+        });
+        var keys = Object.keys(variants).sort(function (a, b) { return variants[b].length - variants[a].length; });
+        if (!keys.length) {
+          rows.push([String(index + 1), q.title, '', '0', '', comments.join('; ')]);
+        } else {
+          keys.forEach(function (k) {
+            rows.push([String(index + 1), q.title, k, String(variants[k].length), variants[k].join(', '), comments.join('; ')]);
+          });
+        }
+      });
+      var csv = '\ufeff' + rows.map(function (row) {
+        return row.map(function (cell) {
+          return '"' + String(cell).replace(/"/g, '""') + '"';
+        }).join(';');
+      }).join('\r\n');
+      download('sv-mobile-analytics.csv', csv, 'text/csv;charset=utf-8');
+    }
+
+    /* ── Вкладки ───────────────────────────────────────────── */
+    var analyticsLoaded = false;
+
+    function setView(view) {
+      var form = view === 'form';
+      $('view-form').hidden = !form;
+      $('view-analytics').hidden = form;
+      if (!form && !analyticsLoaded) { analyticsLoaded = true; loadFromGitHub(); }
+      $('tab-form').className = 'sv-btn ' + (form ? 'sv-btn--accent' : 'sv-btn--text');
+      $('tab-analytics').className = 'sv-btn ' + (form ? 'sv-btn--text' : 'sv-btn--accent');
+      $('tab-form').setAttribute('aria-pressed', String(form));
+      $('tab-analytics').setAttribute('aria-pressed', String(!form));
+    }
+
+    /* ── Инициализация ─────────────────────────────────────── */
+    var restored = loadDraft();
+    state.repo = detectRepo() || DEFAULT_REPO;
+    renderForm();
+    if (restored) showMessage('Черновик восстановлен', true);
+
+    $('sv-name').addEventListener('input', function (e) {
+      state.name = e.target.value;
+      saveDraft();
+    });
+
+    $('tab-form').addEventListener('click', function () { setView('form'); });
+    $('tab-analytics').addEventListener('click', function () { setView('analytics'); });
+
+    $('sv-download').addEventListener('click', function () {
+      if (!(state.name || '').trim()) {
+        showMessage('Впишите имя дизайнера — по нему собираем ответы');
+        $('sv-name').focus();
+        return;
+      }
+      var unanswered = QUESTIONS.length - answeredCount();
+      var file = buildFile();
+      download('answers-' + slug(state.name) + '.json', JSON.stringify(file, null, 2), 'application/json');
+      showMessage('Файл скачан' + (unanswered ? ' · без ответа: ' + unanswered : ' · все ' + QUESTIONS.length + ' отвечены'), true);
+    });
+
+    $('sv-reset').addEventListener('click', function () {
+      if (!window.confirm('Очистить все ответы и имя?')) return;
+      state.answers = {};
+      state.name = '';
+      $('sv-name').value = '';
+      saveDraft();
+      renderForm();
+      showMessage('Ответы очищены');
+    });
+
+    $('sv-csv').addEventListener('click', exportCSV);
+    $('sv-clear').addEventListener('click', function () {
+      participants = [];
+      renderAnalytics();
+      showGh('Аналитика очищена — нажмите «Обновить из GitHub»', true);
+    });
+
+    $('sv-github').addEventListener('click', saveToGitHub);
+    $('sv-gh-load').addEventListener('click', loadFromGitHub);
+
+    /* ── Прокрутка примеров перетаскиванием и колесом ──────── */
+    (function enableDragScroll() {
+      var el = null, startX = 0, startLeft = 0;
+      function hit(target) {
+        return target && target.closest ? target.closest('.sv-scrollx') : null;
+      }
+      document.addEventListener('pointerdown', function (e) {
+        var t = hit(e.target);
+        if (!t || t.scrollWidth <= t.clientWidth) { el = null; return; }
+        el = t; startX = e.clientX; startLeft = t.scrollLeft;
+        if (t.setPointerCapture) { try { t.setPointerCapture(e.pointerId); } catch (err) {} }
+      });
+      document.addEventListener('pointermove', function (e) {
+        if (!el) return;
+        el.scrollLeft = startLeft - (e.clientX - startX);
+      });
+      ['pointerup', 'pointercancel'].forEach(function (ev) {
+        document.addEventListener(ev, function () { el = null; });
+      });
+      document.addEventListener('wheel', function (e) {
+        var t = hit(e.target);
+        if (!t || t.scrollWidth <= t.clientWidth) return;
+        if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        t.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }, { passive: false });
+    })();
+
+    /* ── Вопрос 10: рабочее открытие списка у полей ───────── */
+    (function () {
+      function screenOf(node) { return node && node.closest ? node.closest('[data-q10-screen]') : null; }
+      function close(root) {
+        var ps = root.querySelectorAll('[data-q10-panel]');
+        var sh = root.querySelector('[data-q10-sheet]');
+        var sc = root.querySelector('[data-q10-scrim]');
+        Array.prototype.forEach.call(ps, function (p) { p.hidden = true; p.innerHTML = ''; });
+        if (sh) sh.hidden = true;
+        if (sc) sc.hidden = true;
+        root.removeAttribute('data-q10-open');
+      }
+      function open(root, kind) {
+        var src = root.querySelector('[data-q10-src="' + kind + '"]');
+        if (!src) return;
+        if (root.getAttribute('data-q10-mode') === 'sheet') {
+          root.querySelector('[data-q10-sheet-body]').innerHTML = src.innerHTML;
+          root.querySelector('[data-q10-sheet]').hidden = false;
+          root.querySelector('[data-q10-scrim]').hidden = false;
+        } else {
+          var p = root.querySelector('[data-q10-panel="' + kind + '"]');
+          if (!p) return;
+          p.innerHTML = src.innerHTML;
+          p.hidden = false;
+        }
+        root.setAttribute('data-q10-open', kind);
+      }
+      document.addEventListener('click', function (e) {
+        var root = screenOf(e.target);
+        if (!root) return;
+        if (e.target.closest('[data-q10-scrim]')) { close(root); return; }
+        var field = e.target.closest('[data-q10-field]');
+        if (field) {
+          var kind = field.getAttribute('data-q10-field');
+          if (root.getAttribute('data-q10-open') === kind) { close(root); return; }
+          close(root);
+          open(root, kind);
+          return;
+        }
+        var item = e.target.closest('.ds-select-item, .ds-menu-item');
+        if (!item) return;
+        if (!item.closest('[data-q10-panel]') && !item.closest('[data-q10-sheet]')) return;
+        var label = item.querySelector('.ds-select-item__label, .ds-menu-item__text');
+        var text = (label ? label.textContent : item.textContent).trim();
+        var opened = root.getAttribute('data-q10-open');
+        if (opened === 'sel') {
+          var form = root.querySelector('.ds-select-form');
+          var v = root.querySelector('[data-q10-value]');
+          var up = root.querySelector('.ds-select-form .ds-input__label');
+          if (v) v.textContent = text;
+          if (up) up.hidden = false;
+          if (form) { form.classList.remove('ds-select-form--empty'); form.classList.add('ds-select-form--populated'); }
+          var inputWrap = root.querySelector('.ds-select-form .ds-input');
+          if (inputWrap) { inputWrap.classList.remove('ds-input--empty'); inputWrap.classList.add('ds-input--populated'); }
+          root.querySelectorAll('.ds-select-item').forEach(function (it) { it.classList.remove('ds-select-item--true'); it.classList.add('ds-select-item--false'); });
+          item.classList.add('ds-select-item--true');
+          item.classList.remove('ds-select-item--false');
+        } else {
+          var inp = root.querySelector('[data-q10-input]');
+          var acUp = root.querySelector('.ds-autocomplete-form .ds-input__label');
+          var acClear = root.querySelector('[data-q10-clear]');
+          if (inp) inp.value = text;
+          if (acUp) acUp.hidden = false;
+          if (acClear) acClear.hidden = false;
+          var acForm = root.querySelector('.ds-autocomplete-form');
+          if (acForm) { acForm.classList.remove('ds-autocomplete-form--empty'); acForm.classList.add('ds-autocomplete-form--populated'); }
+        }
+        close(root);
+      });
+      document.addEventListener('input', function (e) {
+        var inp = e.target;
+        if (!inp.matches || !inp.matches('[data-q10-input]')) return;
+        var root = screenOf(inp);
+        if (!root) return;
+        var up = root.querySelector('.ds-autocomplete-form .ds-input__label');
+        var clear = root.querySelector('[data-q10-clear]');
+        if (up) up.hidden = !inp.value;
+        if (clear) clear.hidden = !inp.value;
+        if (root.getAttribute('data-q10-open') !== 'ac') open(root, 'ac');
+        var body = root.getAttribute('data-q10-mode') === 'sheet'
+          ? root.querySelector('[data-q10-sheet-body]')
+          : root.querySelector('[data-q10-panel="ac"]');
+        if (!body) return;
+        var q = inp.value.trim().toLowerCase();
+        body.querySelectorAll('.ds-select-item').forEach(function (it) {
+          it.style.display = (!q || it.textContent.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+        });
+      });
+      document.addEventListener('click', function (e) {
+        var clear = e.target.closest && e.target.closest('[data-q10-clear]');
+        if (!clear) return;
+        var root = screenOf(clear);
+        if (!root) return;
+        var inp = root.querySelector('[data-q10-input]');
+        var up = root.querySelector('.ds-autocomplete-form .ds-input__label');
+        if (inp) inp.value = '';
+        if (up) up.hidden = true;
+        clear.hidden = true;
+        var acForm = root.querySelector('.ds-autocomplete-form');
+        if (acForm) { acForm.classList.add('ds-autocomplete-form--empty'); acForm.classList.remove('ds-autocomplete-form--populated'); }
+        close(root);
+      });
+    })();
+
+    /* Тестовые хуки (используются только для проверки страницы) */
+    window.__sv = {
+      getState: function () { return JSON.parse(JSON.stringify(state)); },
+      buildFile: buildFile,
+      issueUrl: buildIssueUrl,
+      loadFromGitHub: loadFromGitHub,
+      setParticipants: function (list) { participants = list.slice(); renderAnalytics(); },
+      questions: QUESTIONS
+    };
+  })();
+  </script>
+</body>
+</html>
