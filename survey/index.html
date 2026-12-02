@@ -916,21 +916,27 @@
       };
       R.support = function (v) {
         var size = v.indexOf('48') === 0 ? 48 : 44;
-        var zone = function (marker) {
-          return '<span class="sv-hit sv-hit--zone" style="width:' + size + 'px;height:' + size + 'px;min-width:' + size + 'px;min-height:' + size + 'px">' + marker + '</span>';
-        };
-        var cb = '<label class="ds-checkbox" style="min-height:0"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></label>';
-        var rd = '<label class="ds-radio" style="min-height:0"><input class="ds-radio__input" type="radio" name="sv-q9"><span class="ds-radio__box"></span></label>';
-        var tg = '<label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span></span></label>';
-        var zoneAuto = function (marker) {
-          return '<span class="sv-hit sv-hit--zone" style="height:' + size + 'px;min-height:' + size + 'px;min-width:' + size + 'px;padding:0 4px;box-sizing:border-box">' + marker + '</span>';
-        };
+        var cb = '<label class="ds-checkbox" style="min-height:0"><input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Checkbox label</span></label>';
+        var rd = '<label class="ds-radio" style="min-height:0"><input class="ds-radio__input" type="radio" name="sv-q9"><span class="ds-radio__box"></span><span class="ds-radio__label">Radio button label</span></label>';
+        var tg = '<label class="ds-slide-toggle"><span class="ds-slide-toggle__row"><input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span><span class="ds-slide-toggle__title">Title</span></span></label>';
+        var cbMob = '<span style="display:inline-flex;align-items:center;gap:8px"><label class="ds-checkbox" style="min-height:0">' +
+          '<span class="sv-hit sv-hit--zone" style="width:' + size + 'px;height:' + size + 'px;min-width:' + size + 'px;min-height:' + size + 'px;display:inline-flex;align-items:center;justify-content:center">' +
+          '<input class="ds-checkbox__input" type="checkbox"><span class="ds-checkbox__box"></span></span>' +
+          '<span class="ds-checkbox__label">Checkbox label</span></label></span>';
+        var rdMob = '<span style="display:inline-flex;align-items:center;gap:8px"><label class="ds-radio" style="min-height:0">' +
+          '<span class="sv-hit sv-hit--zone" style="width:' + size + 'px;height:' + size + 'px;min-width:' + size + 'px;min-height:' + size + 'px;display:inline-flex;align-items:center;justify-content:center">' +
+          '<input class="ds-radio__input" type="radio" name="sv-q9m"><span class="ds-radio__box"></span></span>' +
+          '<span class="ds-radio__label">Radio button label</span></label></span>';
+        var tgMob = '<label class="ds-slide-toggle"><span class="ds-slide-toggle__row">' +
+          '<span class="sv-hit sv-hit--zone" style="width:' + size + 'px;height:' + size + 'px;min-width:' + size + 'px;min-height:' + size + 'px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box">' +
+          '<input class="ds-slide-toggle__input" type="checkbox"><span class="ds-slide-toggle__track"></span></span>' +
+          '<span class="ds-slide-toggle__title">Title</span></span></label>';
         var set = function () {
-          return stack(part('Checkbox', zone(cb)) + part('Radio Button', zone(rd)) + part('Slide Toggle', zoneAuto(tg)));
+          return stack(part('Checkbox', cbMob) + part('Radio Button', rdMob) + part('Slide Toggle', tgMob));
         };
         return {
           desktop: stack(part('Checkbox', cb) + part('Radio Button', rd) + part('Slide Toggle', tg)) + note('как сейчас: на десктопе зона нажатия — по маркеру'),
-          mobile: set() + note('зона нажатия ' + size + ' × ' + size + ' · маркер 20, тумблер 24')
+          mobile: set() + note('зона нажатия ' + size + ' × ' + size + ' · маркер 20, тумблер 24 · подписи видны')
         };
       };
       R.gap = function (v) {
