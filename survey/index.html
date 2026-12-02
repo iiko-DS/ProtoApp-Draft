@@ -1761,7 +1761,10 @@
         return;
       }
       showGh('Загружаем ответы из GitHub…', true);
-      fetch('https://api.github.com/repos/' + repo + '/issues?state=all&labels=' + encodeURIComponent(GH_LABEL) + '&per_page=100', {
+      /* Метку может поставить только участник с правами записи, поэтому ответы ищем
+         и по метке, и по заголовку [survey-mobile] — так они подхватятся, даже если
+         дизайнер создал issue без метки. */
+      fetch('https://api.github.com/repos/' + repo + '/issues?state=all&per_page=100&sort=updated', {
         headers: { 'Accept': 'application/vnd.github+json' }
       }).then(function (res) {
         if (res.status === 403) throw new Error('GitHub ограничил запросы (лимит 60 в час). Повторите позже.');
@@ -1773,6 +1776,9 @@
         var added = 0;
         issues.forEach(function (issue) {
           if (issue.pull_request) return;
+          var title = String(issue.title || '');
+          var labels = (issue.labels || []).map(function (l) { return typeof l === 'string' ? l : (l && l.name) || ''; });
+          if (title.indexOf('[survey-mobile]') !== 0 && labels.indexOf(GH_LABEL) < 0) return;
           var data = extractIssueJson(issue.body || '');
           if (!data || !data.answers || typeof data.answers !== 'object') return;
           var author = String(data.author || (issue.user && issue.user.login) || '').trim();
