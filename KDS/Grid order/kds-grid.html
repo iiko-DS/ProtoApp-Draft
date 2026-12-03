@@ -2373,8 +2373,8 @@
       var el = RT.layer.querySelector('.kds-footer__total');
       if (!el) return;
       var nav = el.querySelector('.kds-footer__nav');       // стрелки листания остаются в блоке
-      /* «Всего заказов» — сколько заказов на текущем экране (заказы за экраном не считаем) */
-      var all = shPageCells();
+      /* «Всего заказов» — сумма по всем экранам: заказы, которые не поместились, тоже считаются */
+      var all = (SHOW.model || []).concat(SHOW.on ? (SHOW.extra || []) : []);
       var seen = {}, total = 0;
       all.forEach(function (c) {
         if (c && c.num && !c.empty && !seen[c.num]) { seen[c.num] = 1; total++; }
@@ -2564,8 +2564,8 @@
           /* перематывают дальше этого пункта — состояние собираем мгновенно;
              остановились на нём — показываем, как в живом прогоне: галочки по одной, потом уход */
           if (SHOW.seeking && SHOW.seekFrom < SHOW.seekTo) {
-            markAll();
-            clear();
+            idx.forEach(function (i) { SHOW.model[i] = shEmpty(); });
+            shRender();
             return;
           }
           /* живой прогон: повар отмечает блюда по одному, затем заказ уходит */
@@ -2656,19 +2656,20 @@
           SHOW.model[s2] = b;
           SHOW.newIdx = [s1, s2];
           SHOW.queue = 3;
-          /* трое не поместились — уходят на следующий экран (страница 2) */
+          /* трое не поместились — 206 и 207 вернутся на первый экран, 208 остаётся на втором */
           SHOW.extra = [
+            { num: '206', timer: '04:10', st: 'new', ch: '#206', rest: 'Константинопольский',
+              meta: [['restaurant', 'Обычный заказ'], ['table_restaurant', 'Б3']],
+              items: [{ k: 'dish', name: 'Хачапури по-аджарски', qty: 1, st: 'waiting' },
+                { k: 'dish', name: 'Кола 0,5', qty: 2, st: 'waiting' }] },
+            { num: '207', timer: '03:20', st: 'new', ch: '#207', rest: 'Константинопольский',
+              meta: [['box', 'Самовывоз'], ['table_restaurant', 'Б7']],
+              items: [{ k: 'dish', name: 'Паста карбонара', qty: 1, st: 'waiting' },
+                { k: 'dish', name: 'Тирамису', qty: 2, st: 'waiting' }] },
             { num: '208', timer: '05:10', st: 'new', ch: '#208', rest: 'Константинопольский',
               meta: [['restaurant', 'Обычный заказ'], ['table_restaurant', 'Б5']],
               items: [{ k: 'dish', name: 'Стейк рибай', qty: 1, st: 'waiting' },
-                { k: 'dish', name: 'Салат Цезарь', qty: 1, st: 'waiting' }] },
-            { num: '209', timer: '06:30', st: 'new', ch: '#209', rest: 'Константинопольский',
-              meta: [['delivery_dining', 'Доставка'], ['schedule', '20:10']],
-              items: [{ k: 'dish', name: 'Паста карбонара', qty: 2, st: 'waiting' },
-                { k: 'dish', name: 'Капучино', qty: 2, st: 'waiting' }] },
-            { num: '210', timer: '01:05', st: 'new', ch: '#210', rest: 'Константинопольский',
-              meta: [['box', 'Самовывоз'], ['table_restaurant', 'Б9']],
-              items: [{ k: 'dish', name: 'Пицца Маргарита', qty: 1, st: 'waiting' }] }
+                { k: 'dish', name: 'Салат Цезарь', qty: 1, st: 'waiting' }] }
           ];
         } },
       { ms: 4600, cue: 'Все блюда 200 отмечены галочкой — <b>заказ готов</b>, ячейки освобождаются',
@@ -2695,8 +2696,8 @@
             setTimeout(clear2, 240);
           };
           if (SHOW.seeking && SHOW.seekFrom < SHOW.seekTo) {
-            markAll();
-            clear();
+            idx.forEach(function (i) { SHOW.model[i] = shEmpty(); });
+            shRender();
             return;
           }
           var n = 0;
@@ -2742,6 +2743,13 @@
             groups.forEach(function (g) { g.forEach(function (c) { flat.push(c); }); });
             while (flat.length < SHOW.model.length) flat.push(shEmpty());
             SHOW.model = flat;
+            /* освободившиеся справа ячейки подтягивают заказы из очереди: первый экран не пустует */
+            var q = (SHOW.extra || []).slice();
+            shFreeSlots().forEach(function (slot) {
+              if (!q.length) return;
+              SHOW.model[slot] = q.shift();
+            });
+            SHOW.extra = q;
             SHOW.newIdx = [];
             for (var k = 0; k < flat.length; k++) if (!flat[k].empty) SHOW.newIdx.push(k);
             shRender();
@@ -2753,21 +2761,27 @@
         } },
       { ms: 5200, cue: 'Заказы из очереди встали серыми — через пару секунд в <b>206 и 207 нажали блюда</b>, статус изменился',
         run: function () {
-          /* свободные ячейки: при адаптивной это хвост после сдвига, при фиксированной — дыры на местах */
+          /* свободные ячейки: при адаптивной это хвост после сдвига, при фиксированной — дыры на местах.
+             Если заказы уже подтянулись из очереди на предыдущем шаге — только нажимаем блюда. */
+          var have206 = shIdxOf('206'), have207 = shIdxOf('207');
           var slots = shFreeSlots();
-          var s206 = slots.length ? slots[0] : 4;
-          var s207 = slots.length > 1 ? slots[1] : 5;
-          SHOW.model[s206] = { num: '206', timer: '04:10', st: 'new', ch: '#206', rest: 'Константинопольский',
-            meta: [['restaurant', 'Обычный заказ'], ['table_restaurant', 'Б3']],
-            items: [{ k: 'dish', name: 'Хачапури по-аджарски', qty: 1, st: 'waiting' },
-              { k: 'dish', name: 'Кола 0,5', qty: 2, st: 'waiting' }] };
-          SHOW.model[s207] = { num: '207', timer: '03:20', st: 'new', ch: '#207', rest: 'Константинопольский',
-            meta: [['box', 'Самовывоз'], ['table_restaurant', 'Б7']],
-            items: [{ k: 'dish', name: 'Паста карбонара', qty: 1, st: 'waiting' },
-              { k: 'dish', name: 'Тирамису', qty: 2, st: 'waiting' }] };
+          var s206 = have206.length ? have206[0] : (slots.length ? slots[0] : 4);
+          var s207 = have207.length ? have207[0] : (slots.length > 1 ? slots[1] : 5);
+          if (!have206.length) {
+            SHOW.model[s206] = { num: '206', timer: '04:10', st: 'new', ch: '#206', rest: 'Константинопольский',
+              meta: [['restaurant', 'Обычный заказ'], ['table_restaurant', 'Б3']],
+              items: [{ k: 'dish', name: 'Хачапури по-аджарски', qty: 1, st: 'waiting' },
+                { k: 'dish', name: 'Кола 0,5', qty: 2, st: 'waiting' }] };
+          }
+          if (!have207.length) {
+            SHOW.model[s207] = { num: '207', timer: '03:20', st: 'new', ch: '#207', rest: 'Константинопольский',
+              meta: [['box', 'Самовывоз'], ['table_restaurant', 'Б7']],
+              items: [{ k: 'dish', name: 'Паста карбонара', qty: 1, st: 'waiting' },
+                { k: 'dish', name: 'Тирамису', qty: 2, st: 'waiting' }] };
+          }
           SHOW.newIdx = [s206, s207];
           SHOW.queue = 1;
-          SHOW.extra = (SHOW.extra || []).slice(0, 1);
+          SHOW.extra = (SHOW.extra || []).filter(function (c) { return c && c.num !== '206' && c.num !== '207'; }).slice(0, 1);
           var myId = SHOW.stepId;
           var live = function () { return SHOW.stepId === myId; };
           var press206 = function () {
