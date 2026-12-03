@@ -2373,8 +2373,8 @@
       var el = RT.layer.querySelector('.kds-footer__total');
       if (!el) return;
       var nav = el.querySelector('.kds-footer__nav');       // стрелки листания остаются в блоке
-      /* «Всего заказов» — со всех экранов (все ячейки всех страниц) */
-      var all = (SHOW.model || []).concat(SHOW.on ? (SHOW.extra || []) : []);
+      /* «Всего заказов» — сколько заказов на текущем экране (заказы за экраном не считаем) */
+      var all = shPageCells();
       var seen = {}, total = 0;
       all.forEach(function (c) {
         if (c && c.num && !c.empty && !seen[c.num]) { seen[c.num] = 1; total++; }
