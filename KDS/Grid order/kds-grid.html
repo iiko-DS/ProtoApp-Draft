@@ -2524,8 +2524,6 @@
           SHOW.miniHead = true;
           SHOW.ends = true;
         } },
-      { ms: 1900, cue: 'Повар отмечает позицию во второй части',
-        run: function () { shTap(1, function () { SHOW.model[1].items[0].st = 'ready'; shRender(); }); } },
       { ms: 2400, cue: 'Приходит <b>заказ 200</b> — он занимает третью и четвёртую ячейку',
         run: function () {
           var a = shSrc('200', '1/2');
