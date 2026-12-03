@@ -2319,7 +2319,9 @@
       if (has('cancelled')) return 'cancelled';
       if (list.filter(function (i) { return i.st === 'ready'; }).length === list.length) return 'ready';
       if (has('cooking')) return 'cooking';
-      if (has('ready') || has('urgent')) return 'wait';
+      /* часть блюд уже готова, но заказ ещё в работе — не откатываем в «ожидание» */
+      if (has('ready')) return 'cooking';
+      if (has('urgent')) return 'wait';
       return 'new';
     }
     function shApplyStatus() {
