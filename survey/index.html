@@ -246,13 +246,15 @@
       <div class="sv-files" id="sv-files-list"></div>
       <div class="sv-analytics-actions">
         <button type="button" class="sv-btn sv-btn--outlined" id="sv-gh-load">Обновить из GitHub</button>
+        <button type="button" class="sv-btn sv-btn--outlined" id="sv-file-load">Загрузить ответы (JSON)</button>
+        <input type="file" id="sv-file-input" accept=".json,application/json" multiple hidden>
         <button type="button" class="sv-btn sv-btn--outlined" id="sv-csv">Экспорт CSV</button>
         <button type="button" class="sv-btn sv-btn--text" id="sv-clear">Очистить</button>
       </div>
       <p class="sv-msg" id="sv-gh-msg" role="status"></p>
     </section>
 
-    <p class="sv-note">Ответы хранятся в issues репозитория; аналитика читает их через GitHub API прямо в браузере.</p>
+    <p class="sv-note">Ответы хранятся в issues репозитория; аналитика читает их через GitHub API прямо в браузере. Можно загрузить и JSON-файлы, скачанные дизайнерами (несколько сразу).</p>
   </div>
 
   <script>
@@ -1992,6 +1994,63 @@
     $('sv-github').addEventListener('click', saveToGitHub);
     $('sv-gh-load').addEventListener('click', loadFromGitHub);
 
+    /* ── Загрузка ответов из JSON-файлов ───────────────────── */
+    function addParticipant(author, date, answers, source) {
+      var entry = { author: author, date: date, answers: answers, file: source };
+      var idx = -1;
+      for (var i = 0; i < participants.length; i++) {
+        if (String(participants[i].author).toLowerCase() === String(author).toLowerCase()) { idx = i; break; }
+      }
+      if (idx >= 0) {
+        var prev = Date.parse(participants[idx].date || '') || 0;
+        var next = Date.parse(entry.date || '') || 0;
+        if (next >= prev) participants[idx] = entry;
+      } else {
+        participants.push(entry);
+      }
+      return entry;
+    }
+
+    function loadFromFiles(files) {
+      var list = Array.prototype.slice.call(files || []);
+      if (!list.length) return;
+      var pending = list.length;
+      var added = 0;
+      var failed = [];
+      list.forEach(function (file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var data = null;
+          try { data = JSON.parse(String(reader.result || '')); } catch (e) { data = null; }
+          var items = Array.isArray(data) ? data : (data ? [data] : []);
+          items.forEach(function (item) {
+            if (!item || !item.answers || typeof item.answers !== 'object') return;
+            var author = String(item.author || file.name.replace(/\.json$/i, '') || 'Без имени').trim();
+            addParticipant(author, item.date || new Date().toISOString(), item.answers, file.name);
+            added++;
+          });
+          if (!items.length) failed.push(file.name);
+          if (--pending === 0) {
+            renderAnalytics();
+            var msg = added ? 'Загружено файлов: ' + list.length + ', ответов: ' + added + ', участников: ' + participants.length : 'В файлах нет ответов анкеты';
+            if (failed.length) msg += ' · не прочитаны: ' + failed.join(', ');
+            showGh(msg, added > 0);
+          }
+        };
+        reader.onerror = function () {
+          failed.push(file.name);
+          if (--pending === 0) { renderAnalytics(); showGh('Не удалось прочитать: ' + failed.join(', '), false); }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    $('sv-file-load').addEventListener('click', function () { $('sv-file-input').click(); });
+    $('sv-file-input').addEventListener('change', function () {
+      loadFromFiles(this.files);
+      this.value = '';
+    });
+
     /* ── Прокрутка примеров перетаскиванием и колесом ──────── */
     (function enableDragScroll() {
       var el = null, startX = 0, startLeft = 0;
@@ -2130,6 +2189,7 @@
       buildFile: buildFile,
       issueUrl: buildIssueUrl,
       loadFromGitHub: loadFromGitHub,
+      uploadFiles: loadFromFiles,
       setParticipants: function (list) { participants = list.slice(); renderAnalytics(); },
       questions: QUESTIONS
     };
