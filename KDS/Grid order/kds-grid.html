@@ -2513,6 +2513,8 @@
         run: function () {
           var first = shSrc('199', '1/2');
           first.items = SHOW.model[0].items.slice(0, 4);
+          /* кухня берёт заказ в работу: подложка становится синей, как в прежнем 4-м пункте */
+          if (first.items[1]) first.items[1].st = 'cooking';
           SHOW.model[0] = first;
           SHOW.model[1] = shSrc('199', '2/2');
           SHOW.model[1].cont = true;
