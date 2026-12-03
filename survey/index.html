@@ -1470,6 +1470,21 @@
     var DEFAULT_REPO = 'iiko-DS/ProtoApp-Draft';
     var state = { name: '', repo: '', answers: {} };
     var participants = [];
+    var PARTICIPANTS_KEY = 'dsMobileSurvey.participants.v1';
+
+    function saveParticipants() {
+      try { localStorage.setItem(PARTICIPANTS_KEY, JSON.stringify(participants)); } catch (e) { /* localStorage недоступен */ }
+    }
+    function loadParticipants() {
+      try {
+        var raw = localStorage.getItem(PARTICIPANTS_KEY);
+        if (!raw) return false;
+        var list = JSON.parse(raw);
+        if (!Array.isArray(list)) return false;
+        participants = list.filter(function (p) { return p && p.author && p.answers && typeof p.answers === 'object'; });
+        return participants.length > 0;
+      } catch (e) { return false; }
+    }
 
     var $ = function (id) { return document.getElementById(id); };
 
@@ -1801,6 +1816,7 @@
           added++;
         });
         renderAnalytics();
+        saveParticipants();
         showGh(added ? 'Из GitHub: issues обработано ' + added + ', участников ' + participants.length : 'В issues с меткой ' + GH_LABEL + ' ответов не найдено', added > 0);
       }).catch(function (err) {
         showGh(err.message || 'Не удалось загрузить из GitHub', false);
@@ -1941,7 +1957,10 @@
       var form = view === 'form';
       $('view-form').hidden = !form;
       $('view-analytics').hidden = form;
-      if (!form && !analyticsLoaded) { analyticsLoaded = true; loadFromGitHub(); }
+      if (!form && !analyticsLoaded) {
+        analyticsLoaded = true;
+        if (participants.length) renderAnalytics(); else loadFromGitHub();
+      }
       $('tab-form').className = 'sv-btn ' + (form ? 'sv-btn--accent' : 'sv-btn--text');
       $('tab-analytics').className = 'sv-btn ' + (form ? 'sv-btn--text' : 'sv-btn--accent');
       $('tab-form').setAttribute('aria-pressed', String(form));
@@ -1950,9 +1969,11 @@
 
     /* ── Инициализация ─────────────────────────────────────── */
     var restored = loadDraft();
+    var participantsRestored = loadParticipants();
     state.repo = detectRepo() || DEFAULT_REPO;
     renderForm();
     if (restored) showMessage('Черновик восстановлен', true);
+    if (participantsRestored) { analyticsLoaded = true; renderAnalytics(); }
 
     $('sv-name').addEventListener('input', function (e) {
       state.name = e.target.value;
@@ -1987,8 +2008,9 @@
     $('sv-csv').addEventListener('click', exportCSV);
     $('sv-clear').addEventListener('click', function () {
       participants = [];
+      saveParticipants();
       renderAnalytics();
-      showGh('Аналитика очищена — нажмите «Обновить из GitHub»', true);
+      showGh('Аналитика очищена — нажмите «Обновить из GitHub» или загрузите JSON', true);
     });
 
     $('sv-github').addEventListener('click', saveToGitHub);
@@ -2032,6 +2054,7 @@
           if (!items.length) failed.push(file.name);
           if (--pending === 0) {
             renderAnalytics();
+            saveParticipants();
             var msg = added ? 'Загружено файлов: ' + list.length + ', ответов: ' + added + ', участников: ' + participants.length : 'В файлах нет ответов анкеты';
             if (failed.length) msg += ' · не прочитаны: ' + failed.join(', ');
             showGh(msg, added > 0);
@@ -2039,7 +2062,7 @@
         };
         reader.onerror = function () {
           failed.push(file.name);
-          if (--pending === 0) { renderAnalytics(); showGh('Не удалось прочитать: ' + failed.join(', '), false); }
+          if (--pending === 0) { renderAnalytics(); saveParticipants(); showGh('Не удалось прочитать: ' + failed.join(', '), false); }
         };
         reader.readAsText(file);
       });
