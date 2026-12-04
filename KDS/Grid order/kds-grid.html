@@ -382,7 +382,8 @@
   .kds-footer__ver { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; color: #fff; white-space: nowrap; }
   .kds-footer__status { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; }
   .kds-footer__status .kds-dot { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; background: var(--kds-ic-positive); }
-  .kds-footer__total { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; white-space: nowrap; position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; }
+  /* точки экранов — над надписью «Всего заказов» */
+  .kds-footer__total { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; white-space: nowrap; position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; }
   .kds-footer__right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
   .kds-footer__label { font-size: 16px; line-height: 24px; color: var(--kds-text-2); }
   .kds-footer__btn {
@@ -401,7 +402,7 @@
   .kds-footer__ico .material-icons { font-size: 24px; color: #fff; }
   .kds-footer__ico:active { background: rgba(255, 255, 255, .08); }
   .kds-footer__ico:disabled { opacity: .38; cursor: default; }
-  .kds-footer__nav { display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; vertical-align: middle; }
+  .kds-footer__nav { display: inline-flex; align-items: center; gap: 8px; margin-left: 0; vertical-align: middle; }
   /* листание экранов — точки: сколько экранов, столько точек */
   .kds-footer__dots { display: inline-flex; align-items: center; gap: 0; }
   .kds-footer__dot {
