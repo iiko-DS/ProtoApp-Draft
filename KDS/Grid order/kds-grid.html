@@ -403,19 +403,13 @@
   .kds-footer__ico:active { background: rgba(255, 255, 255, .08); }
   .kds-footer__ico:disabled { opacity: .38; cursor: default; }
   .kds-footer__nav { display: inline-flex; align-items: center; gap: 8px; margin-left: 0; vertical-align: middle; }
-  /* листание экранов — точки: сколько экранов, столько точек */
-  .kds-footer__dots { display: inline-flex; align-items: center; gap: 0; }
+  /* листание экранов — точки: сколько экранов, столько точек; сама точка — залитый круг 20×20 */
+  .kds-footer__dots { display: inline-flex; align-items: center; gap: 4px; }
   .kds-footer__dot {
-    position: relative; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
-    background: transparent; cursor: pointer;
+    width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, .28); cursor: pointer;
   }
-  /* точки визуально ближе: центр к центру 16 px, между кружками 8 px */
-  .kds-footer__dot + .kds-footer__dot { margin-left: -4px; }
-  .kds-footer__dot::before {
-    content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
-    border-radius: 50%; background: rgba(255, 255, 255, .28);
-  }
-  .kds-footer__dot.is-on::before { background: var(--ds-palette-accent-500, #448aff); }
+  .kds-footer__dot.is-on { background: var(--ds-palette-accent-500, #448aff); }
   .kds-footer__dot:focus-visible { outline: 2px solid var(--kds-ic-positive, #69f0ae); outline-offset: 2px; }
   .kds-view--narrow .kds-footer__left { gap: 16px; }
   .kds-view--narrow .kds-footer__total { display: none; }
