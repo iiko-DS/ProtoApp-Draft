@@ -140,11 +140,16 @@
 -->
 <script src="../../../Design-System/connect.js" data-no-header data-no-sidenav defer></script>
 <style>
-    /* Тач-курсор планшетных экранов: синий круг 44×44 (зона касания), горячая точка в центре —
-       вместо системной стрелки на всей площади экрана и на рельсе пунктов */
-    :root {
-      --kds-touch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='20' fill='rgba(33,150,243,0.18)' stroke='%232196f3' stroke-width='2'/%3E%3Ccircle cx='22' cy='22' r='3.5' fill='%232196f3'/%3E%3C/svg%3E") 22 22, pointer;
+    /* Тач-курсор ДС (как в мобильных макетах): внутри панели планшета системный курсор
+       скрыт, вместо него живой полупрозрачный синий кружок 44×44, следует за мышью;
+       при нажатии плотнее. Вне панели — обычный курсор. */
+    @media (hover: hover) and (pointer: fine) { .kds-view, .kds-view * { cursor: none !important; } }
+    .kds-touch {
+      position: fixed; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%;
+      transform: translate(-50%, -50%); pointer-events: none; z-index: 9999; display: none;
+      background: color-mix(in srgb, var(--ds-palette-accent-500, #448aff) 22%, transparent);
     }
+    .kds-touch--press { background: color-mix(in srgb, var(--ds-palette-accent-500, #448aff) 38%, transparent); }
   html, body { margin: 0; }
   .frame { padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); }
   @media (max-width: 1160px) { .frame { padding: var(--ds-space-5x, 20px) var(--ds-space-4x, 16px) var(--ds-space-6x, 24px); } }
@@ -202,7 +207,7 @@
   .kds-doc__q b { font-weight: 500; color: #333; }
   .kds-cmt-fab { position: fixed; right: 20px; bottom: 20px; z-index: 70; display: inline-flex; align-items: center; gap: 8px;
     height: 44px; padding: 0 16px; border: 1px solid #e0e0e0; border-radius: 22px; background: #fff; color: #333;
-    box-shadow: 0 2px 8px rgba(0,0,0,.12); font: 500 14px/20px 'Roboto', Arial, sans-serif; cursor: var(--kds-touch, pointer); }
+    box-shadow: 0 2px 8px rgba(0,0,0,.12); font: 500 14px/20px 'Roboto', Arial, sans-serif; cursor: pointer; }
   .kds-cmt-fab:hover { background: #f5f5f5; }
   .kds-cmt-fab .material-icons { font-size: 20px; }
   .kds-cmt-fab.has-cmt { border-color: #448aff; color: #1565c0; }
@@ -218,10 +223,10 @@
     border-radius: 10px; background: #e0e0e0; color: #616161; font-size: 12px; line-height: 20px; font-weight: 500; }
   .kds-cmt__n--zero { display: none; }
   .kds-cmt__copy { margin-left: auto; height: 28px; padding: 0 10px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;
-    font: 500 12px/18px 'Roboto', Arial, sans-serif; color: #333; cursor: var(--kds-touch, pointer); }
+    font: 500 12px/18px 'Roboto', Arial, sans-serif; color: #333; cursor: pointer; }
   .kds-cmt__copy:hover { background: #f5f5f5; }
   .kds-cmt__close { flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent;
-    color: #9e9e9e; cursor: var(--kds-touch, pointer); display: flex; align-items: center; justify-content: center; }
+    color: #9e9e9e; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .kds-cmt__close:hover { background: #f5f5f5; color: #333; }
   .kds-cmt__close .material-icons { font-size: 18px; }
   .kds-cmt__list { list-style: none; margin: 0 0 8px; padding: 0 2px 0 0; display: flex; flex-direction: column; gap: 4px;
@@ -231,7 +236,7 @@
   .kds-cmt__t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .kds-cmt__time { flex: 0 0 auto; font-size: 12px; line-height: 20px; color: #9e9e9e; white-space: nowrap; }
   .kds-cmt__del { flex: 0 0 24px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent;
-    color: #9e9e9e; cursor: var(--kds-touch, pointer); display: flex; align-items: center; justify-content: center; }
+    color: #9e9e9e; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .kds-cmt__del:hover { background: #e0e0e0; color: #333; }
   .kds-cmt__del .material-icons { font-size: 16px; }
   .kds-cmt__empty { font-size: 14px; line-height: 20px; color: #9e9e9e; margin: 0 0 8px; }
@@ -240,7 +245,7 @@
     border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; font: 400 14px/20px 'Roboto', Arial, sans-serif; color: #333; }
   .kds-cmt__input:focus { outline: none; border-color: #448aff; }
   .kds-cmt__send { flex: 0 0 auto; height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: #448aff; color: #fff;
-    font: 500 14px/20px 'Roboto', Arial, sans-serif; cursor: var(--kds-touch, pointer); }
+    font: 500 14px/20px 'Roboto', Arial, sans-serif; cursor: pointer; }
   .kds-cmt__send:disabled { background: #e0e0e0; color: #9e9e9e; cursor: default; }
   .kds-cmt__hint { font-size: 11px; line-height: 15px; color: #9e9e9e; margin: 6px 0 0; }
   .kds-scen { margin: 16px 0 0; border-top: 1px solid #e0e0e0; padding-top: 12px; }
@@ -280,7 +285,7 @@
   }
   .kds-view, .kds-view * { box-sizing: border-box; }
   .kds-view .material-icons { font-family: 'Material Icons Outlined'; vertical-align: middle; line-height: 1; }
-  .kds-view button { font-family: inherit; -webkit-tap-highlight-color: transparent; cursor: var(--kds-touch, pointer); }
+  .kds-view button { font-family: inherit; -webkit-tap-highlight-color: transparent; cursor: pointer; }
   /* ── Экран тач-терминала (1280×800, палец, не мышь): без выделения текста,
         без зависимости от hover, цель нажатия = не меньше 44–52 px ── */
   .kds-view {
@@ -288,14 +293,9 @@
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
-  /* на планшете вместо стрелки — тач-курсор (синий круг 44×44) на всей площади экрана */
-  .kds-view, .kds-view *, .kds-rail, .kds-rail * { cursor: var(--kds-touch, auto); }
-  .kds-view [data-full] { cursor: var(--kds-touch, pointer); }
-  /* всё нажимаемое — курсор-«палец» на всех экранах, включая прогон из 10 экранов:
-     KDS — тач-экран, в прототипе курсор подсказывает, что элемент нажимается */
-  [data-act], [data-pop], [data-scale], [data-select], [data-filter], [data-gpage],
-  [data-rid], [data-ord], [data-course], [data-step], [data-cid] .kds-card__head,
-  .kds-rail__item, .kds-show-bar button, .dsr-restore { cursor: var(--kds-touch, pointer); }
+  /* вне планшета (рельс пунктов, панель ревью, комментарии) — обычный «палец» */
+  [data-step], .kds-rail__item, .kds-show-bar button, .dsr-restore,
+  .kds-cmt-fab, .kds-cmt__send, .kds-cmt__close, .kds-cmt__del { cursor: pointer; }
   [disabled], [aria-disabled="true"] { cursor: default; }
   .kds-board, .kds-posters { touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 
@@ -396,7 +396,7 @@
   /* кнопки прокрутки сетки — только иконки-стрелки, без подписей */
   .kds-footer__ico {
     display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;
-    border: 1px solid var(--kds-line); border-radius: 12px; background: transparent; color: #fff; cursor: var(--kds-touch, pointer);
+    border: 1px solid var(--kds-line); border-radius: 12px; background: transparent; color: #fff; cursor: pointer;
   }
   .kds-footer__ico .material-icons { font-size: 24px; color: #fff; }
   .kds-footer__ico:active { background: rgba(255, 255, 255, .08); }
@@ -406,7 +406,7 @@
   .kds-footer__dots { display: inline-flex; align-items: center; gap: 2px; }
   .kds-footer__dot {
     position: relative; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
-    background: transparent; cursor: var(--kds-touch, pointer);
+    background: transparent; cursor: pointer;
   }
   .kds-footer__dot::before {
     content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
@@ -457,7 +457,7 @@
   /* Шапка: полоса 8 + блок «номер/канал» 60 (пад 4/6, без зазора между строками) + подвал
      20 (+4) 20 (+4) комментарий 30 и 4 px снизу — итого 92 / 126 / 150 как в макете */
   .kds-card__headtop { padding: 4px 6px; display: flex; flex-direction: column; gap: 0; }
-  .kds-card__head { cursor: var(--kds-touch, pointer); }
+  .kds-card__head { cursor: pointer; }
   .kds-card__head:active { filter: brightness(1.12); }
   .kds-card__head p, .kds-card__head span { cursor: inherit; }
   .kds-card__slot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 32px; }
@@ -646,7 +646,7 @@
   .kds-dl-row { display: flex; align-items: stretch; gap: 8px; min-height: 60px; flex: 0 0 auto; }
   .kds-dl-stub { flex: 0 0 360px; width: 360px; padding: 4px 6px; border: 1px solid #616161; border-radius: 8px;
     display: flex; flex-direction: column; align-items: stretch; text-align: left;
-    background: rgba(97,97,97,.12); cursor: var(--kds-touch, pointer); }
+    background: rgba(97,97,97,.12); cursor: pointer; }
   .kds-dl-stub--waiting { background: rgba(97,97,97,.12); }
   .kds-dl-stub--urgent { background: rgba(234,120,6,.12); }
   .kds-dl-stub--cooking { background: rgba(38,81,181,.12); }
@@ -826,11 +826,11 @@
      «Menu setting» (10106:75132) — меню показателей из шапки;
      «Menu header» 340×64 + «Menu content» 340×124 (7471:15466 / 7471:15467)
      и «Toogle mode» (7069:32810) — панель «Настройки». */
-  .kds-tb-pick { border: 0; background: transparent; padding: 0; cursor: var(--kds-touch, pointer); text-align: left; }
+  .kds-tb-pick { border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; }
   .kds-tb-pick:active { opacity: .7; }
   .kds-tb-pick.is-open { color: var(--kds-ic-accent); }
   .kds-tb-pick.is-open .material-icons { color: var(--kds-ic-accent); }
-  .kds-tb-state { border: 0; background: transparent; padding: 0; cursor: var(--kds-touch, pointer); }
+  .kds-tb-state { border: 0; background: transparent; padding: 0; cursor: pointer; }
   .kds-tb-state:active { opacity: .7; }
   .kds-tb-state.is-sel { box-shadow: 0 3px 0 currentColor; }
   .kds-tb-state b { font-weight: 500; }
@@ -1016,7 +1016,7 @@
     display: flex; flex-direction: column; gap: 2px; padding: 4px 0 12px; overflow: auto;
   }
   .kds-rail__item {
-    display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: var(--kds-touch, pointer);
+    display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer;
     color: var(--ds-color-text-primary, #333333); font-size: 13px; line-height: 18px; letter-spacing: .2px;
   }
   .kds-rail__item:hover { background: var(--ds-palette-neutral-100, #ebebeb); }
@@ -1033,7 +1033,7 @@
   .dsr-bar .kds-show-bar button {
     display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
     border: 0; border-radius: 6px; background: var(--ds-palette-neutral-200, #e0e0e0);
-    color: var(--ds-palette-neutral-900, #333333); cursor: var(--kds-touch, pointer); padding: 0;
+    color: var(--ds-palette-neutral-900, #333333); cursor: pointer; padding: 0;
   }
   .dsr-bar .kds-show-bar button:active { background: var(--ds-palette-neutral-300, #d6d6d6); }
   .dsr-bar .kds-show-bar .material-icons { font-size: 18px; }
@@ -3112,6 +3112,7 @@
       footerDotsStatic(cfg);
       bindGridDots();
       bindGridSwipe();
+      bindTouchDot(RT.view);
       sortBoard();
       RT.CNT0 = null; RT.filter = cfg.filterPre || null;   /* g-filter: фильтр включён при открытии */
       applyCounts(); syncUndo(); applyTheme(); applyZoom(); startTicker();
@@ -3991,6 +3992,32 @@
       };
       g.addEventListener('pointerup', finish, { passive: true });
       g.addEventListener('pointercancel', function () { x0 = null; }, { passive: true });
+    }
+
+    /* Тач-курсор ДС: внутри панели планшета системный курсор скрыт (CSS), за мышью
+       ходит полупрозрачный синий кружок 44×44; при нажатии — плотнее */
+    function bindTouchDot(view) {
+      if (!view) return;
+      if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      var dot = view.querySelector('.kds-touch');
+      if (!dot) {
+        dot = document.createElement('div');
+        dot.className = 'kds-touch';
+        view.appendChild(dot);
+      }
+      var place = function (e) {
+        dot.style.left = e.clientX + 'px';
+        dot.style.top = e.clientY + 'px';
+        dot.style.display = 'block';
+      };
+      view.addEventListener('pointermove', place, { passive: true });
+      view.addEventListener('pointerenter', place, { passive: true });
+      view.addEventListener('pointerdown', function (e) { place(e); dot.classList.add('kds-touch--press'); }, { passive: true });
+      view.addEventListener('pointerup', function () { dot.classList.remove('kds-touch--press'); }, { passive: true });
+      view.addEventListener('pointerleave', function () {
+        dot.style.display = 'none';
+        dot.classList.remove('kds-touch--press');
+      }, { passive: true });
     }
 
     /* точки в футере: статический экран — экран = видимая часть сетки */
