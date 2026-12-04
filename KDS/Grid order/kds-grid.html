@@ -154,31 +154,12 @@
         «Гость 3» — красный кант 4 px слева, перенос — пунктирная рамка «Часть заказа X из Y». */
 
   .kds-host { width: max-content; max-width: none; margin-left: auto; margin-right: auto; }
+  /* 10-й экран: кадр 1:1 — хост тянется по окну, чтобы рельс шагов переносился под кадр */
+  body.show-mode .kds-host { width: 100%; box-sizing: border-box; }
   .kds-host .kds-doc { margin-left: auto; margin-right: auto; }
   .kds-anno {
     font: 400 14px/20px 'Roboto', 'Helvetica Neue', Arial, sans-serif;
     color: #616161; margin: 0 0 12px; max-width: 1280px;
-  }
-  /* Переключатель модели ячейки над кадром — компонент ДС Tabs (уровень 2: h28, 14/400),
-     прижат к правому краю планшета. Виден только на прогоне. */
-  .kds-cellmode { display: none; justify-content: center; margin: 0 0 10px; }
-  body.show-mode .kds-cellmode { display: flex; }
-  .kds-cellmode .ds-tabs {
-    display: flex; align-items: stretch; border-bottom: 1px solid var(--ds-color-divider-solid-default-color, #e0e0e0);
-    font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
-  }
-  .kds-cellmode .ds-tab {
-    display: inline-flex; align-items: center; box-sizing: border-box; height: 28px;
-    padding: 4px 12px; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px;
-    background: transparent; color: var(--ds-color-tab-innactive-text-color, #333333);
-    font-family: inherit; font-size: 14px; font-weight: 400; line-height: 20px; white-space: nowrap;
-    cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease;
-  }
-  .kds-cellmode .ds-tab:hover { background: var(--ds-color-tab-innactive-hover-background, #f5f5f5); }
-  .kds-cellmode .ds-tab:active { background: var(--ds-color-tab-innactive-press-background, #e0e0e0); }
-  .kds-cellmode .ds-tab--active {
-    color: var(--ds-color-tab-active-text-color, #448aff);
-    border-bottom-color: var(--ds-color-tab-active-divider, #448aff);
   }
   .kds-fit { position: relative; overflow-x: auto; }
   /* Корпус планшета вокруг кадра — как в kds-screen.html (ux-прототип KDS):
@@ -357,12 +338,12 @@
   .kds-view--mob .kds-tb-icons .kds-iconbtn { width: 24px; height: 40px; padding: 0; background: transparent; }
   .kds-iconbtn {
     position: relative;
-    flex: 0 0 auto; width: 24px; height: 24px; border: 0; border-radius: 0;
+    flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 0;
     background: transparent; color: var(--kds-text-2); display: flex; align-items: center; justify-content: center;
   }
   .kds-iconbtn::after { content: ''; position: absolute; inset: -10px; }
   .kds-iconbtn:active { background: rgba(255, 255, 255, .1); border-radius: 8px; }
-  .kds-iconbtn .material-icons { font-size: 20px; }
+  .kds-iconbtn .material-icons { font-size: 20px; flex: 0 0 auto; }
   .kds-iconbtn--power .material-icons { font-size: 18px; }
   .kds-iconbtn--power { color: var(--kds-ic-accent); }
 
@@ -388,7 +369,7 @@
   .kds-footer__ver { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; color: #fff; white-space: nowrap; }
   .kds-footer__status { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; }
   .kds-footer__status .kds-dot { flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%; background: var(--kds-ic-positive); }
-  .kds-footer__total { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; white-space: nowrap; position: absolute; left: 50%; transform: translateX(-50%); }
+  .kds-footer__total { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; white-space: nowrap; position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; }
   .kds-footer__right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
   .kds-footer__label { font-size: 16px; line-height: 24px; color: var(--kds-text-2); }
   .kds-footer__btn {
@@ -408,6 +389,11 @@
   .kds-footer__ico:active { background: rgba(255, 255, 255, .08); }
   .kds-footer__ico:disabled { opacity: .38; cursor: default; }
   .kds-footer__nav { display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; vertical-align: middle; }
+  /* номер экрана — между стрелками листания */
+  .kds-footer__page {
+    min-width: 20px; text-align: center;
+    font-size: 16px; line-height: 24px; letter-spacing: .5px; color: #fff; font-variant-numeric: tabular-nums;
+  }
   .kds-view--narrow .kds-footer__left { gap: 16px; }
   .kds-view--narrow .kds-footer__total { display: none; }
   /* ── Футер мобильный (Figma «Footer» 375×72): точка статуса слева, «Всего заказов» по центру,
@@ -898,7 +884,7 @@
      Ячейка — слот под полноразмерную карточку заказа (как на базовом экране):
      шрифты, строки, кнопки и плашки не меняются, карточка просто встаёт в ячейку. ── */
   .kds-grid2 {
-    position: absolute; top: 48px; left: var(--ds-space-4x, 16px); right: var(--ds-space-4x, 16px); bottom: 56px;
+    position: absolute; top: 48px; left: var(--ds-space-4x, 16px); right: var(--ds-space-4x, 16px); bottom: 60px;
     display: grid; gap: 16px 16px; row-gap: 16px; z-index: 1;
     overflow-x: auto; overflow-y: auto; scrollbar-width: none;
   }
@@ -909,6 +895,7 @@
     box-shadow: inset 0 0 0 1px var(--ds-palette-neutral-950, #212121);
   }
   .kds-gcell .kds-card { width: 100%; height: 100%; position: relative; }
+  /* полоса продолжения (.kds-transfer) — оверлей снизу; отступы шапки и строк не меняем */
   .kds-gcell .kds-cap { margin-bottom: 2px; border-color: var(--g-band, var(--kds-line)); }
   /* продолжение многоячеечного заказа: та же заливка статуса, но без верхней полосы —
      читается как «это тот же заказ, часть N/M» */
@@ -922,7 +909,7 @@
   }
   .kds-gcap {
     display: flex; align-items: center; justify-content: center; gap: 6px;
-    height: 20px; font-size: 12px; line-height: 16px; letter-spacing: .4px; color: var(--kds-text-3);
+    height: 20px; font-size: 14px; line-height: 20px; letter-spacing: .4px; color: var(--kds-text-3);
   }
   .kds-gcap b { font-weight: 400; color: var(--kds-text-1, #e0e0e0); }
   .kds-gcell--cont .kds-card__body { flex: 1 1 auto; overflow: hidden; }
@@ -940,8 +927,8 @@
     pointer-events: none;
   }
   .kds-gcell--last .kds-transfer::after {
-    /* толщина линии конца заказа — как у полосы шапки: 8 px */
-    height: 8px; border: 0; border-bottom: 8px solid var(--g-band, #616161);
+    /* толщина линии конца заказа — 4 px */
+    height: 4px; border: 0; border-bottom: 4px solid var(--g-band, #616161);
   }
   /* подпись «конец заказа» поднимаем над утолщённой линией */
   .kds-gcell--last .kds-transfer { padding-bottom: 16px; }
@@ -999,8 +986,9 @@
   .kds-show-steps i { width: 6px; height: 6px; border-radius: 50%; background: var(--ds-palette-neutral-800, #424242); }
   .kds-show-steps i.is-on { background: var(--kds-btn-accent, #448aff); }
   /* 10-й экран: кадр слева, таймлайн-описание справа */
-  body.show-mode .kds-boards { display: flex; align-items: flex-start; gap: 20px; padding: 4px 16px 0; }
-  body.show-mode .kds-shell { zoom: .72; }
+  body.show-mode .kds-boards { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; padding: 4px 16px 0; }
+  /* 10-й экран: кадр 1:1, рельс шагов стоит рядом, при нехватке ширины переносится под кадр */
+  body.show-mode .kds-rail { flex: 1 1 300px; }
   .kds-rail {
     flex: 1 1 auto; min-width: 300px; max-width: 420px; align-self: stretch; box-sizing: border-box;
     display: flex; flex-direction: column; gap: 2px; padding: 4px 0 12px; overflow: auto;
@@ -1133,23 +1121,23 @@
           { num: '199', timer: '03:12', st: 'cooking', ch: '#199', rest: 'Константинопольский',
             meta: [['table_restaurant', 'Б12']],
             items: [ d('Салат Цезарь', 2, 'cooking'), d('Паста карбонара', 1, 'cooking'),
-              d('Морс ягодный 1 л.', 1, 'cooking'), d('Креветки', 1, 'cooking') ] },
+              d('Морс ягодный 1 л.', 1, 'cooking') ] },
           { num: '200', timer: '01:40', st: 'urgent', ch: '#200 Яндекс доставка', rest: 'Константинопольский',
             meta: [['delivery_dining', 'Доставка'], ['schedule', '19:30']],
             items: [ d('Морс ягодный 1 л.', 1, 'waiting'), d('Салат с морепродуктами', 2, 'waiting'),
-              d('Кальмары', 2, 'waiting'), d('Моцарелла', 1, 'waiting') ] },
+              d('Кальмары', 2, 'waiting') ] },
           { num: '201', timer: '00:55', st: 'waiting', ch: '#201', rest: 'Константинопольский',
             meta: [['box', 'Самовывоз'], ['table_restaurant', 'Б12']],
             items: [ d('Пицца от шефа маленькая', 1, 'waiting'), d('Морс ягодный 1 л.', 1, 'waiting'),
-              d('Паста карбонара', 1, 'waiting'), d('Капучино', 1, 'waiting') ] },
+              d('Паста карбонара', 1, 'waiting') ] },
           { num: '202', timer: '04:58', st: 'urgent', ch: '#202', rest: 'Константинопольский',
             meta: [['restaurant', 'Обычный заказ']],
             items: [ d('Стейк рибай', 1, 'cooking'), d('Соус барбекю', 1, 'waiting'),
-              d('Картофель', 1, 'waiting'), d('Салат Цезарь', 1, 'waiting') ] },
+              d('Картофель', 1, 'waiting') ] },
           { num: '203', timer: '02:20', st: 'cooking', ch: '#203', rest: 'Константинопольский',
             meta: [['receipt_long', 'Обычный заказ']],
             items: [ d('Паста карбонара', 1, 'cooking'), d('Капучино', 1, 'waiting'),
-              d('Креветки', 1, 'cooking'), d('Хлеб', 1, 'waiting') ] },
+              d('Креветки', 1, 'cooking') ] },
           { empty: true }
         ] }
       },
@@ -1247,12 +1235,12 @@
       },
       'grid-multicell': {
         nw: 1280, nh: 800, pill: 'Сетка 3×2 · заказ на несколько ячеек', stat: 'Заказов: 3', total: '3',
-        anno: 'Заказ не влезает в одну ячейку. Ячейки заполняются слева направо, построчно: сначала весь верхний ряд, потом нижний, продолжение заказа всегда идёт в СЛЕДУЮЩУЮ ячейку. 199 (первая ячейка) заполнена позициями до предела — дальше не влезает даже одно блюдо, поэтому «Креветки» открывают вторую часть 199 (2/2) в следующей ячейке того же ряда; 200 так же продолжается на следующую ячейку — уже в нижнем ряду. Полная шапка (канал, меты) — только у начала заказа, у продолжения только позиции и общий фон статуса. Пунктир «Часть заказа X из Y» — снизу каждой части и сверху у продолжений, как у карточки-переноса на базовом экране.',
+        anno: 'Заказ не влезает в одну ячейку. Ячейки заполняются слева направо, построчно: сначала весь верхний ряд, потом нижний, продолжение заказа всегда идёт в СЛЕДУЮЩУЮ ячейку. 199 (первая ячейка) заполнена позициями до предела — дальше не влезает даже одно блюдо, поэтому «Соус барбекю» открывает вторую часть 199 (2/2) в следующей ячейке того же ряда; 200 так же продолжается на следующую ячейку — уже в нижнем ряду. Полная шапка (канал, меты) — только у начала заказа, у продолжения только позиции и общий фон статуса. Пунктир «Часть заказа X из Y» — снизу каждой части и сверху у продолжений, как у карточки-переноса на базовом экране.',
         grid: { cols: 3, rows: 2, label: '3×2', waiting: 0, cells: [
           { num: '199', timer: '03:12', st: 'cooking', part: '1/2', ch: '#199', rest: 'Константинопольский',
             meta: [['table_restaurant', 'Б12']],
             items: [ d('Салат Цезарь', 2, 'cooking'), d('Паста карбонара', 1, 'cooking'),
-              d('Морс ягодный 1 л.', 1, 'cooking'), d('Креветки', 1, 'cooking') ] },
+              d('Морс ягодный 1 л.', 1, 'cooking') ] },
           { cont: true, num: '199', part: '2/2', timer: '03:12', st: 'cooking',
             items: [ { k: 'mgroup', name: 'Пицца от шефа маленькая', rows: [
               { qty: 2, text: 'Двойной сыр' }, { text: 'Толстое' }, { text: 'Бекон' }, { text: 'Курица' } ] },
@@ -1260,7 +1248,7 @@
           { num: '200', timer: '01:40', st: 'urgent', part: '1/2', ch: '#200 Яндекс доставка', rest: 'Константинопольский',
             meta: [['delivery_dining', 'Доставка'], ['schedule', '19:30']],
             items: [ d('Морс ягодный 1 л.', 1, 'waiting'), d('Салат с морепродуктами', 2, 'waiting'),
-              d('Кальмары', 2, 'waiting'), d('Моцарелла', 1, 'waiting') ] },
+              d('Кальмары', 2, 'waiting') ] },
           { cont: true, num: '200', part: '2/2', timer: '01:40', st: 'urgent',
             items: [ { k: 'nest', guest: 'Гость 2', name: 'Салат с морепродуктами', rows: [ { name: 'Тунец' }, { name: 'Креветки' } ] },
               d('Кальмары', 2, 'waiting') ] },
@@ -1580,7 +1568,6 @@
     SCREENS['grid-multicell-v2'].endFor = true;
     SCREENS['grid-multicell-v2'].anno = 'Полигон улучшений. 1) Мини-шапка у продолжения сверху: «199 · часть 2 из 2» — принадлежность видна до чтения позиций. 2) Жёсткий бюджет строк: стандартная шапка + 4 блюда; как только в шапке появляется комментарий, четвёртое блюдо уходит в следующую ячейку (заказ 200: шапка с комментарием → 3 блюда в первой части, «Моцарелла» открывает вторую). 3) Новый заказ никогда не встаёт между частями одного заказа. 4) Балансировку частей не делаем: пусть лучше одна ячейка с одним блюдом, чем несколько полупустых.';
     SCREENS['grid-multicell-v2'].grid.cells[2].comment = ['check_box_outline_blank', 'Позвонить гостю'];
-    SCREENS['grid-multicell-v2'].grid.cells[2].items.pop();
     SCREENS['grid-multicell-v2'].grid.cells[3].items.push({ k: 'dish', name: 'Моцарелла', qty: 1, st: 'waiting' });
 
     /* 10-й экран: итоговая презентация — сам проигрывает все сценарии с подписями */
@@ -2260,27 +2247,17 @@
 
     var host = document.getElementById('kdsHost');
 
-    /* ── Масштаб сетки: общий для всех экранов, кнопка в футере открывает список ── */
+    /* ── Масштаб сетки: общий для всех экранов, кнопка в футере включает следующий масштаб ── */
     var SCALES = [[3, 2], [4, 2], [2, 2]];
     var SCALE = { cols: 3, rows: 2 };
-    /* модель ячейки: адаптивная — заказы переезжают в свободные ячейки,
-       фиксированная — заказ остаётся на своей ячейке, свободные остаются пустыми */
-    var CELL_MODE = 'adaptive';
-    function cellModeBtn(mode, label) {
-      return '<button class="ds-tab' + (CELL_MODE === mode ? ' ds-tab--active' : '') + '" type="button" data-cellmode="' + mode + '">' + label + '</button>';
-    }
-    function cellModeHtml() {
-      return '<div class="kds-cellmode"><div class="ds-tabs ds-tabs--lvl2">' +
-        cellModeBtn('adaptive', 'Адаптивная ячейка') +
-        cellModeBtn('fixed', 'Фиксированная ячейка') +
-      '</div></div>';
-    }
     function scaleCells() { return SCALE.cols * SCALE.rows; }
     function scaleLabel() { return SCALE.cols + '×' + SCALE.rows; }
     function gridStyle(cols, rows, show) {
       var n = show || cols;
       var colW = show ? 'calc((100% - ' + ((n - 1) * 16) + 'px) / ' + n + ')' : '1fr';
-      return 'grid-template-columns:repeat(' + cols + ',' + colW + ');grid-template-rows:repeat(' + rows + ',348px);';
+      /* высота ячейки — из доступной высоты сетки: два ряда + зазор 16 вписываются без прокрутки */
+      var rowH = 'calc((100% - ' + ((rows - 1) * 16) + 'px) / ' + rows + ')';
+      return 'grid-template-columns:repeat(' + cols + ',' + colW + ');grid-template-rows:repeat(' + rows + ',' + rowH + ');';
     }
     /* экран с прокруткой (шесть колонок) свой масштаб сохраняет */
     function applyScale(cfg) {
@@ -2381,13 +2358,11 @@
       });
       var pages = shPages();
       var page = Math.min(SHOW.page || 0, pages - 1);
-      var pagesTxt = '';
-      if (SHOW.on && pages > 1) pagesTxt = 'Экран ' + (page + 1) + ' из ' + pages;
-      /* «Всего заказов» — сумма по всем экранам; номер экрана — второй строкой под ним */
-      el.innerHTML = '<span class="kds-footer__col"><span>Всего заказов: ' + total + '</span>' +
-        (pagesTxt ? '<span class="kds-footer__sub">' + pagesTxt + '</span>' : '') + '</span>';
-      el.classList.toggle('kds-footer__total--col', !!pagesTxt);
+      /* номер экрана живёт в группе стрелок, отдельной подписи «Экран N из M» в футере нет */
+      el.innerHTML = 'Всего заказов: ' + total;
       if (nav) el.appendChild(nav);
+      var pno = nav ? nav.querySelector('[data-pageno]') : null;
+      if (pno) pno.textContent = String(page + 1);
       var hasPages = SHOW.on ? pages > 1 : (SHOW.queue || 0) > 0;
       if (nav) nav.style.display = hasPages ? '' : 'none';
       var up = el.querySelector('[data-act="gprev"]'), down = el.querySelector('[data-act="gnext"]');
@@ -2411,7 +2386,7 @@
       while (cells.length < per) cells.push(shEmpty());
       return cells;
     }
-    /* индексы свободных ячеек текущей страницы (для фиксированной модели — дыры на местах) */
+    /* индексы свободных ячеек текущей страницы */
     function shFreeSlots() {
       var out = [];
       (SHOW.model || []).forEach(function (c, i) { if (!c || c.empty) out.push(i); });
@@ -2497,7 +2472,7 @@
     var SHOW_STEPS = [
       { ms: 1400, cue: 'Сетка 3×2 — шесть слотов под карточки заказов',
         run: function () { SHOW.model = shBlank(); SHOW.dots = false; SHOW.ends = false; SHOW.queue = 0; } },
-      { ms: 2100, cue: 'Приходит <b>заказ 199</b> — новый заказ, <b>четыре блюда</b> заполняют ячейку, серая подложка',
+      { ms: 2100, cue: 'Приходит <b>заказ 199</b> — новый заказ, <b>три блюда</b> заполняют ячейку, серая подложка',
         run: function () {
           var c = shSrc('199');
           delete c.part;
@@ -2579,10 +2554,7 @@
           markNext();
         } },
       { ms: 2800, cue: 'Заказ 200 <b>перемещается на место 199</b> — в первую и вторую ячейку',
-        cueFixed: 'Заказ 200 <b>остаётся в своей ячейке</b> — при фиксированной ячейке заказы не перемещаются',
         run: function () {
-          /* фиксированная ячейка: заказ не переезжает, освободившиеся места остаются пустыми */
-          if (CELL_MODE === 'fixed') { shRender(); return; }
           var myId = SHOW.stepId;
           var move = function () {
             if (SHOW.stepId !== myId) return;
@@ -2620,23 +2592,17 @@
           SHOW.model[slot] = c;
           SHOW.newIdx = slot;
         } },
-      { ms: 4200, cue: 'Заказ 203 удалили — подложка <b>красная</b>, через пару секунд карточка исчезает',
+      { ms: 4200, cue: 'Заказ 203 удалили — подложка <b>красная</b>, карточка, как и все заказы, остаётся в своей ячейке',
         run: function () {
           var idx = shIdxOf('203');
           if (!idx.length) return;
-          var c = SHOW.model[idx[0]];
-          if (c && c.items) c.items.forEach(function (it) { if (it.st) it.st = 'cancelled'; });
+          idx.forEach(function (i) {
+            var c = SHOW.model[i];
+            if (c && c.items) c.items.forEach(function (it) { if (it.st) it.st = 'cancelled'; });
+          });
           shRender();
-          /* перематывают дальше — убираем сразу; остановились на пункте — красная подложка держится и карточка исчезает */
-          if (SHOW.seeking && SHOW.seekFrom < SHOW.seekTo) { SHOW.model[idx[0]] = shEmpty(); shRender(); return; }
-          var myId = SHOW.stepId;
-          var gone = function () {
-            if (SHOW.stepId !== myId) return;
-            shOut(idx[0], function () { SHOW.model[idx[0]] = shEmpty(); shRender(); });
-          };
-          setTimeout(gone, 1600);
         } },
-      { ms: 2600, cue: 'Пришли ещё <b>5 новых заказов</b> — два встали в свободные ячейки, остальные не поместились: в футере <b>«Экран 1 из 2»</b>',
+      { ms: 2600, cue: 'Пришли ещё <b>5 новых заказов</b> — встали в свободные ячейки, остальные не поместились: <b>у стрелок в футере появился номер экрана</b>',
         run: function () {
           var a = shSrc('204');
           if (a.items) a.items.forEach(function (it) { if (it.st) it.st = 'waiting'; });
@@ -2649,15 +2615,20 @@
           b.st = 'new';
           b.items = [{ k: 'dish', name: 'Куриный суп', qty: 2, st: 'waiting' },
             { k: 'dish', name: 'Брускетта', qty: 1, st: 'waiting' }];
+          /* отменённый 203 продолжает занимать ячейку — свободных мест меньше, чем новых заказов,
+             поэтому раскладываем ровно по свободным слотам, а остальное уходит в очередь */
           var slots = shFreeSlots();
-          var s1 = slots.length ? slots[0] : 4;
-          var s2 = slots.length > 1 ? slots[1] : 5;
-          SHOW.model[s1] = a;
-          SHOW.model[s2] = b;
-          SHOW.newIdx = [s1, s2];
-          SHOW.queue = 3;
-          /* трое не поместились — 206 и 207 вернутся на первый экран, 208 остаётся на втором */
-          SHOW.extra = [
+          var fresh = [a, b];
+          var placed = [];
+          for (var k = 0; k < fresh.length && k < slots.length; k++) {
+            SHOW.model[slots[k]] = fresh[k];
+            placed.push(slots[k]);
+          }
+          var rest = fresh.slice(placed.length);
+          SHOW.newIdx = placed;
+          SHOW.queue = 3 + rest.length;
+          /* не поместившиеся возвращаются на первый экран, 208 остаётся на втором */
+          SHOW.extra = rest.concat([
             { num: '206', timer: '04:10', st: 'new', ch: '#206', rest: 'Константинопольский',
               meta: [['restaurant', 'Обычный заказ'], ['table_restaurant', 'Б3']],
               items: [{ k: 'dish', name: 'Хачапури по-аджарски', qty: 1, st: 'waiting' },
@@ -2670,14 +2641,12 @@
               meta: [['restaurant', 'Обычный заказ'], ['table_restaurant', 'Б5']],
               items: [{ k: 'dish', name: 'Стейк рибай', qty: 1, st: 'waiting' },
                 { k: 'dish', name: 'Салат Цезарь', qty: 1, st: 'waiting' }] }
-          ];
+          ]);
         } },
       { ms: 4600, cue: 'Все блюда 200 отмечены галочкой — <b>заказ готов</b>, ячейки освобождаются',
         run: function () {
           var myId = SHOW.stepId;
           var live = function () { return SHOW.stepId === myId; };
-          if (SHOW.model[4] && SHOW.model[4].st === 'cancelled') SHOW.model[4] = shEmpty();
-          SHOW.model.forEach(function (c, i) { if (c && c.st === 'cancelled') SHOW.model[i] = shEmpty(); });
           var idx = shIdxOf('200');
           if (!idx.length) return;
           var all = [];
@@ -2709,18 +2678,8 @@
           };
           markNext();
         } },
-      { ms: 3400, cue: 'Заказы <b>сдвигаются влево</b> — 201 и 202 встают в первую и вторую ячейку, за ними 204 и 205',
-        cueFixed: 'При фиксированной ячейке заказы <b>остаются на своих местах</b> — освободившиеся ячейки пустуют',
+      { ms: 3400, cue: 'Заказы <b>сдвигаются влево</b> — 201 и 202 встают в первую и вторую ячейку, за ними удалённый 203, затем 204 и 205',
         run: function () {
-          /* фиксированная ячейка: готовые заказы освобождают свои места, остальные не переезжают */
-          if (CELL_MODE === 'fixed') {
-            SHOW.model.forEach(function (c, i) {
-              if (!c || c.empty || !c.num) return;
-              if (shStatusOf(shItemsOf(c)) === 'ready') SHOW.model[i] = shEmpty();
-            });
-            shRender();
-            return;
-          }
           var myId = SHOW.stepId;
           var move = function () {
             if (SHOW.stepId !== myId) return;
@@ -2732,6 +2691,8 @@
               parts.forEach(function (p) { items = items.concat(shItemsOf(p)); });
               if (shStatusOf(items) === 'ready') parts.forEach(function (p) { SHOW.model[SHOW.model.indexOf(p)] = shEmpty(); });
             });
+            /* удалённый (отменённый) заказ остаётся на экране, как и в предыдущих пунктах:
+               сдвиг его не убирает, карточка едет вместе с остальными */
             /* компактизация: занятые заказы (со всеми частями) подтягиваются к началу */
             var groups = [], byNum = {};
             SHOW.model.forEach(function (c) {
@@ -2759,29 +2720,31 @@
             shOut(3, function () { shOut(4, function () { shOut(5, move); }); });
           });
         } },
-      { ms: 5200, cue: 'Заказы из очереди встали серыми — через пару секунд в <b>206 и 207 нажали блюда</b>, статус изменился',
+      { ms: 5200, cue: 'Заказ 206 из очереди встал серым — через пару секунд <b>в нём нажали блюда</b>, статус изменился; 207 и 208 ждут на следующем экране',
         run: function () {
-          /* свободные ячейки: при адаптивной это хвост после сдвига, при фиксированной — дыры на местах.
+          /* свободные ячейки — хвост после сдвига.
              Если заказы уже подтянулись из очереди на предыдущем шаге — только нажимаем блюда. */
           var have206 = shIdxOf('206'), have207 = shIdxOf('207');
           var slots = shFreeSlots();
-          var s206 = have206.length ? have206[0] : (slots.length ? slots[0] : 4);
-          var s207 = have207.length ? have207[0] : (slots.length > 1 ? slots[1] : 5);
-          if (!have206.length) {
+          /* свободных ячеек может не быть (отменённый заказ продолжает занимать свою) —
+             тогда новый заказ уходит в очередь, а не затирает чужую карточку */
+          var s206 = have206.length ? have206[0] : (slots.length ? slots.shift() : -1);
+          var s207 = have207.length ? have207[0] : (slots.length ? slots.shift() : -1);
+          if (!have206.length && s206 >= 0) {
             SHOW.model[s206] = { num: '206', timer: '04:10', st: 'new', ch: '#206', rest: 'Константинопольский',
               meta: [['restaurant', 'Обычный заказ'], ['table_restaurant', 'Б3']],
               items: [{ k: 'dish', name: 'Хачапури по-аджарски', qty: 1, st: 'waiting' },
                 { k: 'dish', name: 'Кола 0,5', qty: 2, st: 'waiting' }] };
           }
-          if (!have207.length) {
+          if (!have207.length && s207 >= 0) {
             SHOW.model[s207] = { num: '207', timer: '03:20', st: 'new', ch: '#207', rest: 'Константинопольский',
               meta: [['box', 'Самовывоз'], ['table_restaurant', 'Б7']],
               items: [{ k: 'dish', name: 'Паста карбонара', qty: 1, st: 'waiting' },
                 { k: 'dish', name: 'Тирамису', qty: 2, st: 'waiting' }] };
           }
-          SHOW.newIdx = [s206, s207];
-          SHOW.queue = 1;
-          SHOW.extra = (SHOW.extra || []).filter(function (c) { return c && c.num !== '206' && c.num !== '207'; }).slice(0, 1);
+          SHOW.newIdx = [s206, s207].filter(function (v) { return v >= 0; });
+          /* очередь не обрезаем: заказы, которым не хватило ячейки, ждут на следующем экране */
+          SHOW.queue = (SHOW.extra || []).length;
           var myId = SHOW.stepId;
           var live = function () { return SHOW.stepId === myId; };
           var press206 = function () {
@@ -2795,12 +2758,37 @@
             shRender();
           };
           /* как в живом прогоне: сначала серые, через 1–3 секунды «нажимают» блюда */
-          setTimeout(function () { if (live()) shTap(s206, press206); }, 1500);
-          setTimeout(function () { if (live()) shTap(s207, press207); }, 2900);        } },
+          if (s206 >= 0) setTimeout(function () { if (live()) shTap(s206, press206); }, 1500);
+          if (s207 >= 0) setTimeout(function () { if (live()) shTap(s207, press207); }, 2900);        } },
       { ms: 2400, cue: 'Выбрали <b>масштаб 4×2</b> — в экран встают восемь ячеек, заказы остаются на местах',
         run: function () { shApplyScale(4, 2); } },
       { ms: 2600, cue: 'Выбрали <b>масштаб 2×2</b> — четыре крупные ячейки, остальные заказы на следующем экране',
-        run: function () { shApplyScale(2, 2); } }
+        run: function () { shApplyScale(2, 2); } },
+      { ms: 4200, cue: 'Все заказы в <b>ожидании</b>: 210 — в соседней ячейке, 211 — <b>с первого ряда на второй</b> и дальше вправо',
+        run: function () {
+          shResetScale();
+          SHOW.page = 0; SHOW.queue = 0; SHOW.extra = [];
+          SHOW.newIdx = null; SHOW.dots = false; SHOW.ends = true; SHOW.miniHead = true;
+          var w = function (name, qty, st) { return { k: 'dish', name: name, qty: qty, st: st || 'urgent' }; };
+          SHOW.model = [
+            { num: '210', timer: '05:40', st: 'wait', part: '1/2', ch: '#210', rest: 'Константинопольский',
+              meta: [['restaurant', 'Обычный заказ'], ['table_restaurant', 'Б12']],
+              items: [ w('Салат Цезарь', 2), w('Паста карбонара', 1), w('Морс ягодный 1 л.', 1) ] },
+            { cont: true, num: '210', part: '2/2', timer: '05:40', st: 'wait',
+              items: [ w('Стейк рибай', 1), w('Соус барбекю', 1) ] },
+            { num: '211', timer: '03:20', st: 'wait', part: '1/3', ch: '#211 Самовывоз', rest: 'Константинопольский',
+              meta: [['box', 'Самовывоз'], ['table_restaurant', 'Б3']],
+              items: [ w('Пицца от шефа маленькая', 1), { k: 'dish', name: 'Моцарелла', qty: 1, st: 'urgent', mods: ['Без лука и базилика, соус подать отдельно, нарезать крупными кусками, прожарить с двух сторон, не солить, подать горячим'], modCmt: true } ] },
+            { cont: true, num: '211', part: '2/3', timer: '03:20', st: 'wait',
+              items: [ w('Стейк рибай', 1), w('Соус барбекю', 1), w('Тирамису', 1), w('Картофель', 1), w('Креветки', 1) ] },
+            { cont: true, num: '211', part: '3/3', timer: '03:20', st: 'wait',
+              items: [ w('Морс ягодный 1 л.', 1), w('Хлеб', 1) ] },
+            { num: '212', timer: '02:05', st: 'wait', ch: '#212', rest: 'Константинопольский',
+              meta: [['receipt_long', 'Обычный заказ'], ['chair', 'Стол 4']],
+              items: [ w('Бургер', 2) ] }
+          ];
+          shRender();
+        } }
     ];
 
     function shRail() {
@@ -2818,7 +2806,7 @@
       }
       rail.innerHTML = SHOW_STEPS.map(function (s, i) {
         var cls = 'kds-rail__item' + (i < SHOW.i ? ' is-done' : '') + (i === SHOW.i % SHOW_STEPS.length ? ' is-on' : '');
-        var label = String((CELL_MODE === 'fixed' && s.cueFixed) ? s.cueFixed : s.cue).replace(/<\/?b>/g, '');
+        var label = String(s.cue).replace(/<\/?b>/g, '');
         return '<div class="' + cls + '" data-step="' + i + '">' +
           '<span class="kds-rail__dot"></span>' +
           '<span class="kds-rail__num">' + (i + 1) + '</span>' +
@@ -2826,22 +2814,34 @@
         '</div>';
       }).join('');
       var on = rail.querySelector('.is-on');
-      if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
-      /* список пунктов стоит по корпусу планшета: опускаем его под табы и ограничиваем
-         высотой корпуса, чтобы низ списка совпал с нижней границей планшета */
+      /* список пунктов ограничиваем высотой корпуса планшета, чтобы низ списка
+         совпал с нижней границей планшета */
       var shell = boards.querySelector('.kds-shell');
-      var fit = boards.querySelector('.kds-fit');
-      var bar = fit && fit.querySelector('.kds-cellmode');
-      var barH = 0;
-      if (bar && getComputedStyle(bar).display !== 'none') {
-        barH = bar.offsetHeight + (parseFloat(getComputedStyle(bar).marginBottom) || 0);
-      }
-      rail.style.marginTop = barH + 'px';
       if (shell) {
         var h = Math.round(shell.getBoundingClientRect().height);
         if (h > 200) rail.style.maxHeight = h + 'px';
       }
+      /* прокручиваем ТОЛЬКО рельс, после того как раскладка устоялась:
+         scrollIntoView тянул за собой всю страницу и шапка уезжала */
+      setTimeout(shRailToActive, 0);
+      setTimeout(shRailToActive, 400);
     }
+
+    function shRailToActive() {
+      var rail = document.querySelector('.kds-rail');
+      if (!rail) return;
+      var on = rail.querySelector('.is-on');
+      if (!on || rail.scrollHeight <= rail.clientHeight) return;
+      var onTop = on.offsetTop - rail.offsetTop;
+      if (onTop < rail.scrollTop) rail.scrollTop = onTop - 4;
+      else if (onTop + on.offsetHeight > rail.scrollTop + rail.clientHeight) {
+        rail.scrollTop = onTop + on.offsetHeight - rail.clientHeight + 4;
+      }
+    }
+
+    /* текущий пункт прогона переживает перезагрузку страницы */
+    function shStepSave(i) { try { window.localStorage.setItem('kds-grid-step', String(i)); } catch (e) {} }
+    function shStepLoad() { try { return Math.max(0, parseInt(window.localStorage.getItem('kds-grid-step'), 10) || 0); } catch (e) { return 0; } }
 
     function shSeek(i) {
       clearTimeout(SHOW.timer);
@@ -2866,6 +2866,7 @@
       SHOW.seeking = false;
       SHOW.i = i;
       SHOW.cue = SHOW_STEPS[i].cue;
+      shStepSave(i);
       /* ручной выбор шага — стоим на нём, автопродолжение только по кнопке «Продолжить» */
       SHOW.paused = true;
       shRender();
@@ -2913,6 +2914,7 @@
         clearTimeout(SHOW.timer);
         shResetScale();
         SHOW.i = 0;
+        shStepSave(0);
         SHOW.paused = true;
         SHOW.model = shBlank();
         SHOW.dots = false;
@@ -2930,15 +2932,22 @@
 
     function shNext() {
       if (!SHOW.on || SHOW.paused) return;
+      /* SHOW.i — пункт, который сейчас на экране: «дальше» запускает следующий,
+         иначе после перезагрузки на N-м пункте текущий выполнялся бы повторно
+         (заказы задваивались, а удаление гасило только одну копию) */
+      var next = (SHOW.i + 1) % SHOW_STEPS.length;
       /* прогон идёт по кругу: с первого шага снова сетка 3×2 */
-      if (SHOW.i % SHOW_STEPS.length === 0) shResetScale();
-      var s = SHOW_STEPS[SHOW.i % SHOW_STEPS.length];
+      if (next === 0) shResetScale();
+      var s = SHOW_STEPS[next];
       SHOW.cue = s.cue;
       SHOW.stepId++;
       SHOW.page = 0;
+      /* SHOW.i выставляем ДО run(): внутри шагов есть свой shRender(),
+         и рельс должен подсвечивать уже новый пункт, а не предыдущий */
+      SHOW.i = next;
+      shStepSave(SHOW.i);
       if (s.run) s.run();
       shRender();
-      SHOW.i++;
       SHOW.timer = setTimeout(shNext, s.ms);
     }
 
@@ -2957,6 +2966,9 @@
       shRender();
       shRail();
       shControls();
+      /* возврат на тот пункт прогона, где были до перезагрузки */
+      var savedStep = shStepLoad();
+      if (savedStep > 0 && savedStep < SHOW_STEPS.length) shSeek(savedStep);
       /* панель ревью (.dsr-bar) может появиться позже — добираем кнопки управления после её сборки */
       setTimeout(shControls, 300);
     }
@@ -3026,8 +3038,9 @@
             ? '<span class="kds-footer__total">Всего заказов: ' + (cfg.total || 0) +
                 (cfg.grid.waiting ? ' · <span class="kds-footer__wait"><span class="material-icons">hourglass_bottom</span>' + cfg.grid.waiting + ' в ожидании</span>' : '') +
                 '<span class="kds-footer__nav">' +
-                  '<button class="kds-footer__ico" type="button" data-act="gprev" aria-label="Предыдущий экран" title="Предыдущий экран"><span class="material-icons">keyboard_arrow_up</span></button>' +
-                  '<button class="kds-footer__ico" type="button" data-act="gnext" aria-label="Следующий экран" title="Следующий экран"><span class="material-icons">keyboard_arrow_down</span></button>' +
+                  '<button class="kds-footer__ico" type="button" data-act="gprev" aria-label="Предыдущий экран" title="Предыдущий экран"><span class="material-icons">keyboard_arrow_left</span></button>' +
+                  '<span class="kds-footer__page" data-pageno>1</span>' +
+                  '<button class="kds-footer__ico" type="button" data-act="gnext" aria-label="Следующий экран" title="Следующий экран"><span class="material-icons">keyboard_arrow_right</span></button>' +
                 '</span>' +
               '</span>'
             : '') +
@@ -3035,7 +3048,7 @@
             (cfg.grid && cfg.grid.waiting ? ' · <span class="kds-footer__wait"><span class="material-icons">hourglass_bottom</span>' + cfg.grid.waiting + ' в ожидании</span>' : '') +
           '</span>') +
           '<div class="kds-footer__right">' +
-            (cfg.grid ? '<button class="kds-footer__btn" type="button" data-scale="1"><span class="material-icons">grid_view</span><span data-scale-label>Масштаб ' + esc(cfg.grid.label || scaleLabel()) + '</span></button>' : '') +
+            (cfg.grid ? '<button class="kds-footer__btn" type="button" data-scale="1" title="Следующий масштаб сетки"><span class="material-icons">grid_view</span><span data-scale-label>Масштаб ' + esc(cfg.grid.label || scaleLabel()) + '</span></button>' : '') +
             '<button class="kds-footer__btn" type="button" data-act="undo"><span class="material-icons">settings_backup_restore</span>Отменить</button>' +
           '</div>' +
         '</div>' +
@@ -3048,21 +3061,9 @@
       host.innerHTML =
         (cfg.grid && cfg.anno ? '<div class="kds-anno">' + esc(cfg.anno) + '</div>' : '') +
         '<div class="kds-boards">' +
-          '<div class="kds-fit">' + cellModeHtml() + '<div class="kds-shell">' + view + '</div></div>' +
+          '<div class="kds-fit"><div class="kds-shell">' + view + '</div></div>' +
           (mobView ? '<div class="kds-fit kds-fit--mob"><div class="kds-shell kds-shell--mob">' + mobView + '</div></div>' : '') +
         '</div>';
-      var cmBar = host.querySelector('.kds-cellmode');
-      if (cmBar) cmBar.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-cellmode]');
-        if (!b) return;
-        var mode = b.getAttribute('data-cellmode');
-        if (mode === CELL_MODE) return;
-        CELL_MODE = mode;
-        Array.prototype.forEach.call(cmBar.querySelectorAll('[data-cellmode]'), function (x) {
-          x.classList.toggle('ds-tab--active', x.getAttribute('data-cellmode') === mode);
-        });
-        if (SHOW.on) shSeek(SHOW.i);
-      });
       RT.view = host.querySelector('.kds-view');
       RT.layer = RT.view.querySelector('.kds-zoom');
       bindTips(RT.view);
@@ -3093,20 +3094,13 @@
     function fitScale() {
       var fit = host.querySelector('.kds-fit');
       if (!fit) return;
-      /* внутри .kds-fit первым идёт блок табов — высоту кадра считаем по .kds-shell */
       var shell = fit.querySelector('.kds-shell');
       if (!shell) return;
-      var bar = fit.querySelector('.kds-cellmode');
-      var barH = 0;
-      if (bar && getComputedStyle(bar).display !== 'none') {
-        barH = bar.offsetHeight + (parseFloat(getComputedStyle(bar).marginBottom) || 0);
-      }
-      var scale = 1;
       shell.style.transform = 'none';
       shell.style.transformOrigin = 'top left';
       /* высота кадра с учётом zoom (он задан на .kds-shell, rect его учитывает) */
       var shellH = shell.getBoundingClientRect().height;
-      fit.style.height = Math.ceil((shellH || shell.offsetHeight) + barH * scale) + 'px';
+      fit.style.height = Math.ceil(shellH || shell.offsetHeight) + 'px';
     }
 
     function relPos(el, root) {
@@ -3814,21 +3808,14 @@
       });
     }
 
-    /* Список масштабов сетки: 3×2 (по умолчанию), 4×2, 2×2 */
-    function openScale(btn) {
-      var html = SCALES.map(function (s) {
-        var on = s[0] === SCALE.cols && s[1] === SCALE.rows;
-        return '<button class="kds-menu__item' + (on ? ' is-sel' : '') + '" type="button" data-sgrid="' + s[0] + 'x' + s[1] + '">' +
-          '<span class="kds-menu__ico material-icons">' + (on ? 'check' : 'grid_view') + '</span>' + s[0] + '×' + s[1] + '</button>';
-      }).join('');
-      var menu = openPop(btn, 'kds-menu--scale', html);
-      if (!menu) return;
-      menu.addEventListener('click', function (ev) {
-        var b = ev.target.closest('[data-sgrid]');
-        if (!b) return;
-        var p = b.getAttribute('data-sgrid').split('x');
-        setScale(+p[0], +p[1]);
-      });
+    /* Масштабы сетки по кругу: 3×2 (по умолчанию) → 4×2 → 2×2 → 3×2 */
+    function nextScale() {
+      var i = 0;
+      for (var k = 0; k < SCALES.length; k++) {
+        if (SCALES[k][0] === SCALE.cols && SCALES[k][1] === SCALE.rows) { i = k; break; }
+      }
+      var nxt = SCALES[(i + 1) % SCALES.length];
+      setScale(nxt[0], nxt[1]);
     }
     function setScale(cols, rows) {
       var same = SCALE.cols === cols && SCALE.rows === rows;
@@ -4023,7 +4010,7 @@
         var flt = t.closest('[data-filter]');
         if (flt) { e.stopPropagation(); toggleFilter(flt.getAttribute('data-filter')); return; }
         var scl = t.closest('[data-scale]');
-        if (scl) { e.stopPropagation(); openScale(scl); return; }
+        if (scl) { e.stopPropagation(); nextScale(); return; }
         var sel = t.closest('[data-select]');
         if (sel) { e.stopPropagation(); openSelect(sel); return; }
         var act = t.closest('[data-act]');
