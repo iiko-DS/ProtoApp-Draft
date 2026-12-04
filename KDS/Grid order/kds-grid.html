@@ -284,6 +284,12 @@
     touch-action: manipulation;
   }
   .kds-view [data-full] { cursor: pointer; }
+  /* всё нажимаемое — курсор-«палец» на всех экранах, включая прогон из 10 экранов:
+     KDS — тач-экран, в прототипе курсор подсказывает, что элемент нажимается */
+  [data-act], [data-pop], [data-scale], [data-select], [data-filter], [data-gpage],
+  [data-rid], [data-ord], [data-course], [data-step], [data-cid] .kds-card__head,
+  .kds-rail__item, .kds-show-bar button, .dsr-restore { cursor: pointer; }
+  [disabled], [aria-disabled="true"] { cursor: default; }
   .kds-board, .kds-posters { touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 
   /* ── Шапка экрана: Figma «Header» 1280×44, pad 12/16/8/16, внешний зазор 32,
@@ -389,11 +395,18 @@
   .kds-footer__ico:active { background: rgba(255, 255, 255, .08); }
   .kds-footer__ico:disabled { opacity: .38; cursor: default; }
   .kds-footer__nav { display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; vertical-align: middle; }
-  /* номер экрана — между стрелками листания */
-  .kds-footer__page {
-    min-width: 20px; text-align: center;
-    font-size: 16px; line-height: 24px; letter-spacing: .5px; color: #fff; font-variant-numeric: tabular-nums;
+  /* листание экранов — точки: сколько экранов, столько точек */
+  .kds-footer__dots { display: inline-flex; align-items: center; gap: 2px; }
+  .kds-footer__dot {
+    position: relative; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+    background: transparent; cursor: pointer;
   }
+  .kds-footer__dot::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+    border-radius: 50%; background: rgba(255, 255, 255, .28);
+  }
+  .kds-footer__dot.is-on::before { background: #fff; }
+  .kds-footer__dot:focus-visible { outline: 2px solid var(--kds-ic-positive, #69f0ae); outline-offset: 2px; }
   .kds-view--narrow .kds-footer__left { gap: 16px; }
   .kds-view--narrow .kds-footer__total { display: none; }
   /* ── Футер мобильный (Figma «Footer» 375×72): точка статуса слева, «Всего заказов» по центру,
@@ -887,6 +900,8 @@
     position: absolute; top: 48px; left: var(--ds-space-4x, 16px); right: var(--ds-space-4x, 16px); bottom: 60px;
     display: grid; gap: 16px 16px; row-gap: 16px; z-index: 1;
     overflow-x: auto; overflow-y: auto; scrollbar-width: none;
+    /* тач: свайп и прокрутка сетки работают на всех экранах, включая прогон */
+    touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   }
   .kds-grid2::-webkit-scrollbar { width: 0; height: 0; }
   .kds-gcell {
@@ -2344,12 +2359,34 @@
       });
     }
 
-    /* Футер: всего заказов и сколько из них не поместилось на экран (в очереди) */
+    /* Точки листания: сколько экранов, столько точек; активная — текущий экран */
+    function renderDots(nav, pages, active) {
+      if (!nav) return;
+      var box = nav.querySelector('[data-dots]');
+      if (!box) return;
+      pages = Math.max(1, pages || 1);
+      active = Math.max(0, Math.min(pages - 1, active || 0));
+      if (box.getAttribute('data-n') !== String(pages)) {
+        var h = '';
+        for (var i = 0; i < pages; i++) {
+          h += '<button class="kds-footer__dot" type="button" data-gpage="' + i + '" ' +
+            'aria-label="Экран ' + (i + 1) + '" title="Экран ' + (i + 1) + '"></button>';
+        }
+        box.innerHTML = h;
+        box.setAttribute('data-n', String(pages));
+      }
+      [].forEach.call(box.children, function (b, i) {
+        b.classList.toggle('is-on', i === active);
+        b.setAttribute('aria-current', i === active ? 'true' : 'false');
+      });
+    }
+
+    /* Футер: всего заказов и точки экранов */
     function shFooter() {
       if (!RT.layer) return;
       var el = RT.layer.querySelector('.kds-footer__total');
       if (!el) return;
-      var nav = el.querySelector('.kds-footer__nav');       // стрелки листания остаются в блоке
+      var nav = el.querySelector('.kds-footer__nav');
       /* «Всего заказов» — сумма по всем экранам: заказы, которые не поместились, тоже считаются */
       var all = (SHOW.model || []).concat(SHOW.on ? (SHOW.extra || []) : []);
       var seen = {}, total = 0;
@@ -2358,16 +2395,11 @@
       });
       var pages = shPages();
       var page = Math.min(SHOW.page || 0, pages - 1);
-      /* номер экрана живёт в группе стрелок, отдельной подписи «Экран N из M» в футере нет */
       el.innerHTML = 'Всего заказов: ' + total;
       if (nav) el.appendChild(nav);
-      var pno = nav ? nav.querySelector('[data-pageno]') : null;
-      if (pno) pno.textContent = String(page + 1);
       var hasPages = SHOW.on ? pages > 1 : (SHOW.queue || 0) > 0;
       if (nav) nav.style.display = hasPages ? '' : 'none';
-      var up = el.querySelector('[data-act="gprev"]'), down = el.querySelector('[data-act="gnext"]');
-      if (up) up.disabled = SHOW.on ? page === 0 : !hasPages;
-      if (down) down.disabled = SHOW.on ? page >= pages - 1 : !hasPages;
+      if (hasPages) renderDots(nav, pages, page);
     }
 
     /* страница прогона: срез по числу ячеек текущего масштаба (3×2 = 6, 4×2 = 8, 2×2 = 4) */
@@ -3038,9 +3070,7 @@
             ? '<span class="kds-footer__total">Всего заказов: ' + (cfg.total || 0) +
                 (cfg.grid.waiting ? ' · <span class="kds-footer__wait"><span class="material-icons">hourglass_bottom</span>' + cfg.grid.waiting + ' в ожидании</span>' : '') +
                 '<span class="kds-footer__nav">' +
-                  '<button class="kds-footer__ico" type="button" data-act="gprev" aria-label="Предыдущий экран" title="Предыдущий экран"><span class="material-icons">keyboard_arrow_left</span></button>' +
-                  '<span class="kds-footer__page" data-pageno>1</span>' +
-                  '<button class="kds-footer__ico" type="button" data-act="gnext" aria-label="Следующий экран" title="Следующий экран"><span class="material-icons">keyboard_arrow_right</span></button>' +
+                  '<span class="kds-footer__dots" data-dots></span>' +
                 '</span>' +
               '</span>'
             : '') +
@@ -3072,6 +3102,9 @@
       bindVScroll(RT.view);
       bindInteractive(RT.view);
         bindGridWheel();
+      footerDotsStatic(cfg);
+      bindGridDots();
+      bindGridSwipe();
       sortBoard();
       RT.CNT0 = null; RT.filter = cfg.filterPre || null;   /* g-filter: фильтр включён при открытии */
       applyCounts(); syncUndo(); applyTheme(); applyZoom(); startTicker();
@@ -3929,6 +3962,72 @@
       var max = g.scrollWidth - g.clientWidth;
       g.scrollLeft = Math.max(0, Math.min(max, idx * page));
     }
+
+    /* свайп по сетке: в прогоне листает экраны, на статическом экране — обычная прокрутка */
+    function bindGridSwipe() {
+      var g = RT.view && RT.view.querySelector('.kds-grid2');
+      if (!g) return;
+      var x0 = null, y0 = null, t0 = 0;
+      g.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) { x0 = null; return; }
+        x0 = e.clientX; y0 = e.clientY; t0 = Date.now();
+      }, { passive: true });
+      var finish = function (e) {
+        if (x0 === null) return;
+        var dx = e.clientX - x0, dy = e.clientY - y0, dt = Date.now() - t0;
+        x0 = null;
+        if (!SHOW.on || dt > 900) return;
+        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        var pages = shPages();
+        var next = (SHOW.page || 0) + (dx < 0 ? 1 : -1);
+        if (next >= 0 && next < pages) goGridPage(next);
+      };
+      g.addEventListener('pointerup', finish, { passive: true });
+      g.addEventListener('pointercancel', function () { x0 = null; }, { passive: true });
+    }
+
+    /* точки в футере: статический экран — экран = видимая часть сетки */
+    function staticGridPages(cfg) {
+      if (!cfg || !cfg.grid) return 1;
+      var g = cfg.grid;
+      var per = g.show || g.cols || 1;
+      return Math.max(1, Math.ceil((g.cols || per) / per));
+    }
+    function footerDotsStatic(cfg) {
+      if (!RT.view || !cfg || !cfg.grid) return;
+      var nav = RT.view.querySelector('.kds-footer__nav');
+      if (!nav) return;
+      var pages = staticGridPages(cfg);
+      nav.style.display = pages > 1 ? '' : 'none';
+      renderDots(nav, pages, 0);
+    }
+    function bindGridDots() {
+      var g = RT.view && RT.view.querySelector('.kds-grid2');
+      var nav = RT.view && RT.view.querySelector('.kds-footer__nav');
+      if (!g || !nav || SHOW.on) return;
+      g.addEventListener('scroll', function () {
+        var step = g.clientWidth + 16;
+        if (!step) return;
+        var pages = Math.max(1, Math.round((g.scrollWidth + 16) / step));
+        renderDots(nav, pages, Math.round(g.scrollLeft / step));
+      });
+    }
+    /* клик по точке: в прогоне — страница прогона, на статическом экране — прокрутка сетки */
+    function goGridPage(i) {
+      if (SHOW.on) {
+        var pages = shPages();
+        var p = Math.max(0, Math.min(pages - 1, i));
+        if (p !== (SHOW.page || 0)) { SHOW.page = p; shRender(); }
+        return;
+      }
+      var g = RT.view && RT.view.querySelector('.kds-grid2');
+      if (!g) return;
+      var step = g.clientWidth + 16;
+      if (!step) return;
+      g.scrollLeft = Math.max(0, Math.min(g.scrollWidth - g.clientWidth, i * step));
+      var nav = RT.view.querySelector('.kds-footer__nav');
+      renderDots(nav, Math.max(1, Math.round((g.scrollWidth + 16) / step)), i);
+    }
     function bindGridWheel() {
       var g = RT.view && RT.view.querySelector('.kds-grid2');
       if (!g) return;
@@ -4013,6 +4112,8 @@
         if (scl) { e.stopPropagation(); nextScale(); return; }
         var sel = t.closest('[data-select]');
         if (sel) { e.stopPropagation(); openSelect(sel); return; }
+        var gp = t.closest('[data-gpage]');
+        if (gp) { e.stopPropagation(); goGridPage(+gp.getAttribute('data-gpage')); return; }
         var act = t.closest('[data-act]');
         if (act) { e.stopPropagation(); doAct(act.getAttribute('data-act')); return; }
         var stub = t.closest('[data-ord]');
