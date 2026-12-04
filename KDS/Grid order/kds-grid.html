@@ -403,13 +403,13 @@
   .kds-footer__ico:active { background: rgba(255, 255, 255, .08); }
   .kds-footer__ico:disabled { opacity: .38; cursor: default; }
   .kds-footer__nav { display: inline-flex; align-items: center; gap: 8px; margin-left: 0; vertical-align: middle; }
-  /* листание экранов — точки: сколько экранов, столько точек; сама точка — залитый круг 20×20 */
+  /* листание экранов — точки: активная залита, остальные — контур; от точки статуса отличаются */
   .kds-footer__dots { display: inline-flex; align-items: center; gap: 4px; }
   .kds-footer__dot {
-    width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
-    background: rgba(255, 255, 255, .28); cursor: pointer;
+    width: 20px; height: 20px; padding: 0; border-radius: 50%;
+    background: transparent; border: 2px solid rgba(255, 255, 255, .45); cursor: pointer;
   }
-  .kds-footer__dot.is-on { background: var(--ds-palette-accent-500, #448aff); }
+  .kds-footer__dot.is-on { background: var(--ds-palette-accent-500, #448aff); border-color: transparent; }
   .kds-footer__dot:focus-visible { outline: 2px solid var(--kds-ic-positive, #69f0ae); outline-offset: 2px; }
   .kds-view--narrow .kds-footer__left { gap: 16px; }
   .kds-view--narrow .kds-footer__total { display: none; }
