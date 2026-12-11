@@ -1049,7 +1049,7 @@
     justify-content: center; text-align: center; }
   .tc-state > .material-icons { font-size: 48px; color: #616161; }
   .tc-state__t { margin-top: 24px; font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .15px; color: #fff; }
-  .tc-state__d { margin-top: 8px; max-width: 560px; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #9e9e9e; }
+  .tc-state__d { margin-top: 8px; max-width: 720px; font: 400 20px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; }
   .tc-state__btn { margin-top: 24px; height: 48px; padding: 0 20px; border: 1px solid #ffab40;
     border-radius: 12px; background: transparent; color: #ffab40;
     font: 500 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .15px; }
@@ -1313,8 +1313,10 @@
     font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
   .tc-sizemenu__i.is-on { color: #ffab40; }
   .tc-sizemenu__i:active { background: rgba(255, 255, 255, .08); }
-  .tc-nocard { flex: 0 0 auto; display: inline-flex; align-items: center; height: 24px; padding: 0 8px;
-    border-radius: 6px; background: rgba(255, 171, 64, .16); color: #ffab40;
+  /* Статус «нет карты» — компонент ДС Status (`.ds-status`, filled): padding 4/6, радиус 8,
+     label 12/16 500 (в тёмной теме — оранжевая заливка 16 % и текст #ffab40) */
+  .tc-nocard { flex: 0 0 auto; display: inline-flex; align-items: center; height: auto; padding: 4px 6px;
+    border-radius: 8px; background: rgba(255, 171, 64, .16); color: #ffab40;
     font: 500 12px/16px 'Roboto', Arial, sans-serif; letter-spacing: .4px; }
   .tc-resfoot { padding: 8px 4px 0; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #bdbdbd; }
 
