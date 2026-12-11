@@ -961,7 +961,7 @@
     letter-spacing: .15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tc-pop__title small { font-size: 18px; line-height: 26px; font-weight: 400; letter-spacing: .15px; color: #9e9e9e; }
   .tc-pop__spacer { flex: 1 1 auto; min-width: 8px; }
-  .tc-pop__back-spacer { flex: 0 0 32px; width: 32px; }
+
 
   .tc-iconbtn { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
     width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #9e9e9e; }
@@ -1008,10 +1008,14 @@
   .tc-search input { flex: 1 1 auto; min-width: 0; height: 100%; border: 0; outline: none; background: transparent;
     font: 400 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .15px; color: #fff; }
   .tc-search input::placeholder { color: #9e9e9e; }
+  /* Скролл — компонент «Scroll» из Figma (12 px, ползунок 8 r8) и тот же индикатор,
+     что в Grid order / Combo / StopList v3: трек #616161, ползунок #424242
+     (заказчик 12.12.2026: «скрол тоже должен быть наш… который есть в фигме… и в макетах») */
   .tc-results { flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 12px;
-    scrollbar-width: thin; scrollbar-color: #3b3b43 transparent; -webkit-overflow-scrolling: touch; }
+    padding-right: 12px; -webkit-overflow-scrolling: touch; }
   .tc-results::-webkit-scrollbar { width: 12px; }
-  .tc-results::-webkit-scrollbar-thumb { background: #3b3b43; border: 2px solid #121212; border-radius: 6px; }
+  .tc-results::-webkit-scrollbar-track { background: #616161; border: 2px solid transparent; background-clip: content-box; border-radius: 8px; }
+  .tc-results::-webkit-scrollbar-thumb { background: #424242; border: 2px solid transparent; background-clip: content-box; border-radius: 8px; min-height: 24px; }
   .tc-cat { padding: 12px 4px 8px; font-size: 14px; font-weight: 500; line-height: 20px;
     letter-spacing: .4px; color: #9e9e9e; }
   .tc-results .tc-cat:first-child { padding-top: 0; }
@@ -1038,30 +1042,36 @@
   .tc-resfoot { flex: 0 0 auto; padding: 8px 4px 0; font-size: 14px; line-height: 20px; color: #9e9e9e; }
   .tc-resfoot b { font-weight: 500; color: #d6d6d6; }
 
-  /* ── Информационные состояния ── */
+  /* ── Информационные состояния — сетка и ритм из Figma «Иконка загрузки и текст»
+     (кадр 9678:93694): блок по центру контента, иконка → 24 → заголовок 28/36;
+     дальше по той же шкале 8 до описания и 24 до кнопки. Своего ритма не вводим. ── */
   .tc-state { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 8px; padding: 24px; text-align: center; }
+    justify-content: center; text-align: center; }
   .tc-state > .material-icons { font-size: 48px; color: #616161; }
-  .tc-state__t { font-size: 22px; font-weight: 500; line-height: 28px; letter-spacing: .25px; color: #fff; }
-  .tc-state__d { max-width: 560px; font-size: 16px; line-height: 24px; letter-spacing: .5px; color: #9e9e9e; }
-  .tc-state__btn { margin-top: 8px; height: 48px; padding: 0 20px; border: 1px solid #ffab40;
+  .tc-state__t { margin-top: 24px; font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .15px; color: #fff; }
+  .tc-state__d { margin-top: 8px; max-width: 560px; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #9e9e9e; }
+  .tc-state__btn { margin-top: 24px; height: 48px; padding: 0 20px; border: 1px solid #ffab40;
     border-radius: 12px; background: transparent; color: #ffab40;
     font: 500 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .15px; }
   .tc-state__btn:active { background: rgba(255, 171, 64, .16); }
+  /* скелетон под иконкой — с тем же зазором 24, что и заголовок в Figma */
+  .tc-state > .material-icons + .tc-sk { margin-top: 24px; }
+  .tc-state .tc-sk:has(+ .tc-state__t) { margin-bottom: 0; }
   .tc-sk { width: 100%; max-width: 720px; height: 16px; margin: 6px 0; border-radius: 8px; background: #212121; }
   .tc-sk--w70 { max-width: 500px; }
 
   /* ── Карточка: две колонки 400 / 800 ── */
-  .tc-col { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #3b3b43 transparent; }
+  .tc-col { min-height: 0; overflow: auto; }
   .tc-col::-webkit-scrollbar { width: 12px; }
-  .tc-col::-webkit-scrollbar-thumb { background: #3b3b43; border: 2px solid #121212; border-radius: 6px; }
+  .tc-col::-webkit-scrollbar-track { background: #616161; border: 2px solid transparent; background-clip: content-box; border-radius: 8px; }
+  .tc-col::-webkit-scrollbar-thumb { background: #424242; border: 2px solid transparent; background-clip: content-box; border-radius: 8px; min-height: 24px; }
   .tc-col--left { flex: 0 0 400px; width: 400px; }
   .tc-col--right { flex: 1 1 auto; min-width: 0; }
   .tc-photo { display: block; width: 380px; height: 286px; border-radius: 8px; object-fit: cover; background: #212121; }
   .tc-photo--none { display: flex; align-items: center; justify-content: center; color: #616161; }
   .tc-photo--none .material-icons { font-size: 48px; }
 
-  .tc-panel { width: 380px; margin-top: 16px; border: 1px solid #616161; border-radius: 8px; overflow: hidden; }
+  .tc-panel { width: 380px; margin-top: 8px; border: 1px solid #616161; border-radius: 8px; overflow: hidden; }
   .tc-panel__head { display: flex; align-items: center; gap: 12px; width: 100%; height: 48px; padding: 0 16px;
     border: 0; background: #212121; color: #ffab40; text-align: left;
     font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
@@ -1120,20 +1130,32 @@
   /* ── Размер в заголовке — тот же чип-селект, что и размеры в строке выдачи ──
      (заказчик 11.12.2026: «сделай такой же элемент как и размер… чипс селект в рамке»):
      32, r16, рамка 1 #616161, текст 16/24, шеврон; открыт — контур и текст #ffab40. */
-  .tc-sizechip { display: inline-flex; align-items: center; gap: 6px; height: 32px; margin-left: 12px;
-    padding: 0 12px; border: 1px solid #616161; border-radius: 16px; background: transparent; color: #fff;
+  /* Чип-селект размера — как выбранный чип размера в выдаче: сразу рамка и текст #ffab40
+     (заказчик 12.12.2026); по клику — выпадающий список размеров под ним. */
+  .tc-sizebox { position: relative; display: inline-flex; margin-left: 12px; }
+  .tc-sizechip { display: inline-flex; align-items: center; gap: 6px; height: 32px;
+    padding: 0 12px; border: 1px solid #ffab40; border-radius: 16px; background: transparent; color: #ffab40;
     font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; white-space: nowrap; }
-  .tc-sizechip .material-icons { font-size: 18px; color: #bdbdbd; }
-  .tc-sizechip:hover { border-color: #757575; }
+  .tc-sizechip .material-icons { font-size: 18px; color: #ffab40; }
+  .tc-sizechip:hover { border-color: #ffab40; }
+  .tc-sizechip.is-open { background: rgba(255, 171, 64, .12); }
   .tc-sizechip.is-on { border-color: #ffab40; color: #ffab40; }
   .tc-sizechip.is-on .material-icons { color: #ffab40; }
   .tc-sizechip:active { background: rgba(255, 255, 255, .08); }
+  .tc-sizemenu--head { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40;
+    margin: 0; min-width: 220px; }
   .tc-size-cap { margin-left: 8px; font: 400 18px/26px 'Roboto', Arial, sans-serif; letter-spacing: .15px; color: #bdbdbd; }
 
   /* ── Пустая очередь: экрана «заказов нет» в задаче нет — не делаем ── */
 
   /* ══════════ Малый формат: карточка в одну колонку (вариант из Figma) ══════════ */
   .tc-pop--small .tc-pop__body { padding: 0 16px 16px; overflow: auto; }
+  /* Шапка малой карточки — по кадру Figma «Тех карта» 1024 (8284:50412): Header 104 = 16 + 36
+     (Title 36) + 8 + 32 (чипы) + 12; миниатюра 96×72 стоит справа вне строки (y=16), крестик 32 справа. */
+  .tc-pop--smallcard .tc-pop__head { padding: 16px 16px 12px; }
+  .tc-pop--smallcard .tc-pop__titlerow { position: relative; height: 36px; min-height: 36px; margin: 0 0 8px; }
+  .tc-pop--smallcard .tc-thumb { position: absolute; top: 0; right: 48px; width: 96px; height: 72px; }
+  .tc-pop--smallcard .tc-tabs { margin-top: 8px; padding: 4px 0; }
   .tc-thumb { flex: 0 0 auto; width: 96px; height: 64px; border-radius: 8px; object-fit: cover; background: #212121; }
   .tc-thumb--none { display: flex; align-items: center; justify-content: center; color: #616161; }
   .tc-thumb--none .material-icons { font-size: 28px; }
@@ -1209,13 +1231,16 @@
   .tc-pop__head--search .tc-pop__title { overflow: visible; text-overflow: clip; }
   .tc-pop__head--search .tc-pop__spacer { display: none; }
   .tc-pop__head--search .ds-search { flex: 1 1 auto; min-width: 200px; height: 48px; margin: 0 48px; }
-  .tc-pop__head--search + .tc-pop__body .tc-chips { margin-top: 24px; }
+  .tc-pop__head--search + .tc-pop__body .tc-chips { margin-top: 16px; }
   .tc-pop__head--search + .tc-pop__body .tc-results { margin-top: 12px; }
+  /* от фильтров до контента 16 — как до первой группы в списках (12 + 4), и для состояний тоже;
+     заказчик 12.12.2026: «отступы были одинаковые, как в фигме» */
+  .tc-pop__head--search + .tc-pop__body .tc-state { margin-top: 16px; }
   /* тёмные значения компонента ds-search — как в стоп-листе (.kds-ssearch) */
   /* Фон поля — тёмный блок #212121 на сером хроме #333 (заказчик 11.12.2026: «У инпута сделай фон тёмный»);
      остальная геометрия компонента (48/r12/рамка 1 #616161) не меняется. */
   .tc-ssearch { display: flex; flex-direction: row; align-items: center; gap: 8px;
-    width: 100%; height: 48px; padding: 11px; border-radius: 12px; box-sizing: border-box;
+    width: 100%; height: 48px; padding: 12px; border-radius: 12px; box-sizing: border-box;
     background: #212121; border: 1px solid #616161;
     font-family: 'Roboto', Arial, sans-serif;
     --kds-line: #616161; --kds-text: #ffffff; --kds-text-2: #9e9e9e; --kds-text-3: #bdbdbd;
@@ -1261,14 +1286,14 @@
     font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #ffab40; }
   .tc-results .tc-cat:first-child { margin-top: 4px; }
   .tc-cat__n { font: inherit; color: #ffab40; }
-  .tc-row { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0 0 8px;
-    padding: 2px 12px; border-radius: 8px; background: #212121; color: #fff; }
+  .tc-row { display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0 0 8px;
+    padding: 4px 8px; border-radius: 8px; background: #212121; color: #fff; }
   .tc-row:active { background: #2a2a2a; }
   .tc-row__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; }
   .tc-row__line { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .tc-row__name { min-width: 0; font: 500 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px;
     color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tc-row__sub { min-width: 0; font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .5px;
+  .tc-row__sub { min-width: 0; font: 400 12px/16px 'Roboto', Arial, sans-serif; letter-spacing: .4px;
     color: #9e9e9e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tc-row__sub b { font-weight: 400; color: #9e9e9e; }
   /* Размеры — прямо в строке: до трёх чипов; если больше — «Ещё» с выпадающим списком
@@ -1293,12 +1318,35 @@
     font: 500 12px/16px 'Roboto', Arial, sans-serif; letter-spacing: .4px; }
   .tc-resfoot { padding: 8px 4px 0; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #bdbdbd; }
 
+  /* ── Группы результата аккордеоном (пункт 20) — 1:1 с панелями стоп-листа v3
+     (`.kds-sgrp--acc` / `.kds-sgroup--acc`): шапка 48 (padding 12/16), рамки нет;
+     свёрнута — фон #212121, радиус 12 по всем углам; раскрыта — фон прозрачный,
+     радиус 12 сверху, строки-плашки #212121 r8 с шагом 4, снизу отбивка 8.
+     Шеврон 20 слева, название 500 16/24 ls .5 #ffab40, счётчик сразу за названием. ── */
+  .tc-results--acc .tc-acc { margin: 0 0 8px; }
+  .tc-acc__head { display: flex; align-items: center; gap: 8px; width: 100%; height: 48px; padding: 0 16px;
+    background: #212121; border: 0; border-radius: 12px; color: #ffab40; text-align: left;
+    font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
+  .tc-acc__head:active { background: #2a2a2a; }
+  .tc-acc__ico { flex: 0 0 auto; font-size: 20px; color: #ffab40; }
+  .tc-acc__t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tc-acc__n { flex: 0 0 auto; margin-right: auto; font: inherit; color: inherit; }
+  .tc-acc:not(.is-collapsed) { padding-bottom: 8px; }
+  .tc-acc:not(.is-collapsed) .tc-acc__head { background: transparent; border-radius: 12px 12px 0 0; }
+  .tc-acc__body .tc-row { margin-bottom: 4px; }
+  .tc-acc__body .tc-row:last-child { margin-bottom: 0; }
+
   /* ── Карточка — геометрия 1:1 по Figma (frame 8284:45642), кроме цвета ──
      Шапка 100 = 12 + 36 (Title+Search+Button) + 8 + 32 (чипы) + 12;
      таблица: шапка и строки 44; модификаторы: блок с отступом 24, заголовок 36, строки 44. */
   .tc-pop--card .tc-pop__head { padding: 12px 16px; }
-  .tc-pop--card .tc-pop__body { padding-top: 16px; }
+  .tc-pop--card .tc-pop__body { padding-top: 8px; }
   .tc-pop--card .tc-pop__titlerow { height: 36px; min-height: 36px; margin: 0 0 8px; }
+  /* Кнопка возврата в шапке карточки — та же, что на 20-м экране (`.tc-back`, 48).
+     Строка под неё — 48, чтобы до чипов оставался тот же зазор 8, что и был
+     (заказчик 12.12.2026: «от кнопки до "Норма" вообще нет отступа… отступы должны быть такими, какими они были»). */
+  .tc-pop--card .tc-pop__titlerow:has(.tc-back--head),
+  .tc-pop--smallcard .tc-pop__titlerow:has(.tc-back--head) { height: 48px; min-height: 48px; }
   .tc-pop--card .tc-tbl th, .tc-pop--card .tc-tbl td { height: 44px; }
   .tc-pop--card .tc-mod__head { min-height: 44px; }
   .tc-pop--card .tc-mods { margin: 16px 24px 0; }
@@ -1324,17 +1372,29 @@
   .tc-sk { background: #212121; }
 
   /* ── Пункт 20: тот же попап, другая шапка (назад, заголовок, поле 480, время) ── */
-  .tc-pop--alt .tc-pop__head { padding: 16px 16px 0; }
+  .tc-pop--alt .tc-pop__head { padding: 24px 16px 0; }
   .tc-halt { display: flex; align-items: center; gap: 16px; min-height: 48px; }
   .tc-back { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px;
     border: 1px solid transparent; border-radius: 12px; background: #3b3b43; color: #fff;
     font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; white-space: nowrap; }
   .tc-back .material-icons { font-size: 20px; }
   .tc-title { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-  .tc-title__t { font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #fff;
+  /* Заголовок в шапке варианта В — как во всех попапах: 28/36 500 ls .15
+     (заказчик 11.12.2026: «Тут заголовок в двадцатом пункте сделай, как у всех») */
+  .tc-title__t { font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .15px; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .tc-pop--alt .ds-search { width: auto; min-width: 240px; max-width: 480px; flex: 1 1 360px; height: 48px; margin-left: auto; }
+  /* Заголовок в шапке варианта В не сжимается и не обрезается — место отдаёт поле
+     (заказчик 11.12.2026: «Ты не можешь сокращать заголовок… Писал ранее уже это») */
+  .tc-halt .tc-title { flex: 0 0 auto; min-width: auto; }
+  .tc-halt .tc-title__t { overflow: visible; text-overflow: clip; }
+  /* Поле в шапке варианта В тянется до названия — 48 после заголовка, как в остальных попапах
+     (gap 16 + margin 32 = 48); до фильтров 24, до списка 12 + 4 — как в попапе поиска. */
+  .tc-pop--alt .ds-search { flex: 1 1 auto; min-width: 200px; max-width: none; height: 48px; margin-left: 32px; }
+  /* Пункт 20: от линии до фильтров 16, от фильтров до групп-аккордеонов 24
+     (заказчик 12.12.2026: «отступ меньше от отчерточки линии до фильтров, а от фильтров до аккордионов побольше») */
+  .tc-pop--alt .tc-pop__body .tc-chips { margin-top: 16px; }
+  .tc-pop--alt .tc-pop__body .tc-results { margin-top: 24px; }
   .tc-tdiv { height: 1px; margin: 16px 0 0; background: #616161; }
   .tc-pop--alt .tc-pop__body { padding: 0 16px 16px; }
 
@@ -4524,6 +4584,8 @@
           '<button class="tc-iconbtn" type="button" data-tc="close" aria-label="Закрыть поиск и вернуться к заказам">' +
             '<span class="material-icons">close</span></button>' +
         '</div>' +
+        /* Линия между заголовком и фильтрами — как в 20-м пункте (заказчик 12.12.2026) */
+        '<div class="tc-tdiv"></div>' +
         (t.banner ? '<div class="tc-banner"><span class="material-icons">notifications_active</span>' +
           '<span>Новый заказ <b>№1029</b> · Горячий цех · 3 блюда — экран продолжает обновляться</span>' +
           '</div>' : '') +
@@ -4552,24 +4614,37 @@
           'Запрос «' + (t.q || '') + '» и фильтр «' + (t.type === 'all' ? 'все типы' : TC_TYPE_ONE[t.type]) +
           '» сохранены. Уточните запрос или измените фильтр.', 'Очистить запрос', 'clear');
       } else {
-        list = '<div class="tc-results">' + tcGroups(rows).map(function (g) {
-          return '<div class="tc-cat">' + esc(g.cat || 'Без категории') +
-            '<span class="tc-cat__n">' + g.rows.length + '</span></div>' + g.rows.map(tcRowHtml).join('');
+        list = '<div class="tc-results' + (t.full ? ' tc-results--acc' : '') + '">' + tcGroups(rows).map(function (g, gi) {
+          var cat = g.cat || 'Без категории';
+          if (!t.full) {
+            return '<div class="tc-cat">' + esc(cat) +
+              '<span class="tc-cat__n">' + g.rows.length + '</span></div>' + g.rows.map(tcRowHtml).join('');
+          }
+          /* Пункт 20: группы — аккордеоном, как панели в правой части стоп-листа v3
+             (заказчик 11.12.2026: «сделай что-то типа аккордеона… как в стоп-листе, только стрелки должны быть»). */
+          var key = 'g' + gi;
+          var off = !!(t.folds && t.folds[key]);
+          return '<div class="tc-acc' + (off ? ' is-collapsed' : '') + '">' +
+            '<button class="tc-acc__head" type="button" data-tc="fold" data-key="' + key + '" aria-expanded="' + (off ? 'false' : 'true') + '">' +
+              '<span class="material-icons tc-acc__ico">' + (off ? 'keyboard_arrow_right' : 'keyboard_arrow_down') + '</span>' +
+              '<span class="tc-acc__t">' + esc(cat) + '</span>' +
+              '<span class="tc-acc__n">' + g.rows.length + '</span>' +
+            '</button>' +
+            (off ? '' : '<div class="tc-acc__body">' + g.rows.map(tcRowHtml).join('') + '</div>') +
+          '</div>';
         }).join('') + '</div>' +
         (t.limit ? '<div class="tc-resfoot">Показаны первые <b>50</b> из <b>137</b> подходящих — уточните запрос, чтобы сузить выдачу.</div>' : '');
       }
 
       var body2 = '<div class="tc-pop__body">' + chips + list + '</div>';
 
-      /* Пункт 20 — ТОТ ЖЕ попап, но с другой шапкой: назад «К заказам», заголовок с подписью,
-         поле поиска 480 с микрофоном, время, линия под шапкой.
-         Глобальных «питание» и «настройки» здесь нет (заказчик 10.12.2026: «нахера в этой шапке
-         иконка настройки и выключения экрана») — это управление экраном, а не поиском. */
+      /* Пункт 20 — ТОТ ЖЕ попап, но с другой шапкой: заголовок, поле поиска, крестик, линия под шапкой.
+         Кнопки «К заказам» здесь нет (заказчик 12.12.2026: «Ещё раз зачем здесь эта кнопка зачем») —
+         закрытие одно, крестиком справа. Глобальных «питание» и «настройки» тоже нет
+         (заказчик 10.12.2026) — это управление экраном, а не поиском. */
       if (t.full) {
         var headAlt = '<header class="tc-pop__head tc-pop__head--alt">' +
             '<div class="tc-halt">' +
-              '<button class="tc-back" type="button" data-tc="close">' +
-                '<span class="material-icons">arrow_back</span>К заказам</button>' +
               '<div class="tc-title"><span class="tc-title__t">Тех. карты</span></div>' +
               '<label class="ds-search tc-ssearch">' +
                 '<span class="ds-search__icon"><span class="material-icons">search</span></span>' +
@@ -4715,21 +4790,29 @@
 
       var sizeTitle = '';
       if (sizeName && p.sizes) {
+        /* Размер в шапке — тот же чип-селект, что в выдаче: рамка и текст сразу #ffab40
+           (заказчик 12.12.2026: «должен выглядеть также, как он выглядит на общей странице…
+           должен быть также в желтой рамке»); по клику — выпадающий список размеров. */
+        var sizeMenu = '';
+        if (t.menu) {
+          sizeMenu = '<div class="tc-sizemenu tc-sizemenu--head" role="menu">' + p.sizes.map(function (s, i) {
+            return '<button class="tc-sizemenu__i' + (i === tcSizeOf(p) ? ' is-on' : '') + '" type="button" ' +
+              'role="menuitem" data-tc="size" data-id="' + p.id + '" data-size="' + i + '">' + esc(s) + '</button>';
+          }).join('') + '</div>';
+        }
         sizeTitle = t.fromOrder
           ? '<small class="tc-size-cap">(размер: ' + esc(sizeName) + ')</small>'
-          : '<button class="tc-sizechip' + (t.menu ? ' is-on' : '') + '" type="button" data-tc="sizemenu" data-id="' + p.id + '" ' +
+          : '<span class="tc-sizebox">' +
+              '<button class="tc-sizechip is-on' + (t.menu ? ' is-open' : '') + '" type="button" data-tc="sizemenu" data-id="' + p.id + '" ' +
               'aria-label="Сменить размер — ' + esc(sizeName) + '" aria-expanded="' + (t.menu ? 'true' : 'false') + '">' +
               '<span>Размер: ' + esc(sizeName) + '</span>' +
-              '<span class="material-icons">keyboard_arrow_down</span></button>';
+              '<span class="material-icons">keyboard_arrow_down</span></button>' +
+              sizeMenu +
+            '</span>';
       }
 
       var chipsRow = '';
-      if (t.menu && p.sizes) {
-        chipsRow = '<div class="tc-chips">' + p.sizes.map(function (s, i) {
-          return '<button class="tc-chip' + (i === tcSizeOf(p) ? ' is-on' : '') + '" type="button" ' +
-            'data-tc="size" data-id="' + p.id + '" data-size="' + i + '">Размер: <b>' + esc(s) + '</b></button>';
-        }).join('') + '</div>';
-      } else if (card && st === 'ready') {
+      if (card && st === 'ready') {
         chipsRow = '<div class="tc-chips">' +
           '<span class="tc-chip">Норма <b>' + esc(card.norm) + '</b></span>' +
           '<span class="tc-chip">Пик <b>' + esc(card.peak) + '</b></span>' +
@@ -4739,9 +4822,11 @@
 
       var head = '<header class="tc-pop__head">' +
         '<div class="tc-pop__titlerow">' +
-          (t.fromOrder ? '<span class="tc-pop__back-spacer"></span>'
-            : '<button class="tc-iconbtn" type="button" data-tc="back" aria-label="К результатам поиска">' +
-              '<span class="material-icons">arrow_back</span></button>') +
+          (t.fromOrder ? ''
+            /* Возврат — кнопка-текст, как на 20-м экране (заказчик 12.12.2026):
+               «сделаем кнопку такую же, как на двадцатом экране… напишем "К тех. картам"» */
+            : '<button class="tc-back tc-back--head" type="button" data-tc="back" aria-label="К результатам поиска">' +
+              '<span class="material-icons">arrow_back</span>К тех. картам</button>') +
           '<h1 class="tc-pop__title">' + esc(p.n) + '</h1>' + sizeTitle +
           '<span class="tc-pop__spacer"></span>' +
           '<button class="tc-iconbtn" type="button" data-tc="close" aria-label="Закрыть">' +
@@ -4849,7 +4934,7 @@
         body = tcTabBody(card, tab);
       }
 
-      return '<section class="tc-pop tc-pop--small">' + head + '<div class="tc-pop__body">' + body + '</div>' + '</section>';
+      return '<section class="tc-pop tc-pop--small tc-pop--smallcard">' + head + '<div class="tc-pop__body">' + body + '</div>' + '</section>';
     }
 
     function tcHtml() {
@@ -4898,6 +4983,11 @@
       if (a === 'rowmenu') {
         var rid = el.getAttribute('data-id');
         t.rowMenu = t.rowMenu === rid ? null : rid; tcPaint(); return;
+      }
+      if (a === 'fold') {
+        var fk = el.getAttribute('data-key');
+        t.folds = t.folds || {};
+        t.folds[fk] = !t.folds[fk]; tcPaint(); return;
       }
       if (a === 'rowsize') {
         t.sz[el.getAttribute('data-id')] = +el.getAttribute('data-size');
