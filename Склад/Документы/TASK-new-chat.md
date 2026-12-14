@@ -16,7 +16,6 @@
 | Файл | Что это |
 |---|---|
 | `documents-mass-post.html` | основная страница, 7 состояний (`?state=default\|panel\|check\|summary\|empty\|norights\|progress`) |
-| `documents-mass-post-progress.html` | вариант экрана прогресса: Linear progress Angular Material вместо снекбара |
 | `documents-mass-post.js` | вся логика: данные, строки таблицы, панель проверки, диалог, прогон, снекбар, состояния |
 | `layouts.js` | реестр экранов для панели ревью (8 экранов, включая `state=panel`) |
 | `sidenav-menu.js` | данные раздела «Склад» для организма `app-sidenav` (`window.APP_SIDENAV_SECTION`) |
@@ -24,8 +23,8 @@
 
 Каркас страницы (шапка, левое меню, плашка ревью) подключается одной строкой:
 `<script src="../../../Design-System/connect.js" defer></script>` — организмы ДС `app-header`
-и `app-sidenav`; отдельно подключены организмы `app-page-footer`, `app-right-panel`,
-`app-header-content`, `app-table-header-actions`.
+и `app-sidenav`; отдельно подключены организмы `app-right-panel`, `app-header-content`,
+`app-table-header-actions`.
 
 ## Текущее состояние (сделано)
 

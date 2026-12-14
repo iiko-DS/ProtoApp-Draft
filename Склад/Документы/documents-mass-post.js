@@ -12,32 +12,32 @@
      st: draft | posted; flags: edo — заблокирован в ЭДО, inv — инвентаризация,
      noright — нет права проведения (сценарные условия постановки) */
   var ORIGINAL = [
-    { t: 'Приходная накладная', o: 1, n: '510007', sup: '—', rec: 'Склад Авроры_211', d: '30.12.2026 07:00', conc: 'Без концепции', s: 9982.91, st: 'draft', cmt: true },
-    { t: 'Инвентаризация', o: 0, n: '510057', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '10.11.2026 23:59', conc: 'Без концепции', s: 137921.96, st: 'posted' },
-    { t: 'Приходная накладная', o: 1, n: '510291', sup: 'Магнит', rec: 'Склад Авроры_211', d: '25.09.2026 14:46', conc: 'Без концепции', s: 450, st: 'posted' },
-    { t: 'Акт реализации', o: 1, n: '510108', sup: 'Склад Авроры_211', rec: '—', d: '08.09.2026 23:00', conc: 'Без концепции', s: 908, st: 'posted', cmt: true },
-    { t: 'Инвентаризация', o: 0, n: '510055', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '12.08.2026 23:59', conc: 'Без концепции', s: 0, st: 'draft', inv: true },
-    { t: 'Возврат от покупателя', o: 1, n: '510017', sup: '—', rec: 'Склад Авроры_211', d: '28.07.2026 13:17', conc: 'Без концепции', s: 240, st: 'posted', cmt: true },
-    { t: 'Акт списания', o: 1, n: '510113', sup: 'Склад кухни', rec: '—', d: '06.07.2026 23:00', conc: 'Без концепции', s: 0, st: 'draft', edo: true },
-    { t: 'Приходная накладная', o: 1, n: '510287', sup: 'ИП Агеев Денис Александрович', rec: 'Склад Авроры_211', d: '06.07.2026 09:57', conc: 'Без концепции', s: 0, st: 'draft', edo: true },
-    { t: 'Акт списания', o: 1, n: '510112', sup: 'Склад Авроры_211', rec: '—', d: '26.06.2026 23:00', conc: 'Без концепции', s: 2078.89, st: 'posted' },
-    { t: 'Расходная накладная', o: 1, n: '510057', sup: 'Склад Авроры_211', rec: 'vp26', d: '01.06.2026 18:07', conc: 'Без концепции', s: 5, st: 'posted', cmt: true },
-    { t: 'Акт реализации', o: 1, n: '510081', sup: 'Склад Авроры_211', rec: '—', d: '26.05.2026 23:00', conc: 'Без концепции', s: 3325, st: 'draft', edo: true, cmt: true },
-    { t: 'Акт приема услуг', o: 2, n: '510030', sup: '—', rec: '—', d: '22.05.2026 09:00', conc: 'Без концепции', s: 0.55, st: 'posted', cmt: true },
-    { t: 'Приходная накладная', o: 1, n: '510271', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '20.05.2026 09:39', conc: 'Без концепции', s: 122, st: 'draft', noright: true },
-    { t: 'Акт разбора', o: 1, n: '510005', sup: 'Бар', rec: 'Бар', d: '08.05.2026 23:59', conc: 'Без концепции', s: 122, st: 'posted' },
-    { t: 'Внутреннее перемещение', o: 1, n: '510013', sup: 'Бар', rec: 'Новый склад Мишаня', d: '08.05.2026 14:40', conc: 'Без концепции', s: 15006, st: 'posted' },
-    { t: 'Возврат поставщику', o: 1, n: '510010', sup: 'Бар', rec: 'манты', d: '08.05.2026 14:14', conc: 'Закупщик БИКО', s: 144, st: 'posted' },
-    { t: 'Приходная накладная', o: 1, n: '510265', sup: 'Магнит', rec: 'Бар', d: '08.05.2026 14:02', conc: 'Закупщик БИКО', s: 1230, st: 'draft', cmt: true },
-    { t: 'Акт приготовления', o: 1, n: '510007', sup: 'Бар', rec: 'Новый склад Мишаня', d: '08.05.2026 11:00', conc: 'Без концепции', s: 122, st: 'posted' },
-    { t: 'Приходная накладная', o: 1, n: '510259', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '04.05.2026 11:01', conc: 'Без концепции', s: 1252, st: 'draft' },
-    { t: 'Расходная накладная', o: 1, n: '510044', sup: 'Склад Авроры_211', rec: 'Demka-revolution-2: Революционная_133', d: '04.05.2026 09:42', conc: 'Без концепции', s: 651, st: 'draft' },
-    { t: 'Акт переработки', o: 1, n: '510023', sup: 'Склад кухни', rec: 'Склад кухни', d: '22.04.2026 08:00', conc: 'Без концепции', s: 95, st: 'posted' },
-    { t: 'Приходная накладная', o: 1, n: '510206', sup: 'Еда Века, ООО', rec: 'Новый склад Мишаня', d: '08.04.2026 08:00', conc: 'Без концепции', s: 950, st: 'draft' },
-    { t: 'Приходная накладная', o: 1, n: '510154', sup: 'Магнит', rec: 'Склад Авроры_211', d: '16.03.2026 14:16', conc: 'Без концепции', s: 500, st: 'draft' },
-    { t: 'Акт оказания услуг', o: 2, n: '510004', sup: '—', rec: 'Mikki', d: '02.03.2026 23:00', conc: 'Без концепции', s: 0, st: 'posted' },
-    { t: 'Возврат поставщику', o: 1, n: '510004', sup: 'Склад Авроры_211', rec: 'Test test 1', d: '20.02.2026 17:44', conc: 'Без концепции', s: 2, st: 'draft' },
-    { t: 'Приходная накладная', o: 1, n: '510090', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '09.02.2026 09:00', conc: 'Без концепции', s: 5000, st: 'draft', cmt: true }
+    { t: 'Приходная накладная', o: 1, n: '510007', sup: '—', rec: 'Склад Авроры_211', d: '30.12.2026 07:00', conc: 'Без концепции', s: 9982.91, st: 'draft', auto: 'Р', noVat: 8636.17, vat: 1346.74, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 9982.91, cmt: true, items: ["В Холодец из говядины гп", "В Суши бейк спайси гп", "В Рыба в кляре гп", "В Плов с говядиной гп", "В Печеночный торт гп", "В Оладьи печеночные гп", "В Мясо по-французски гп", "В Люля-кебаб гп", "В Курица по-португальски гп", "В Картофель Айдахо гп", "В Заливное Провансаль гп"] },
+    { t: 'Инвентаризация', o: 0, n: '510057', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '10.11.2026 23:59', conc: 'Без концепции', s: 137921.96, st: 'posted', auto: 'Р', noVat: 0.0, vat: 137921.96, discount: null, cost: null, surplus: 137921.96, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 137921.96, items: ["Перец черный молотый.", "Соль.", "Сметана.", "Масло растительное.", "Томатная паста.", "Говядина 1 сорт охл", "Штрудель с вишней  п/ф", "Лук репчатый х/о (для кафе и ДЦ)", "Бефстроганов п/ф (кафе)"] },
+    { t: 'Приходная накладная', o: 1, n: '510291', sup: 'Магнит', rec: 'Склад Авроры_211', d: '25.09.2026 14:46', conc: 'Без концепции', s: 450, st: 'posted', auto: 'Р', noVat: 368.85, vat: 81.15, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 450.0, items: ["1 Котлета Гамбургер п/ф"] },
+    { t: 'Акт реализации', o: 1, n: '510108', sup: 'Склад Авроры_211', rec: '—', d: '08.09.2026 23:00', conc: 'Без концепции', s: 908, st: 'posted', auto: 'АО', noVat: 891.89, vat: 16.11, discount: 132, cost: 0, surplus: null, shortage: null, cash: 1, session: 74, from: "Склад Авроры_211", to: "", account: "", rev: "Торговая выручка", dataS: 908.0, cmt: true, items: ["Яблочный кекс", "Coca-cola"] },
+    { t: 'Инвентаризация', o: 0, n: '510055', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '12.08.2026 23:59', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: 0, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, inv: true, items: ["Кальмар с/м", "ЗаготовкаТунца", "Камбала х/о"] },
+    { t: 'Возврат от покупателя', o: 1, n: '510017', sup: '—', rec: 'Склад Авроры_211', d: '28.07.2026 13:17', conc: 'Без концепции', s: 240, st: 'posted', auto: 'Р', noVat: 240.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 240.0, cmt: true, items: ["Coca-cola"] },
+    { t: 'Акт списания', o: 1, n: '510113', sup: 'Склад кухни', rec: '—', d: '06.07.2026 23:00', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 0.0, edo: true, items: ["1 Котлета Гамбургер п/ф"] },
+    { t: 'Приходная накладная', o: 1, n: '510287', sup: 'ИП Агеев Денис Александрович', rec: 'Склад Авроры_211', d: '06.07.2026 09:57', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, edo: true, items: ["1 Котлета Гамбургер п/ф"] },
+    { t: 'Акт списания', o: 1, n: '510112', sup: 'Склад Авроры_211', rec: '—', d: '26.06.2026 23:00', conc: 'Без концепции', s: 2078.89, st: 'posted', auto: 'АО', noVat: 0.0, vat: 2078.89, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 2078.89, items: ["Баклажаны х/о", "Булгур с овощами (ММ)", "Сыр Белеб тертый Т п/ф", "В Камбала гп", "Баклажаны по тайски", "Азу", "Пирожок капуста/грибы печ", "Курица по-португальски", "Пресервы из филе сельди 350г пф", "Помадка п/ф", "Американо", "Майонез.", "Торт Бенто-торт Красный бархат", "Кейк-попс (масса) п/ф", "Котлета куриная", "Гель горячего приготовления кларо (для ТТ) п/ф", "Азу п/ф (кафе)", "Багет пшеничный", "Coca-cola", "Посыпка п/ф"] },
+    { t: 'Расходная накладная', o: 1, n: '510057', sup: 'Склад Авроры_211', rec: 'vp26', d: '01.06.2026 18:07', conc: 'Без концепции', s: 5, st: 'posted', auto: 'Р', noVat: 4.95, vat: 0.05, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 5.0, cmt: true, items: ["Американо"] },
+    { t: 'Акт реализации', o: 1, n: '510081', sup: 'Склад Авроры_211', rec: '—', d: '26.05.2026 23:00', conc: 'Без концепции', s: 3325, st: 'draft', auto: 'АО', noVat: 3325.0, vat: 0.0, discount: 105, cost: 0, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "Торговая выручка", dataS: 3325.0, edo: true, cmt: true, items: ["Американо", "Coca-cola"] },
+    { t: 'Акт приема услуг', o: 2, n: '510030', sup: '—', rec: '—', d: '22.05.2026 09:00', conc: 'Без концепции', s: 0.55, st: 'posted', auto: 'АО', noVat: 0.55, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "", account: "", rev: "", dataS: 0.55, cmt: true },
+    { t: 'Приходная накладная', o: 1, n: '510271', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '20.05.2026 09:39', conc: 'Без концепции', s: 122, st: 'draft', auto: 'Р', noVat: 121.82, vat: 0.18, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 122.0, noright: true, items: ["Бейсик   (ГП)", "Бахилы", "Банка универсальная 360 мл", "Банан", "Баклажаны х/о", "Баклажаны по тайски", "Аромат черного перца (ГП+ДелЦех)", "Арахисовые Лепестки", "Альфа про 24 (оболочка)", "Аквалакт Чикен", "Papa's Cheesecake", "Mozarella cheese", "Garlic Parmesan Stuffed Crust reward", "Fresh Orange Juice 330 ML Bottle", "French Dressing..", "Dish_NoSize_145216", "Dish_Full_145216", "Dipping BBQ", "Coca-cola", "Coca-Cola 2.25", "Cheese Blend 500GM Pkt", "Caramel", "Authentic thin crust", "Adults MiniCheesesticks 6\"", "8.5\" Boxes  (NF)", "Таблетированная соль", "Стрейч пленка 50/300", "Перловка.", "Блинчики с ветчиной и сыром"] },
+    { t: 'Акт разбора', o: 1, n: '510005', sup: 'Бар', rec: 'Бар', d: '08.05.2026 23:59', conc: 'Без концепции', s: 122, st: 'posted', auto: 'Р', noVat: 0.0, vat: 122.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Бар", to: "Бар", account: "", rev: "", dataS: 122.0, items: ["Апельсиновыйсок"] },
+    { t: 'Внутреннее перемещение', o: 1, n: '510013', sup: 'Бар', rec: 'Новый склад Мишаня', d: '08.05.2026 14:40', conc: 'Без концепции', s: 15006, st: 'posted', auto: 'Р', noVat: 0.0, vat: 15006.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Бар", to: "Новый склад Мишаня", account: "", rev: "", dataS: 15006.0, items: ["Апельсиновый сок"] },
+    { t: 'Возврат поставщику', o: 1, n: '510010', sup: 'Бар', rec: 'манты', d: '08.05.2026 14:14', conc: 'Закупщик БИКО', s: 144, st: 'posted', auto: 'Р', noVat: 143.0, vat: 1.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Бар", to: "", account: "", rev: "", dataS: 144.0, items: ["Апельсиновый сок"] },
+    { t: 'Приходная накладная', o: 1, n: '510265', sup: 'Магнит', rec: 'Бар', d: '08.05.2026 14:02', conc: 'Закупщик БИКО', s: 1230, st: 'draft', auto: 'Р', noVat: 1230.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Бар", account: "", rev: "", dataS: 1230.0, cmt: true, items: ["Апельсиновый сок"] },
+    { t: 'Акт приготовления', o: 1, n: '510007', sup: 'Бар', rec: 'Новый склад Мишаня', d: '08.05.2026 11:00', conc: 'Без концепции', s: 122, st: 'posted', auto: 'Р', noVat: 0.0, vat: 122.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Бар", to: "Новый склад Мишаня", account: "", rev: "", dataS: 122.0, items: ["Апельсиновый сок"] },
+    { t: 'Приходная накладная', o: 1, n: '510259', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '04.05.2026 11:01', conc: 'Без концепции', s: 1252, st: 'draft', auto: 'Р', noVat: 1027.0, vat: 225.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 1252.0, items: ["Яблочный пирог 17", "Буженина куриная п/ф", "Goods_NoSize_145216"] },
+    { t: 'Расходная накладная', o: 1, n: '510044', sup: 'Склад Авроры_211', rec: 'Demka-revolution-2: Революционная_133', d: '04.05.2026 09:42', conc: 'Без концепции', s: 651, st: 'draft', auto: 'Р', noVat: 534.0, vat: 117.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 651.0, items: ["Goods_NoSize_145216", "Американо", "Буженина куриная п/ф", "Яблочный пирог 17"] },
+    { t: 'Акт переработки', o: 1, n: '510023', sup: 'Склад кухни', rec: 'Склад кухни', d: '22.04.2026 08:00', conc: 'Без концепции', s: 95, st: 'posted', auto: 'Р', noVat: 0.0, vat: 95.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "Склад кухни", account: "", rev: "", dataS: 95.0, items: ["Т_Сахар_тросниковый"] },
+    { t: 'Приходная накладная', o: 1, n: '510206', sup: 'Еда Века, ООО', rec: 'Новый склад Мишаня', d: '08.04.2026 08:00', conc: 'Без концепции', s: 950, st: 'draft', auto: 'Р', noVat: 950.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Новый склад Мишаня", account: "", rev: "", dataS: 950.0, items: ["Сахар", "Мука 2 сорт."] },
+    { t: 'Приходная накладная', o: 1, n: '510154', sup: 'Магнит', rec: 'Склад Авроры_211', d: '16.03.2026 14:16', conc: 'Без концепции', s: 500, st: 'draft', auto: 'Р', noVat: 485.44, vat: 14.56, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 500.0, items: ["Товар 5"] },
+    { t: 'Акт оказания услуг', o: 2, n: '510004', sup: '—', rec: 'Mikki', d: '02.03.2026 23:00', conc: 'Без концепции', s: 0, st: 'posted', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "", account: "", rev: "", dataS: 0.0, items: ["mod1"] },
+    { t: 'Возврат поставщику', o: 1, n: '510004', sup: 'Склад Авроры_211', rec: 'Test test 1', d: '20.02.2026 17:44', conc: 'Без концепции', s: 2, st: 'draft', auto: 'Р', noVat: 1.64, vat: 0.36, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 2.0, items: ["1 Котлета Гамбургер п/ф"] },
+    { t: 'Приходная накладная', o: 1, n: '510090', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '09.02.2026 09:00', conc: 'Без концепции', s: 5000, st: 'draft', auto: 'Р', noVat: 5000.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 5000.0, cmt: true, items: ["Кость говядина"] }
   ];
 
   /* копия первого экрана «фильтры в шапке таблицы»: иконка фильтра у столбца → меню значений */
@@ -57,6 +57,7 @@
   var STATUS_LABEL = { draft: 'Черновик', posted: 'Проведён' };
 
   var docs = [];
+  var searchQuery = '';
   var filter = { type: [], status: [], sup: [], rec: [], conc: [] };
   var quick = {};
   var quickPop = null;
@@ -97,6 +98,15 @@
   function fmt(v) {
     return v.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
   }
+  function docsWord(n) {
+    var n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return 'документ';
+    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return 'документа';
+    return 'документов';
+  }
+  function totalText(n, total) {
+    return 'К проведению: ' + n + ' ' + docsWord(n) + ' на ' + fmt(total);
+  }
   function unique(list) {
     var out = [];
     list.forEach(function (v) { if (out.indexOf(v) === -1) out.push(v); });
@@ -104,10 +114,62 @@
   }
 
   /* ── фильтры ───────────────────────────────────────────────────────────── */
+  function normSearch(v) { return String(v == null ? '' : v).toLowerCase().replace(/ё/g, 'е'); }
+  /* поиск по всем полям строки (PB-8596, PB-8576): тип, номер, дата, поставщик,
+     получатель/склад, концепция, статус, сумма (включая 0) и позиции состава.
+     Слова запроса объединяются по И: каждое должно найтись в одном из полей. */
+  function searchTokens() {
+    var q = normSearch(searchQuery).replace(/₽/g, ' ').replace(/[\u00a0\u202f]/g, ' ');
+    var prev;
+    do { prev = q; q = q.replace(/(\d)\s+(?=\d{3}(?:\D|$))/g, '$1'); } while (q !== prev);
+    return q.trim().split(/\s+/).filter(function (t) { return !!t; });
+  }
+  function numEq(a, b) { return Math.abs(a - b) < 0.005; }
+  function sumMatch(d, token) {
+    if (typeof d.s !== 'number') return false;
+    var q = token.replace(',', '.');
+    var val = Number(q);
+    if (!isFinite(val)) return false;
+    if (numEq(d.s, val)) return true;
+    if (val === 0) return false;
+    var digits = token.replace(/[.,]/g, '');
+    if (digits.length < 2) return false;
+    var rawDot = String(d.s), rawComma = rawDot.replace('.', ',');
+    var fixedDot = d.s.toFixed(2), fixedComma = fixedDot.replace('.', ',');
+    var qComma = q.replace('.', ',');
+    return rawDot.indexOf(q) !== -1 || rawComma.indexOf(qComma) !== -1 ||
+      fixedDot.indexOf(q) !== -1 || fixedComma.indexOf(qComma) !== -1;
+  }
+  function searchTokenMatch(d, token) {
+    var numeric = /^\d+(?:[.,]\d+)?$/.test(token);
+    if (numeric) {
+      var digits = token.replace(/[.,]/g, '');
+      if (digits.length === 1) return sumMatch(d, token) || String(d.n) === token;
+      if (sumMatch(d, token)) return true;
+      if (String(d.n).indexOf(token) !== -1) return true;
+      if (digits.length >= 4 && normSearch(d.d).indexOf(token.replace(',', '.')) !== -1) return true;
+      return false;
+    }
+    var fields = [d.t, d.n, d.d, d.sup, d.rec, d.conc, STATUS_LABEL[d.st] || d.st];
+    if (d.edo) fields.push('ЭДО');
+    if (d.items && d.items.length) fields = fields.concat(d.items);
+    for (var i = 0; i < fields.length; i++) {
+      if (normSearch(fields[i]).indexOf(token) !== -1) return true;
+    }
+    return false;
+  }
+  function searchMatch(d) {
+    var toks = searchTokens();
+    if (!toks.length) return true;
+    for (var i = 0; i < toks.length; i++) {
+      if (!searchTokenMatch(d, toks[i])) return false;
+    }
+    return true;
+  }
   function matches(d) {
     function ok(list, v) { return !list.length || list.indexOf(v) !== -1; }
     return ok(filter.status, d.st) && ok(filter.type, d.t) && ok(filter.sup, d.sup) &&
-      ok(filter.rec, d.rec) && ok(filter.conc, d.conc);
+      ok(filter.rec, d.rec) && ok(filter.conc, d.conc) && searchMatch(d);
   }
   function visible() { return docs.filter(matches); }
   /* черновики под фильтром, кроме инвентаризаций — они в массовое проведение не входят */
@@ -145,25 +207,96 @@
     return kind === 'status' ? STATUS_LABEL[value] || value : value;
   }
 
-  /* ── столбцы таблицы: сортировка, ширина, порядок, видимость (паттерны гайда Table) ── */
-  /* колонки — видимый набор таблицы демо-админки iikoWeb:
-     Тип документа · Номер · Дата · Поставщик · Получатель · Сумма · Концепция */
-  var COLS = [
-    { key: 'type', title: 'Тип документа', cls: 'c-type', w: 186 },
-    { key: 'num', title: 'Номер', cls: 'c-num', w: 96 },
-    { key: 'date', title: 'Дата', cls: 'c-date', w: 140 },
-    { key: 'sup', title: 'Поставщик', cls: 'c-sup', w: 164 },
-    { key: 'rec', title: 'Получатель', cls: 'c-rec', w: 158 },
-    { key: 'sum', title: 'Сумма', cls: 'c-sum', w: 112 },
-    { key: 'conc', title: 'Концепция', cls: 'c-conc', w: 118 }
-  ];
-  var cols = COLS.map(function (c) { return { key: c.key, title: c.title, cls: c.cls, w: c.w, visible: true }; });
+  /* ── столбцы таблицы: сортировка, ширина, порядок, видимость (паттерны гайда Table) ──
+     Общий список — 8 колонок (Номер первая, ЭДО последняя). При выборе в фильтре «Тип документа»
+     одного типа набор колонок — как в админ-панели/демо iikoWeb для этого типа (см. TYPE_KEYS). */
+  var COL_DEFS = {
+    num: { title: 'Номер', cls: 'c-num', w: 96 },
+    type: { title: 'Тип документа', cls: 'c-type', w: 180, adaptive: true },
+    created: { title: 'Тип создания', cls: 'c-created', w: 140 },
+    date: { title: 'Дата', cls: 'c-date', w: 140 },
+    sup: { title: 'Поставщик', cls: 'c-sup', w: 152, adaptive: true },
+    rec: { title: 'Получатель', cls: 'c-rec', w: 154, adaptive: true },
+    from: { title: 'Со склада', cls: 'c-from', w: 150, adaptive: true },
+    to: { title: 'На склад', cls: 'c-to', w: 150, adaptive: true },
+    account: { title: 'Расходный счет', cls: 'c-account', w: 170, adaptive: true },
+    revenue: { title: 'Счет выручки', cls: 'c-revenue', w: 160, adaptive: true },
+    sum: { title: 'Сумма', cls: 'c-sum', w: 112, money: true },
+    sumVat: { title: 'Сумма с НДС', cls: 'c-sum', w: 140, money: true },
+    discount: { title: 'Сумма скидок', cls: 'c-sum', w: 144, money: true },
+    vat: { title: 'Сумма НДС', cls: 'c-sum', w: 128, money: true },
+    noVat: { title: 'Сумма без НДС', cls: 'c-sum', w: 180, money: true },
+    cost: { title: 'Себестоимость, сумма', cls: 'c-sum', w: 240, money: true },
+    surplus: { title: 'Сумма излишков', cls: 'c-sum', w: 190, money: true },
+    shortage: { title: 'Сумма недостач', cls: 'c-sum', w: 172, money: true },
+    diff: { title: 'Разница', cls: 'c-sum', w: 104, money: true },
+    conc: { title: 'Концепция', cls: 'c-conc', w: 150 },
+    edo: { title: 'ЭДО', cls: 'c-edo', w: 62, sortable: false },
+    cash: { title: 'Номер кассы', cls: 'c-cash', w: 150 },
+    session: { title: 'Номер смены', cls: 'c-session', w: 162 }
+  };
+  var GENERAL_KEYS = ['num', 'type', 'date', 'sup', 'rec', 'sum', 'conc', 'edo'];
+  var TYPE_KEYS = {
+    'Приходная накладная': ['num', 'type', 'created', 'date', 'sup', 'to', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
+    'Расходная накладная': ['num', 'type', 'created', 'date', 'from', 'rec', 'sumVat', 'vat', 'noVat', 'conc'],
+    'Возврат поставщику': ['num', 'type', 'date', 'from', 'rec', 'sum', 'conc'],
+    'Возврат от покупателя': ['num', 'type', 'date', 'sup', 'to', 'sum', 'conc'],
+    'Внутреннее перемещение': ['num', 'type', 'date', 'from', 'to', 'sum', 'conc'],
+    'Акт списания': ['num', 'type', 'created', 'date', 'from', 'account', 'sum', 'conc'],
+    'Акт приема услуг': ['num', 'type', 'created', 'date', 'sup', 'account', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
+    'Акт оказания услуг': ['num', 'type', 'created', 'date', 'rec', 'revenue', 'sumVat', 'vat', 'noVat', 'conc'],
+    'Акт приготовления': ['num', 'type', 'created', 'date', 'from', 'to', 'sum', 'conc'],
+    'Акт реализации': ['num', 'type', 'created', 'date', 'from', 'revenue', 'sumVat', 'discount', 'vat', 'noVat', 'cost', 'conc', 'cash', 'session'],
+    'Акт переработки': ['num', 'type', 'date', 'from', 'to', 'sum', 'conc'],
+    'Акт разбора': ['num', 'type', 'date', 'from', 'to', 'sum', 'conc'],
+    'Инвентаризация': ['num', 'type', 'date', 'from', 'to', 'surplus', 'shortage', 'diff', 'conc']
+  };
+  var TOTALS_BY_TYPE = {
+    general: ['sum'],
+    'Приходная накладная': ['sumVat', 'vat', 'noVat'],
+    'Расходная накладная': ['sumVat', 'vat', 'noVat'],
+    'Возврат поставщику': ['sum'],
+    'Возврат от покупателя': ['sum'],
+    'Внутреннее перемещение': ['sum'],
+    'Акт списания': ['sum'],
+    'Акт приема услуг': ['sumVat', 'vat', 'noVat'],
+    'Акт оказания услуг': ['sumVat', 'vat', 'noVat'],
+    'Акт приготовления': ['sum'],
+    'Акт реализации': ['sumVat', 'discount', 'vat', 'noVat', 'cost'],
+    'Акт переработки': ['sum'],
+    'Акт разбора': ['sum'],
+    'Инвентаризация': ['surplus', 'shortage', 'diff']
+  };
+  var MONEY_KEYS = { sum: 1, sumVat: 1, vat: 1, noVat: 1, discount: 1, cost: 1, surplus: 1, shortage: 1, diff: 1, cash: 1, session: 1 };
+  var ADAPTIVE_COLS = { type: true, sup: true, rec: true, from: true, to: true, account: true, revenue: true };
+  var templateCols = {};
+  var currentTemplate = null;
+  var cols = [];
   var sortState = { key: 'date', dir: 'desc' };
+  function activeTemplateKey() {
+    return (filter && filter.type && filter.type.length === 1 && TYPE_KEYS[filter.type[0]]) ? filter.type[0] : 'general';
+  }
+  function templateKeys(key) { return key === 'general' ? GENERAL_KEYS : TYPE_KEYS[key]; }
+  function makeCols(keys) {
+    return keys.map(function (k) {
+      var d = COL_DEFS[k];
+      return { key: k, title: d.title, cls: d.cls, w: d.w, visible: true, sortable: d.sortable !== false, money: !!d.money };
+    });
+  }
+  function ensureTemplate() {
+    var key = activeTemplateKey();
+    if (key === currentTemplate && cols.length) return;
+    currentTemplate = key;
+    if (!templateCols[key]) templateCols[key] = makeCols(templateKeys(key));
+    cols = templateCols[key];
+    if (sortState && !colByKey(sortState.key)) sortState = { key: 'date', dir: 'desc' };
+  }
   var colMenu = null;
   var resizeState = null;
   var createMenu = null;
   var colFilterMenu = null;
   var colFilterAnchor = null;
+  var searchUi = null;
   /* типы документов для кнопки «Создать» — реальные типы демо-админки iikoWeb */
   var CREATE_TYPES = ['Приходная накладная', 'Расходная накладная', 'Внутреннее перемещение', 'Возврат поставщику', 'Возврат от покупателя', 'Акт списания', 'Акт реализации', 'Акт переработки', 'Акт приготовления', 'Акт разбора', 'Акт приема услуг', 'Акт оказания услуг', 'Инвентаризация'];
 
@@ -178,18 +311,37 @@
     var d = p[0].split('.');
     return d.length === 3 ? d[2] + d[1] + d[0] + (p[1] || '').replace(':', '') : '';
   }
+  function numVal(d, key) {
+    if (key === 'sum' || key === 'sumVat') return d.s || 0;
+    if (key === 'vat') return d.vat || 0;
+    if (key === 'noVat') return d.noVat || 0;
+    if (key === 'discount') return d.discount || 0;
+    if (key === 'cost') return d.cost || 0;
+    if (key === 'surplus') return d.surplus || 0;
+    if (key === 'shortage') return d.shortage || 0;
+    if (key === 'diff') return (d.surplus || 0) - (d.shortage || 0);
+    if (key === 'cash') return d.cash || 0;
+    if (key === 'session') return d.session || 0;
+    return 0;
+  }
   function sortValue(d, key) {
     if (key === 'type') return d.t;
+    if (key === 'created') return d.auto || 'Р';
     if (key === 'num') return d.n;
     if (key === 'sup') return d.sup;
     if (key === 'rec') return d.rec;
+    if (key === 'from') return d.from || '';
+    if (key === 'to') return d.to || '';
+    if (key === 'account') return d.account || '';
+    if (key === 'revenue') return d.rev || '';
     if (key === 'conc') return d.conc;
     if (key === 'date') return dateFullKey(d.d);
-    if (key === 'sum') return d.s;
+    if (key === 'edo') return d.edo ? '1' : '';
+    if (MONEY_KEYS[key]) return numVal(d, key);
     return '';
   }
   function cmpValues(a, b, key) {
-    if (key === 'sum') return a - b;
+    if (MONEY_KEYS[key]) return a - b;
     if (key === 'date') return a < b ? -1 : (a > b ? 1 : 0);
     return String(a).localeCompare(String(b), 'ru', { numeric: key === 'num' });
   }
@@ -204,35 +356,71 @@
   }
   function toggleSort(key) {
     var col = colByKey(key);
-    if (!col || !col.visible) return;
+    if (!col || !col.visible || col.sortable === false) return;
     if (!sortState || sortState.key !== key) sortState = { key: key, dir: 'asc' };
     else if (sortState.dir === 'asc') sortState = { key: key, dir: 'desc' };
     else sortState = null;
     render();
   }
 
+  function moneyText(v) {
+    if (v === null || v === undefined || v === '' || isNaN(v)) return '—';
+    return fmt(Number(v));
+  }
   function cellValue(d, key) {
     if (key === 'num') return d.n;
+    if (key === 'created') return d.auto || 'Р';
     if (key === 'sup') return d.sup;
     if (key === 'rec') return d.rec;
+    if (key === 'from') return d.from || '—';
+    if (key === 'to') return d.to || '—';
+    if (key === 'account') return d.account || '—';
+    if (key === 'revenue') return d.rev || '—';
     if (key === 'conc') return d.conc;
     if (key === 'date') return d.d;
     if (key === 'sum') return d.s ? fmt(d.s) : '—';
+    if (key === 'sumVat') return moneyText(d.s);
+    if (key === 'vat') return moneyText(d.vat);
+    if (key === 'noVat') return moneyText(d.noVat);
+    if (key === 'discount') return moneyText(d.discount);
+    if (key === 'cost') return moneyText(d.cost);
+    if (key === 'surplus') return moneyText(d.surplus);
+    if (key === 'shortage') return moneyText(d.shortage);
+    if (key === 'diff') return (d.surplus == null && d.shortage == null) ? '—' : moneyText((d.surplus || 0) - (d.shortage || 0));
+    if (key === 'cash') return d.cash ? String(d.cash) : '—';
+    if (key === 'session') return d.session ? String(d.session) : '—';
+    if (key === 'edo') return d.edo ? 'ЭДО' : '';
     return '';
   }
   function colWidthStyle(node, col, grow) {
+    if (ADAPTIVE_COLS[col.key]) {
+      node.style.flex = '1 1 ' + col.w + 'px';
+      node.style.width = col.w + 'px';
+      node.style.minWidth = col.w + 'px';
+      return;
+    }
     node.style.flex = (grow ? '1 1 ' : '0 0 ') + col.w + 'px';
     node.style.width = col.w + 'px';
     node.style.minWidth = col.w + 'px';
   }
+  /* свободную ширину таблицы делят только адаптивные колонки; если их нет — последняя обычная (не ЭДО) */
+  function growKeyFor(vis) {
+    var hasAdaptive = vis.some(function (c) { return !!ADAPTIVE_COLS[c.key]; });
+    if (hasAdaptive) return null;
+    for (var i = vis.length - 1; i >= 0; i--) {
+      if (vis[i].key !== 'edo') return vis[i].key;
+    }
+    return null;
+  }
   function applyColWidths() {
     var vis = visibleCols();
-    var lastKey = vis.length ? vis[vis.length - 1].key : null;
+    var growKey = growKeyFor(vis);
     vis.forEach(function (col) {
-      var grow = col.key === lastKey;
-      var nodes = document.querySelectorAll('#thead [data-col="' + col.key + '"], #tbody [data-col="' + col.key + '"]');
+      var grow = col.key === growKey;
+      var nodes = document.querySelectorAll('#thead [data-col="' + col.key + '"], #tbody [data-col="' + col.key + '"], #tblTotalsRow [data-col="' + col.key + '"]');
       Array.prototype.forEach.call(nodes, function (n) { colWidthStyle(n, col, grow); });
     });
+    syncTotalsLayout();
   }
 
   function buildHeader() {
@@ -240,14 +428,18 @@
     if (!head) return;
     head.innerHTML = '';
     var vis = visibleCols();
+    var growKey = growKeyFor(vis);
     vis.forEach(function (col, idx) {
-      var grow = idx === vis.length - 1;
-      var thCell = el('div', 'ds-table-header-cell th-sort ' + col.cls);
+      var grow = col.key === growKey;
+      var sortable = col.sortable !== false;
+      var thCell = el('div', 'ds-table-header-cell ' + (sortable ? 'th-sort ' : '') + col.cls);
       thCell.setAttribute('data-col', col.key);
-      thCell.setAttribute('role', 'button');
-      thCell.setAttribute('tabindex', '0');
-      thCell.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
-      var active = sortState && sortState.key === col.key;
+      if (sortable) {
+        thCell.setAttribute('role', 'button');
+        thCell.setAttribute('tabindex', '0');
+        thCell.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
+      }
+      var active = sortable && sortState && sortState.key === col.key;
       if (active) thCell.setAttribute('aria-sort', sortState.dir === 'asc' ? 'ascending' : 'descending');
       colWidthStyle(thCell, col, grow);
 
@@ -256,11 +448,13 @@
       var content = el('div', 'ds-text-ui__content');
       content.appendChild(el('span', 'ds-text-ui__list-item', col.title));
       var right = el('span', 'ds-text-ui__element-right');
-      var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (active ? ' is-on' : ''));
-      var glyph = el('span', 'material-icons', active && sortState.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
-      glyph.setAttribute('aria-hidden', 'true');
-      ico.appendChild(glyph);
-      right.appendChild(ico);
+      if (sortable) {
+        var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (active ? ' is-on' : ''));
+        var glyph = el('span', 'material-icons', active && sortState.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
+        glyph.setAttribute('aria-hidden', 'true');
+        ico.appendChild(glyph);
+        right.appendChild(ico);
+      }
       if (COLVARIANT && CF_COLS[col.key]) {
         var fico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-filter');
         fico.setAttribute('role', 'button');
@@ -287,17 +481,6 @@
       rz.setAttribute('data-resize', col.key);
       rz.setAttribute('title', 'Изменить ширину столбца');
       thCell.appendChild(rz);
-      var dh = el('button', 'th-drag');
-      dh.type = 'button';
-      dh.setAttribute('data-dragcol', col.key);
-      dh.setAttribute('title', 'Перетащить колонку');
-      dh.setAttribute('aria-label', 'Перетащить колонку «' + col.title + '»');
-      var dhi = el('span', 'ds-icon-size ds-icon-size--4x');
-      var dhm = el('span', 'material-icons', 'drag_indicator');
-      dhm.setAttribute('aria-hidden', 'true');
-      dhi.appendChild(dhm);
-      dh.appendChild(dhi);
-      thCell.appendChild(dh);
       head.appendChild(thCell);
     });
 
@@ -327,8 +510,8 @@
     var content = el('div', 'ds-text-ui__content');
     content.appendChild(el('span', 'ds-text-ui__list-item', d.t));
     var st = d.st === 'posted' ? 'Проведён' : 'Черновик';
-    if (d.inv && d.st !== 'posted') st += ' · массово не проводится';
     var badge = el('span', 'ds-status ds-status--text ' + (d.st === 'posted' ? 'ds-status--positive' : (d.inv ? 'ds-status--neutral' : 'ds-status--warning')));
+    if (d.inv && d.st !== 'posted') badge.setAttribute('title', 'Массово не проводится');
     badge.appendChild(el('span', 'ds-status__label', st));
     var down = el('span', 'ds-text-ui__label-down');
     down.appendChild(badge);
@@ -365,20 +548,36 @@
   }
 
   function render() {
+    ensureTemplate();
     var tb = $('#tbody');
     tb.innerHTML = '';
     buildHeader();
     var rows = sortedRows();
     var vis = visibleCols();
+    var growKey = growKeyFor(vis);
 
     rows.forEach(function (d, i) {
       var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : ''));
       vis.forEach(function (col, idx) {
-        var grow = idx === vis.length - 1;
+        var grow = col.key === growKey;
         var td;
         if (col.key === 'type') {
           td = el('div', 'ds-table-content-cell ' + col.cls);
           td.appendChild(statusNode(d));
+        } else if (col.key === 'edo') {
+          td = el('div', 'ds-table-content-cell ' + col.cls);
+          var ebox = el('div', 'ds-table-content-cell__element');
+          if (d.edo) {
+            var eico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state mp-edo-ico');
+            eico.setAttribute('title', 'Заблокирован в ЭДО');
+            eico.setAttribute('role', 'img');
+            eico.setAttribute('aria-label', 'Заблокирован в ЭДО');
+            var eglyph = el('span', 'material-icons', 'stylus_note');
+            eglyph.setAttribute('aria-hidden', 'true');
+            eico.appendChild(eglyph);
+            ebox.appendChild(eico);
+          }
+          td.appendChild(ebox);
         } else {
           td = tableCell(col.cls, cellValue(d, col.key), col.key === 'num', col.key === 'num' && !!d.cmt);
         }
@@ -407,7 +606,9 @@
       var c = el('div', 'ds-table-content-cell c-type');
       c.style.flex = '1 1 auto';
       c.style.width = 'auto';
-      c.appendChild(el('span', 'ds-text-body-s-14-normal-regular', 'Документов по выбранным фильтрам не найдено'));
+      var emptyText = anyFilterActive() ? 'Документов по выбранным фильтрам не найдено'
+        : (normSearch(searchQuery).trim() ? 'По запросу ничего не найдено' : 'Документов не найдено');
+      c.appendChild(el('span', 'ds-text-body-s-14-normal-regular', emptyText));
       empty.appendChild(c);
       tb.appendChild(empty);
     }
@@ -438,11 +639,97 @@
     btn.disabled = n === 0 || noRights;
     btn.title = noRights ? 'Нет права проведения' : (n === 0 ? 'Нет черновиков под текущим фильтром' : '');
     $('#tabActive').textContent = 'Активные (' + rows.length + ')';
-    /* итог подвала — по всем видимым строкам списка (не только по черновикам):
-       черновики под фильтром считает кнопка «Провести черновики (N)» */
-    var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
-    $('#pfCount').textContent = rows.length;
-    $('#pfSum').textContent = fmt(sum);
+    updateTotals(rows);
+  }
+
+  /* ── строка итогов внизу таблицы (PB-5217 / WEB-18114) ─────────────────────
+     Показывается, только если в текущем списке (после всех фильтров и поиска) ровно один
+     тип документа; «Итого: сумма» — вместе с первой суммируемой колонкой (по всем видимым
+     документам), остальные суммы — под своими колонками; скроллится синхронно с таблицей. */
+  function updateTotals(rows) {
+    var host = document.getElementById('tblTotals');
+    var rowEl = document.getElementById('tblTotalsRow');
+    if (!host || !rowEl) return;
+    var onlyType = null, mixed = false;
+    for (var i = 0; i < rows.length; i++) {
+      if (onlyType === null) onlyType = rows[i].t;
+      else if (rows[i].t !== onlyType) { mixed = true; break; }
+    }
+    var key = activeTemplateKey();
+    var totalKeysAll = TOTALS_BY_TYPE[key] || [];
+    var vis = visibleCols();
+    var visKeys = {};
+    vis.forEach(function (c) { visKeys[c.key] = true; });
+    var totalKeys = totalKeysAll.filter(function (k) { return !!visKeys[k]; });
+    var show = rows.length > 0 && !mixed && !!onlyType && totalKeys.length > 0;
+    host.hidden = !show;
+    rowEl.innerHTML = '';
+    if (!show) return;
+    var growKey = growKeyFor(vis);
+    var totals = {};
+    totalKeys.forEach(function (k) {
+      totals[k] = rows.reduce(function (a, d) { return a + numVal(d, k); }, 0);
+    });
+    var firstKey = totalKeys[0];
+    var firstIdx = -1;
+    for (var fi = 0; fi < vis.length; fi++) if (vis[fi].key === firstKey) { firstIdx = fi; break; }
+    var joinIdx = firstIdx > 0 ? firstIdx - 1 : -1;
+    var joinKey = joinIdx >= 0 ? vis[joinIdx].key : null;
+    vis.forEach(function (col, idx) {
+      if (idx === joinIdx) return; /* эта колонка входит в объединённую ячейку «Итого: сумма» */
+      if (idx === firstIdx) {
+        var keys = joinKey ? [joinKey, col.key] : [col.key];
+        var combo = el('div', 'ds-table-content-cell mp-total-cell mp-total-combo ' + (joinKey ? vis[joinIdx].cls + ' ' : '') + col.cls);
+        combo.setAttribute('data-col', col.key);
+        combo.setAttribute('data-combo', keys.join(' '));
+        var cbox = el('div', 'ds-table-content-cell__element');
+        cbox.appendChild(textUi('Итого: ' + fmt(totals[col.key])));
+        combo.appendChild(cbox);
+        rowEl.appendChild(combo);
+        return;
+      }
+      var td = el('div', 'ds-table-content-cell mp-total-cell ' + col.cls);
+      td.setAttribute('data-col', col.key);
+      var box = el('div', 'ds-table-content-cell__element');
+      if (totals[col.key] !== undefined && !col.money) { /* не бывает: суммы только у денежных колонок */ }
+      if (totals[col.key] !== undefined) {
+        td.classList.add('mp-total-val');
+        box.appendChild(textUi(fmt(totals[col.key])));
+      }
+      td.appendChild(box);
+      colWidthStyle(td, col, col.key === growKey);
+      rowEl.appendChild(td);
+    });
+    var spacer = el('div', 'ds-table-content-cell c-actions mp-total-actions');
+    spacer.style.flex = '0 0 52px';
+    spacer.style.width = '52px';
+    spacer.style.minWidth = '52px';
+    rowEl.appendChild(spacer);
+    syncTotalsLayout();
+  }
+  function syncTotalsLayout() {
+    var host = document.getElementById('tblTotals');
+    var rowEl = document.getElementById('tblTotalsRow');
+    var tbl = document.querySelector('.mp-tbl');
+    var thead = document.getElementById('thead');
+    if (!host || !rowEl || !tbl || !thead || host.hidden) return;
+    rowEl.style.width = Math.round(thead.getBoundingClientRect().width) + 'px';
+    var combos = rowEl.querySelectorAll('.mp-total-combo');
+    Array.prototype.forEach.call(combos, function (cell) {
+      var keys = (cell.getAttribute('data-combo') || '').split(' ');
+      var w = 0;
+      keys.forEach(function (k) {
+        var th = thead.querySelector('[data-col="' + k + '"]');
+        if (th) w += th.getBoundingClientRect().width;
+      });
+      if (w > 0) {
+        w = Math.round(w);
+        cell.style.flex = '0 0 ' + w + 'px';
+        cell.style.width = w + 'px';
+        cell.style.minWidth = w + 'px';
+      }
+    });
+    rowEl.style.transform = 'translateX(' + (-Math.round(tbl.scrollLeft)) + 'px)';
   }
 
   /* ── быстрые фильтры в полосе над таблицей: Select form + Select container ── */
@@ -1024,8 +1311,8 @@
     cell.insertBefore(btn, cell.firstChild);
   }
   function toggleAllGroups(btn) {
-    var slot = btn.closest('.mp-dlg-slot') || document;
-    var groups = [].slice.call(slot.querySelectorAll('.mp-grp'));
+    var tbl = btn.closest('.mp-dlg-tbl');
+    var groups = tbl ? [].slice.call(tbl.querySelectorAll('.mp-grp')) : [];
     if (!groups.length) return;
     var anyOpen = groups.some(function (g) { return g.getAttribute('aria-expanded') !== 'false'; });
     groups.forEach(function (g) {
@@ -1041,7 +1328,7 @@
      и ставим одинаковой во всех строках и во всех таблицах диалога (в ДС ячейка width: fit-content — колонки не связаны) */
   function alignDialogTables() {
     var rows = [];
-    [].slice.call(document.querySelectorAll('.mp-overlay.is-open .mp-dlg-tbl, .app-rp .mp-panel-tbl')).forEach(function (t) {
+    [].slice.call(document.querySelectorAll('.mp-overlay.is-open .mp-dlg-tbl, .app-rp .mp-panel-tbl, .app-rp .mp-dlg-tbl')).forEach(function (t) {
       rows = rows.concat([].slice.call(t.querySelectorAll('.ds-table-header-row, .ds-table-content-row')));
     });
     if (!rows.length) return;
@@ -1058,6 +1345,42 @@
       r.children[1].style.flex = '0 0 ' + maxDate + 'px';
       r.children[2].style.flex = '0 0 ' + maxSum + 'px';
     });
+  }
+
+  /* подсказка в секции «Не будет проведено» (сразу под её заголовком) — Banners Warning ДС
+     (сплошной фон Banners/Warning/Background, иконка Banners/Warning/Icon color, крестик справа —
+     Icon/Primary, как в demo Banners); одно и то же в обоих вариантах проверки и в запасном диалоге */
+  function warnBanner() {
+    var note = el('div', 'ds-banner ds-banner--warning ds-banner--vertical');
+    var noteRow = el('div', 'ds-banner__row');
+    var noteIcon = el('span', 'ds-banner__icon');
+    var noteIconBox = el('span', 'ds-icon-size ds-icon-size--5x');
+    var noteGlyph = el('span', 'material-icons');
+    noteGlyph.setAttribute('aria-hidden', 'true');
+    noteGlyph.textContent = 'warning';
+    noteIconBox.appendChild(noteGlyph);
+    noteIcon.appendChild(noteIconBox);
+    noteRow.appendChild(noteIcon);
+    noteRow.appendChild(el('span', 'ds-banner__text',
+      'Эти документы останутся в статусе «Черновик» и попадут в итоговую сводку с причиной.'));
+    var close = el('span', 'ds-banner__icon mp-banner-close');
+    close.setAttribute('role', 'button');
+    close.setAttribute('tabindex', '0');
+    close.setAttribute('aria-label', 'Закрыть сообщение');
+    var closeBox = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state');
+    var closeGlyph = el('span', 'material-icons');
+    closeGlyph.setAttribute('aria-hidden', 'true');
+    closeGlyph.textContent = 'close';
+    closeBox.appendChild(closeGlyph);
+    close.appendChild(closeBox);
+    noteRow.appendChild(close);
+    note.appendChild(noteRow);
+    function hide() { note.hidden = true; }
+    close.addEventListener('click', hide);
+    close.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hide(); }
+    });
+    return note;
   }
 
   /* ── проверка в правой панели (страница-копия экрана без модального окна) ──
@@ -1115,7 +1438,7 @@
     var body = $('#panelBody');
     body.innerHTML = '';
     /* описание — первым блоком контента (в макете шапка popup только с заголовком) */
-    body.appendChild(el('p', 'ds-text-body-s-14-normal-regular',
+    body.appendChild(el('p', 'mp-panel-desc ds-text-body-s-14-normal-regular',
       'Будет проведено ' + willPost.length + ' из ' + drafts().length + ' черновиков на ' + fmt(total) +
       '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.'));
 
@@ -1135,13 +1458,13 @@
       var p = expansionPanel('pg' + gi, name + ': ' + rows.length + ' шт. · ' + (sum ? fmt(sum) : '—'), true);
       var tbl = el('div', 'mp-panel-tbl');
       rows.forEach(function (d) {
-        tbl.appendChild(panelRow('№ ' + d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s)));
+        tbl.appendChild(panelRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s)));
       });
       p.content.appendChild(tbl);
       host.appendChild(p.root);
     });
     var mainSect = el('div', 'mp-dlg-sect');
-    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Будет проведено — ' + willPost.length));
+    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--accent ds-status--text', 'Будет проведено — ' + willPost.length));
     mainSect.appendChild(host);
     body.appendChild(mainSect);
 
@@ -1163,35 +1486,96 @@
           true, 'ds-status--negative ds-status--text');
         var ft = el('div', 'mp-panel-tbl');
         rows.forEach(function (d) {
-          ft.appendChild(panelRow('№ ' + d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
+          ft.appendChild(panelRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
             'Не будет проведён: ' + cannotWhy(d)));
         });
         p.content.appendChild(ft);
         wrap.appendChild(p.root);
       });
       var failSect = el('div', 'mp-dlg-sect');
-      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не будет проведено — ' + cannot.length));
+      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--negative ds-status--text', 'Не будет проведено — ' + cannot.length));
+      /* подсказка относится к этому списку — сразу под заголовком секции, над панелями (гайд Banners: баннер над содержимым) */
+      failSect.appendChild(warnBanner());
       failSect.appendChild(wrap);
-      /* подсказка относится именно к этому списку — стоит в секции «Не будет проведено» после панелей,
-         вид по образцу ДС: вертикальный Tip с иконкой (Banners, пример #ex-tip) */
-      var note = el('div', 'ds-banner ds-banner--tip ds-banner--vertical');
-      var noteRow = el('div', 'ds-banner__row');
-      var noteIcon = el('span', 'ds-banner__icon');
-      var noteIconBox = el('span', 'ds-icon-size ds-icon-size--5x');
-      var noteGlyph = el('span', 'material-icons');
-      noteGlyph.setAttribute('aria-hidden', 'true');
-      noteGlyph.textContent = 'lightbulb';
-      noteIconBox.appendChild(noteGlyph);
-      noteIcon.appendChild(noteIconBox);
-      noteRow.appendChild(noteIcon);
-      noteRow.appendChild(el('span', 'ds-banner__text',
-        'Эти документы останутся в статусе «Черновик» и попадут в итоговую сводку с причиной.'));
-      note.appendChild(noteRow);
-      failSect.appendChild(note);
       body.appendChild(failSect);
     }
 
-    $('#panelTotal').textContent = willPost.length + ' док. · ' + fmt(total);
+     $('#panelTotal').textContent = totalText(willPost.length, total);
+    $('#btnConfirmPanel').textContent = 'Провести ' + willPost.length;
+    openPanelNow(0);
+  }
+
+  /* ── проверка в правой панели — вариант 1: содержимое прежнего попапа (таблицы с группами) ── */
+  function openPanelCheckV1() {
+    willPost = postable().sort(byOrder);
+    cannot = drafts().filter(function (d) { return d.edo || d.noright; })
+      .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
+    var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
+
+    var body = $('#panelBody');
+    body.innerHTML = '';
+    body.appendChild(el('p', 'mp-panel-desc ds-text-body-s-14-normal-regular',
+      'Будет проведено ' + willPost.length + ' из ' + drafts().length + ' черновиков на ' + fmt(total) +
+      '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.'));
+
+    var groups = {};
+    willPost.forEach(function (d) { (groups[d.t] = groups[d.t] || []).push(d); });
+    var order = ['Приходная накладная', 'Расходная накладная', 'Внутреннее перемещение', 'Возврат поставщику', 'Возврат от покупателя', 'Акт списания', 'Акт реализации', 'Акт переработки', 'Акт приготовления', 'Акт разбора', 'Акт приема услуг', 'Акт оказания услуг', 'Инвентаризация'];
+    var names = Object.keys(groups).sort(function (a, b) {
+      var oa = Math.min.apply(null, groups[a].map(function (x) { return x.o; }));
+      var ob = Math.min.apply(null, groups[b].map(function (x) { return x.o; }));
+      return oa - ob || order.indexOf(a) - order.indexOf(b);
+    });
+
+    var mainSect = el('div', 'mp-dlg-sect');
+    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--accent ds-status--text', 'Будет проведено — ' + willPost.length));
+    var tbl = el('div', 'mp-dlg-tbl');
+    var mainHead = tableHead();
+    addToggleAll(mainHead);
+    tbl.appendChild(mainHead);
+    names.forEach(function (name, gi) {
+      var rows = groups[name];
+      var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
+      var key = 'g' + gi;
+      tbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
+      rows.forEach(function (d) {
+        tbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, key));
+      });
+    });
+    mainSect.appendChild(tbl);
+    body.appendChild(mainSect);
+
+    if (cannot.length) {
+      var failSect = el('div', 'mp-dlg-sect');
+      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--negative ds-status--text', 'Не будет проведено — ' + cannot.length));
+      /* подсказка относится к этому списку — сразу под заголовком секции, над таблицей (гайд Banners: баннер над содержимым) */
+      failSect.appendChild(warnBanner());
+      var failTbl = el('div', 'mp-dlg-tbl');
+      var failHead = tableHead();
+      addToggleAll(failHead);
+      failTbl.appendChild(failHead);
+      var fgroups = {};
+      cannot.forEach(function (d) { (fgroups[d.t] = fgroups[d.t] || []).push(d); });
+      var fnames = Object.keys(fgroups).sort(function (a, b) {
+        var oa = Math.min.apply(null, fgroups[a].map(function (x) { return x.o; }));
+        var ob = Math.min.apply(null, fgroups[b].map(function (x) { return x.o; }));
+        return oa - ob || order.indexOf(a) - order.indexOf(b);
+      });
+      fnames.forEach(function (name, gi) {
+        var rows = fgroups[name];
+        var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
+        var key = 'f' + gi;
+        failTbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
+        rows.forEach(function (d) {
+          failTbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
+            'Не будет проведён: ' + cannotWhy(d), key));
+        });
+      });
+      failSect.appendChild(failTbl);
+      body.appendChild(failSect);
+    }
+
+     $('#panelTotal').textContent = totalText(willPost.length, total);
     $('#btnConfirmPanel').textContent = 'Провести ' + willPost.length;
     openPanelNow(0);
   }  /* организм app-right-panel подключает connect.js: на первом кадре его может ещё не быть — ждём его,
@@ -1234,13 +1618,20 @@
     /* высота кадра — ровно видимая область окна; ds-review пишет свой inline-height (814 от макета 1920),
        поэтому ставим размер сами и с !important — иначе кадр и подвал вылезают за окно */
     hostPanel.style.setProperty('height', Math.max(0, Math.round(window.innerHeight - top - 24)) + 'px', 'important');
-    /* подвал страницы — в рамках кадра: слева от правого края меню, справа до правого края макета */
-    var snav = document.querySelector('.app-snav');
-    var pfLeft = (snav && getComputedStyle(snav).display !== 'none')
-      ? Math.round(snav.getBoundingClientRect().right)
-      : Math.round(rect.left);
-    document.documentElement.style.setProperty('--app-pf-left', pfLeft + 'px');
-    document.documentElement.style.setProperty('--app-pf-right', Math.max(0, Math.round(window.innerWidth - rect.right)) + 'px');
+    /* строка итогов внизу таблицы следует за шириной кадра/таблицы при сворачивании/раскрытии меню */
+    observeFrameWidth(hostPanel);
+    syncTotalsLayout();
+  }
+
+  /* ширина кадра меняется при сворачивании/раскрытии левого меню — строка итогов и правые панели должны следовать за ней */
+  var frameResizeObserver = null;
+  function observeFrameWidth(hostPanel) {
+    if (frameResizeObserver || typeof ResizeObserver === 'undefined') return;
+    var frameEl = hostPanel.querySelector ? hostPanel.querySelector('.frame') : null;
+    if (!frameEl) frameEl = document.getElementById('frame');
+    if (!frameEl) return;
+    frameResizeObserver = new ResizeObserver(function () { syncPanelTop(); });
+    frameResizeObserver.observe(frameEl);
   }
 
   /* ── окно проверки ─────────────────────────────────────────────────────── */
@@ -1267,7 +1658,7 @@
 
     /* блок «Будет проведено»: заголовок + своя таблица */
     var mainSect = el('div', 'mp-dlg-sect');
-    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Будет проведено — ' + willPost.length));
+    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--accent ds-status--text', 'Будет проведено — ' + willPost.length));
     var tbl = el('div', 'mp-dlg-tbl');
     var mainHead = tableHead();
     addToggleAll(mainHead);
@@ -1278,7 +1669,7 @@
       var key = 'g' + gi;
       tbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
       rows.forEach(function (d) {
-        tbl.appendChild(tRow('№ ' + d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, key));
+        tbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, key));
       });
     });
     mainSect.appendChild(tbl);
@@ -1286,9 +1677,13 @@
 
     if (cannot.length) {
       var failSect = el('div', 'mp-dlg-sect');
-      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не будет проведено — ' + cannot.length));
+      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--negative ds-status--text', 'Не будет проведено — ' + cannot.length));
+      /* подсказка относится к этому списку — сразу под заголовком секции, над таблицей (гайд Banners: баннер над содержимым) */
+      failSect.appendChild(warnBanner());
       var failTbl = el('div', 'mp-dlg-tbl');
-      failTbl.appendChild(tableHead());
+      var failHead = tableHead();
+      addToggleAll(failHead);
+      failTbl.appendChild(failHead);
       var fgroups = {};
       cannot.forEach(function (d) { (fgroups[d.t] = fgroups[d.t] || []).push(d); });
       var fnames = Object.keys(fgroups).sort(function (a, b) {
@@ -1302,17 +1697,15 @@
         var key = 'f' + gi;
         failTbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
         rows.forEach(function (d) {
-          failTbl.appendChild(tRow('№ ' + d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
+          failTbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
             'Не будет проведён: ' + cannotWhy(d), key));
         });
       });
       failSect.appendChild(failTbl);
-      failSect.appendChild(el('div', 'ds-dialog-content__background mp-dlg-note ds-text-caption-l-12-normal-regular',
-        'Останутся в статусе «Черновик» и попадут в итоговую сводку с причиной.'));
       body.appendChild(failSect);
     }
 
-    $('#checkTotal').textContent = willPost.length + ' док. · ' + fmt(total);
+    $('#checkTotal').textContent = totalText(willPost.length, total);
     $('#btnConfirm').textContent = 'Провести ' + willPost.length;
     open('ovCheck');
   }
@@ -1496,6 +1889,8 @@
     if (!fromStory) stopStory();
     if (id === 'story') { startStory(); return; }
     cloneData();
+    searchQuery = '';
+    if (searchUi) searchUi.reset();
     emptyState = id === 'empty';
     noRights = id === 'norights';
     willPost = [];
@@ -1518,7 +1913,7 @@
     if (id === 'panel' && postable().length && panelHost()) {
       openPanelCheck();
     } else if (id === 'check' && postable().length) {
-      openCheck();
+      if (panelHost()) openPanelCheckV1(); else openCheck();
     } else if (id === 'progress' && postable().length) {
       /* кадр загрузки: снекбар ДС со счётчиком и полосой, без автозавершения */
       prepareRun();
@@ -1872,13 +2267,14 @@
           newCols.push(c);
         });
         cols = newCols;
+        templateCols[currentTemplate || activeTemplateKey()] = cols;
         if (sortState && !colByKey(sortState.key)) sortState = null;
         closeColMenu();
         render();
         return;
       }
       if (e.target.closest('[data-colreset]')) {
-        order = COLS.map(function (c) { return c.key; });
+        order = templateKeys(currentTemplate || activeTemplateKey()).slice();
         cols.forEach(function (c) { vis[c.key] = true; });
         dirty = true;
         build();
@@ -1943,80 +2339,6 @@
     if (top + h > window.innerHeight - 8) top = Math.max(8, ar.top - h - 4);
     menu.style.left = Math.round(left) + 'px';
     menu.style.top = Math.round(top) + 'px';
-  }
-
-  function startColDrag(ev, handle) {
-    ev.preventDefault();
-    ev.stopPropagation();
-    closeColMenu();
-    var key = handle.getAttribute('data-dragcol');
-    var thSrc = document.querySelector('#thead [data-col="' + key + '"]');
-    var tbl = document.querySelector('.mp-tbl');
-    if (!thSrc || !tbl) return;
-    var thRect = thSrc.getBoundingClientRect();
-    var w = Math.round(thRect.width);
-
-    var ghost = el('div', 'th-ghost');
-    ghost.style.width = w + 'px';
-    var gh = thSrc.cloneNode(true);
-    Array.prototype.forEach.call(gh.querySelectorAll('.th-resizer, .th-drag, .th-ico'), function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
-    gh.style.flex = '0 0 auto';
-    gh.style.width = w + 'px';
-    gh.style.minWidth = '0';
-    ghost.appendChild(gh);
-    Array.prototype.forEach.call(document.querySelectorAll('#tbody [data-col="' + key + '"]'), function (td) {
-      var c = td.cloneNode(true);
-      c.style.flex = '0 0 auto';
-      c.style.width = w + 'px';
-      c.style.minWidth = '0';
-      ghost.appendChild(c);
-    });
-    ghost.style.left = (ev.clientX + 12) + 'px';
-    ghost.style.top = (ev.clientY + 12) + 'px';
-    document.body.appendChild(ghost);
-    thSrc.classList.add('th-dragging');
-
-    var line = el('div', 'th-drop');
-    document.body.appendChild(line);
-    var targetKey = null;
-    var before = false;
-
-    function move(e2) {
-      ghost.style.left = (e2.clientX + 12) + 'px';
-      ghost.style.top = (e2.clientY + 12) + 'px';
-      var elUnder = document.elementFromPoint(e2.clientX, e2.clientY);
-      var cell = elUnder && elUnder.closest ? elUnder.closest('#thead [data-col]') : null;
-      if (!cell || cell.getAttribute('data-col') === key) { line.style.display = 'none'; targetKey = null; return; }
-      targetKey = cell.getAttribute('data-col');
-      var r = cell.getBoundingClientRect();
-      before = e2.clientX < r.left + r.width / 2;
-      var hr = document.querySelector('#thead');
-      var tableRect = tbl.getBoundingClientRect();
-      var topY = hr ? hr.getBoundingClientRect().top : tableRect.top;
-      var bottomY = Math.min(tableRect.bottom, window.innerHeight);
-      line.style.display = 'block';
-      line.style.left = Math.round((before ? r.left : r.right) - 1) + 'px';
-      line.style.top = Math.round(topY) + 'px';
-      line.style.height = Math.max(0, Math.round(bottomY - topY)) + 'px';
-    }
-    function up() {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-      if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
-      if (line.parentNode) line.parentNode.removeChild(line);
-      thSrc.classList.remove('th-dragging');
-      if (!targetKey) return;
-      var from = -1, i;
-      for (i = 0; i < cols.length; i++) if (cols[i].key === key) from = i;
-      if (from < 0) return;
-      var moved = cols.splice(from, 1)[0];
-      var ti = -1;
-      for (i = 0; i < cols.length; i++) if (cols[i].key === targetKey) ti = i;
-      if (ti >= 0) cols.splice(before ? ti : ti + 1, 0, moved);
-      render();
-    }
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
   }
 
   /* ── экран 9 «Итог · прогон сценариев» (по образцу КДС kds-grid story) ────
@@ -2228,7 +2550,7 @@
     if (setBtn) { openColMenu(setBtn); return; }
     if (colMenu && !(e.target.closest && e.target.closest('.mp-colmenu'))) closeColMenu();
     var thSort = e.target.closest ? e.target.closest('#thead .th-sort') : null;
-    if (thSort && !e.target.closest('.th-resizer') && !e.target.closest('.th-drag')) {
+    if (thSort && !e.target.closest('.th-resizer')) {
       toggleSort(thSort.getAttribute('data-col'));
       return;
     }
@@ -2283,6 +2605,7 @@
       closeColMenu();
       closeCreateMenu();
       closeColFilterMenu();
+      if (searchUi && !searchUi.field.hidden) { searchUi.reset(); render(); }
       ['ovCheck', 'ovSummary'].forEach(function (id) {
         var o = document.getElementById(id);
         if (o && o.classList.contains('is-open')) close(id);
@@ -2293,8 +2616,6 @@
   document.addEventListener('pointerdown', function (e) {
     var rz = e.target.closest ? e.target.closest('.th-resizer') : null;
     if (rz) { closeColFilterMenu(); startColResize(e, rz); return; }
-    var dh = e.target.closest ? e.target.closest('.th-drag') : null;
-    if (dh) { closeColFilterMenu(); startColDrag(e, dh); return; }
   });
   document.addEventListener('pointerover', function (e) {
     if (resizeState) return;
@@ -2336,6 +2657,49 @@
   syncPanelTop();
   });
 
+  /* поиск в шапке: круглая Search XS раскрывается в поле Search S шириной 360 px
+     (по образцу организма app-header-content); ищет по всем полям строки и составу документа,
+     работает вместе с фильтрами */
+  function initSearch() {
+    var btn = document.querySelector('.hc__search');
+    var field = document.getElementById('docSearch');
+    if (!btn || !field) return;
+    var input = field.querySelector('.hc-search__input');
+    var clear = field.querySelector('.hc-search__clear');
+    var closeBtn = field.querySelector('.hc-search__close');
+    if (!input) return;
+    function syncClear() { if (clear) clear.hidden = !input.value; }
+    function applySearch() { searchQuery = input.value || ''; syncClear(); render(); }
+    function openSearch() { btn.hidden = true; field.hidden = false; input.focus(); }
+    function closeSearch() {
+      var had = !!input.value || !!searchQuery;
+      input.value = '';
+      searchQuery = '';
+      syncClear();
+      field.hidden = true;
+      btn.hidden = false;
+      if (had) render();
+      btn.focus();
+    }
+    btn.addEventListener('click', openSearch);
+    btn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSearch(); } });
+    input.addEventListener('input', applySearch);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSearch(); } });
+    if (clear) {
+      clear.addEventListener('click', function () { input.value = ''; applySearch(); input.focus(); });
+      clear.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.value = ''; applySearch(); input.focus(); } });
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeSearch);
+      closeBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeSearch(); } });
+    }
+    searchUi = {
+      field: field, btn: btn, input: input, clear: clear,
+      reset: function () { input.value = ''; searchQuery = ''; syncClear(); field.hidden = true; btn.hidden = false; }
+    };
+  }
+
+  initSearch();
   buildQuickFilters();
   fitQuickFields();
   buildPanelFilters();
@@ -2360,6 +2724,8 @@
   var scrollHost = document.querySelector('#panel .frame') || document.querySelector('.frame');
   if (scrollHost) scrollHost.addEventListener('scroll', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
   window.addEventListener('resize', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); positionStoryRail(); });
+  var tblScroll = document.querySelector('.mp-tbl');
+  if (tblScroll) tblScroll.addEventListener('scroll', syncTotalsLayout);
 
   /* каркас страницы: переменные CSS для кадра (верх / перелив вправо) нужны на любом экране,
      не только когда открыта правая панель — иначе кадр не знает, сколько ему высоты.
