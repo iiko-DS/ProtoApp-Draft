@@ -16,11 +16,11 @@
 <link rel="stylesheet" href="../Design-System/components-web/guide/guide.css?v=19">
 <style>
   /* лента комментариев как в мессенджере: главное — текст обычным шрифтом; автор/время/статус мелко в шапке, действия — в меню «⋮» */
-  .c-wrap { max-width: 1120px; margin: 0 auto; padding: 16px 24px 44px; box-sizing: border-box; }
-  .c-wrap .g-title { font-size: 28px; line-height: 36px; margin: 6px 0 4px; }
-  .c-wrap .g-lead { font-size: 14px; line-height: 20px; margin: 0 0 14px; max-width: 860px; color: var(--ds-color-text-secondary, #616161); }
-  /* Шапка каталога: компактные переключатели разделов слева, действия страницы справа; фильтры — отдельной строкой */
-  .c-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
+  .c-wrap { max-width: 1120px; margin: 0 auto; padding: 12px 24px 44px; box-sizing: border-box; }
+  .c-wrap .g-title { font-size: 24px; line-height: 30px; margin: 0 0 2px; }
+  .c-wrap .g-lead { font-size: 13px; line-height: 18px; margin: 0 0 10px; max-width: 860px; color: var(--ds-color-text-secondary, #616161); }
+  /* Шапка каталога: компактные переключатели разделов, статистика и действия страницы в одной строке; фильтры — отдельной строкой */
+  .c-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 10px; }
   .c-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .c-chip { box-sizing: border-box; font: 500 13px/18px Roboto, Arial, sans-serif; padding: 5px 12px; border-radius: 16px;
     border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; color: var(--ds-color-text-primary, #333); cursor: pointer; }
@@ -28,11 +28,12 @@
   .c-chip[aria-pressed="true"] { background: #e8f0ff; border-color: #448aff; color: #2c4a9a; }
   .c-chip__n { margin-left: 6px; color: #8a8f9c; }
   .c-chip[aria-pressed="true"] .c-chip__n { color: #2c4a9a; }
-  .c-actions { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
-  .c-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 0 0 16px; }
+  .c-actions { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; margin-left: auto; }
+  .c-stats { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; margin: 0; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
   .c-filter { flex: 0 0 auto; }
   .c-filter--project { width: 240px; }
-  .c-filter--search { width: 320px; }
+  .c-filter--search { width: 280px; }
   /* DS Select: поле-комбобокс (ds-select-form) + выпадающий список пунктов (ds-select-container / ds-select-item) */
   .c-sel { position: relative; }
   .c-sel .ds-select-form { width: 100%; background: transparent; }
@@ -40,26 +41,26 @@
   .c-sel .ds-select-form .ds-input { width: 100%; }
   .c-sel .ds-input__frame { cursor: pointer; }
   .c-sel .ds-input__field { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .c-sel__pop { position: absolute; left: 0; top: calc(100% + 2px); z-index: 40; width: 100%; min-width: 240px;
+  .c-sel .ds-input--s .ds-input__field { font-size: 14px; line-height: 20px; }
+  .c-sel__pop { position: absolute; left: 0; top: calc(100% + 2px); z-index: 40; width: 100%; min-width: 100%;
     min-height: 0; max-height: 320px; overflow-y: auto; }
   .c-sel__pop .ds-select-item { width: 100%; cursor: pointer; align-items: flex-start; }
   .c-sel__pop .ds-select-item__label { white-space: normal; font-size: 14px; line-height: 20px; color: var(--ds-color-select-item-text-color, #333333); }
   .c-sel__pop .ds-select-item--back-selected { background: var(--ds-color-select-item-selected-back-selected, #f5f9ff); }
   /* DS Search: поле поиска (ds-search) — иконка-лупа, поле ввода, крестик очистки */
-  .ds-search.c-filter--search { width: 320px; height: 48px; box-sizing: border-box; }
+  .ds-search.c-filter--search { width: 280px; height: 36px; box-sizing: border-box; }
   .c-search.ds-search__label { flex: 1 1 auto; min-width: 0; width: 100%; margin: 0; padding: 0; border: 0; outline: 0;
     box-shadow: none; background: transparent; font-family: inherit; color: var(--ds-color-text-primary, #333); }
+  .ds-search--s .c-search.ds-search__label { font-size: 14px; line-height: 20px; }
   .c-search.ds-search__label::placeholder { color: var(--ds-color-search-focus-text-color, #d6d6d6); opacity: 1; }
   .ds-search.c-filter--search:focus-within { border-color: var(--ds-color-search-focus-border-color, #448aff); }
-  .c-search__clear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  .c-search__clear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;
     padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ds-color-icon-primary, #616161); cursor: pointer; }
   .c-search__clear[hidden] { display: none !important; }
-  .c-filters .c-reset { margin-bottom: 6px; }
   .c-pending { font: 500 12px/16px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5;
     border: 1px solid #f0d9b5; border-radius: 8px; padding: 4px 8px; display: inline-flex; gap: 8px; align-items: center; }
   .c-pending[hidden] { display: none; }
   .c-pending button { border: 0; background: none; color: #2c4a9a; font: 600 12px/16px Roboto, Arial, sans-serif; cursor: pointer; text-decoration: underline; padding: 0; }
-  .c-stats { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; margin: 0 0 12px; }
   .c-group { margin: 0 0 16px; border: 1px solid #e3e6ea; border-radius: 12px; background: #fff; }
   .c-group__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; min-height: 46px; border-bottom: 1px solid #eef0f3; }
   .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
@@ -75,8 +76,8 @@
   .c-item--sel { background: #f3f8ff; }
   .c-item--sel:hover { background: #eaf2ff; }
   .c-check { flex: 0 0 20px; width: 20px; height: 20px; gap: 0; margin: 0; }
-  .c-bulk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
-    min-height: 56px; box-sizing: border-box; margin: 0 0 12px; padding: 10px 16px; background: #fff; border: 1px solid #e6e9ee; border-radius: 12px; }
+  .c-bulk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    min-height: 44px; box-sizing: border-box; margin: 0 0 10px; padding: 4px 12px; background: #fff; border: 1px solid #e6e9ee; border-radius: 12px; }
   .c-bulk.is-sel { background: #eef4ff; border-color: #c9dcff; box-shadow: 0 2px 8px rgba(31, 35, 40, .06); }
   .c-bulk__sel { display: inline-flex; align-items: center; gap: 4px; }
   .c-bulk__n { font: 500 13px/18px Roboto, Arial, sans-serif; color: #2c4a9a; white-space: nowrap; }
@@ -124,14 +125,13 @@
 </head>
 <body>
 <header class="g-topbar">
-  <a class="g-home" href="../Design-System/index.html" aria-label="На главную страницу дизайн-системы"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-home" data-ds-icon="1" aria-hidden="true"></span></span></a>
   <span class="g-topbar__title">Все комментарии</span>
   <span class="g-topbar__note">Прототипы ProtoApp-Draft · собираются в облако — список у всех один</span>
 </header>
 
 <main class="c-wrap" id="main">
   <h1 class="g-title">Все комментарии</h1>
-  <p class="g-lead">Комментарии со всех страниц прототипов ProtoApp-Draft (Склад, VIT, КДС, survey) — это чек-лист доработок: пока комментарий «Открыт», он в списке; отработали — «Закрыть», и он уходит в «Архив» (оттуда можно вернуть). «Скопировать для ИИ» — вставить замечание в чат, чтобы прототип поправили. Облако общее: что оставили вы или коллеги из любого браузера — видно здесь, список обновляется сам.</p>
+  <p class="g-lead">Комментарии со всех страниц прототипов ProtoApp-Draft — чек-лист доработок: «Закрыть» → в «Архив», «Скопировать для ИИ» → в чат.</p>
 
   <div class="c-head">
     <div class="c-chips" role="group" aria-label="Какие комментарии показать">
@@ -139,6 +139,7 @@
       <button type="button" class="c-chip" data-filter="done" aria-pressed="false">Архив<span class="c-chip__n"></span></button>
       <button type="button" class="c-chip" data-filter="all" aria-pressed="false">Все<span class="c-chip__n"></span></button>
     </div>
+    <p class="c-stats" role="status"></p>
     <div class="c-actions">
       <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
       <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-act="export"><span class="ds-btn__label">Экспорт</span></button>
@@ -149,11 +150,10 @@
 
   <div class="c-filters">
     <div class="c-sel c-filter c-filter--project" data-f="project">
-      <div class="ds-select-form ds-select-form--m ds-select-form--populated" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Проект" data-sel-field>
-        <div class="ds-input ds-input--m ds-input--populated">
+      <div class="ds-select-form ds-select-form--s ds-select-form--populated" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Проект" data-sel-field>
+        <div class="ds-input ds-input--s ds-input--populated">
           <div class="ds-input__frame">
             <div class="ds-input__content">
-              <span class="ds-input__label">Проект</span>
               <span class="ds-input__field" data-sel-value>Все проекты</span>
             </div>
             <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
@@ -164,16 +164,14 @@
         <div class="ds-select-container__content"></div>
       </div>
     </div>
-    <div class="ds-search ds-search--m c-filter c-filter--search" role="search">
+    <div class="ds-search ds-search--s c-filter c-filter--search" role="search">
       <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-search" data-ds-icon="1" aria-hidden="true"></span></span></span>
       <input class="ds-search__label c-search" type="text" placeholder="Поиск: текст, автор, страница" aria-label="Поиск комментариев">
       <span class="ds-search__right-icon"><button type="button" class="c-search__clear" aria-label="Очистить поиск" hidden><span class="ds-icon-size ds-icon-size--state"><span class="material-icons i-close" data-ds-icon="1" aria-hidden="true"></span></span></button></span>
     </div>
-    <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--text c-reset" data-act="reset" hidden><span class="ds-btn__label">Сбросить фильтры</span></button>
     <span class="c-pending" hidden></span>
   </div>
 
-  <p class="c-stats" role="status"></p>
   <div class="c-bulk" role="region" aria-label="Массовые действия с выбранными комментариями">
     <label class="ds-checkbox c-bulk__allw"><input class="ds-checkbox__input c-bulk__all" type="checkbox"><span class="ds-checkbox__box"></span><span class="ds-checkbox__label">Выбрать все</span></label>
     <span class="c-bulk__sel" hidden>
@@ -680,7 +678,10 @@
     var found = null;
     opts.forEach(function (o) { if (o.value === value) found = o; });
     var v = root.querySelector('[data-sel-value]');
-    if (v) v.textContent = found ? found.label : (opts[0] ? opts[0].label : '');
+    var field = root.querySelector('[data-sel-field]');
+    var pref = field ? (field.getAttribute('data-sel-prefix') || '') : '';
+    var label = found ? found.label : (opts[0] ? opts[0].label : '');
+    if (v) v.textContent = (pref ? pref + ': ' : '') + label;
   }
   function renderSelectOptions(root, options, value) {
     root.__options = options;
@@ -739,8 +740,7 @@
     var open = all.filter(function (r) { return !r.c.done; }).length;
     var pages = {};
     all.forEach(function (r) { pages[r.page] = 1; });
-    statsEl.textContent = 'Комментариев: ' + all.length + ' (открытых ' + open + ', в архиве ' + (all.length - open) + ') · ' +
-      'страниц: ' + Object.keys(pages).length + ' · сервер: ' + serverState +
+    statsEl.textContent = 'Комментариев: ' + all.length + ' · страниц: ' + Object.keys(pages).length + ' · сервер: ' + serverState +
       (visible.length !== all.length ? ' · показано: ' + visible.length : '');
     var tabCounts = { open: open, done: all.length - open, all: all.length };
     document.querySelectorAll('.c-chip[data-filter]').forEach(function (chip) {
@@ -752,8 +752,6 @@
     document.querySelectorAll('.c-sel[data-f]').forEach(function (root) {
       selectDisplay(root, facet[root.getAttribute('data-f')] || '');
     });
-    var resetBtn = document.querySelector('[data-act=reset]');
-    if (resetBtn) resetBtn.hidden = !(filter !== 'open' || query || facet.project);
     updatePendingBar(all);
     updateBulkBar(visible);
 
@@ -1183,16 +1181,6 @@
   document.addEventListener('click', function (e) {
     if (!e.target || !e.target.closest) return;
     if (!e.target.closest('.c-sel')) closeSelects();
-  });
-  document.querySelector('[data-act=reset]').addEventListener('click', function () {
-    facet.project = '';
-    query = '';
-    filter = 'open';
-    selected = {};
-    document.querySelector('.c-search').value = '';
-    var sc = document.querySelector('.c-search__clear');
-    if (sc) sc.hidden = true;
-    render();
   });
   var search = document.querySelector('.c-search');
   var searchClear = document.querySelector('.c-search__clear');
