@@ -19,21 +19,41 @@
   .c-wrap { max-width: 1120px; margin: 0 auto; padding: 16px 24px 44px; box-sizing: border-box; }
   .c-wrap .g-title { font-size: 28px; line-height: 36px; margin: 6px 0 4px; }
   .c-wrap .g-lead { font-size: 14px; line-height: 20px; margin: 0 0 14px; max-width: 860px; color: var(--ds-color-text-secondary, #616161); }
-  /* Шапка каталога: вкладки разделов слева, действия страницы справа; фильтры — отдельной строкой */
-  .c-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 0 0 14px;
-    border-bottom: 1px solid var(--ds-color-divider-solid-default-color, #e0e0e0); }
-  .c-head .ds-tabs { border-bottom: 0; }
-  .c-head .ds-tab .ds-tab__counter { margin-left: 6px; font-weight: 500; }
-  .c-head .ds-tab:not(.ds-tab--active) .ds-tab__counter { color: #8a8f9c; }
-  .c-actions { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; padding-bottom: 4px; }
+  /* Шапка каталога: компактные переключатели разделов слева, действия страницы справа; фильтры — отдельной строкой */
+  .c-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
+  .c-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .c-chip { box-sizing: border-box; font: 500 13px/18px Roboto, Arial, sans-serif; padding: 5px 12px; border-radius: 16px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; color: var(--ds-color-text-primary, #333); cursor: pointer; }
+  .c-chip:hover { border-color: #bdbdbd; }
+  .c-chip[aria-pressed="true"] { background: #e8f0ff; border-color: #448aff; color: #2c4a9a; }
+  .c-chip__n { margin-left: 6px; color: #8a8f9c; }
+  .c-chip[aria-pressed="true"] .c-chip__n { color: #2c4a9a; }
+  .c-actions { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
   .c-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 0 0 16px; }
   .c-filter { flex: 0 0 auto; }
   .c-filter--project { width: 240px; }
   .c-filter--search { width: 320px; }
-  .c-filter .ds-input__field { width: 100%; }
-  .c-filter .ds-input__icon { color: #8a8f9c; }
-  .c-select { appearance: none; -webkit-appearance: none; -moz-appearance: none; cursor: pointer; height: 24px; }
-  .c-filter .ds-input__frame { cursor: pointer; }
+  /* DS Select: поле-комбобокс (ds-select-form) + выпадающий список пунктов (ds-select-container / ds-select-item) */
+  .c-sel { position: relative; }
+  .c-sel .ds-select-form { width: 100%; background: transparent; }
+  .c-sel .ds-select-form:focus, .c-sel .ds-select-form:focus-visible { outline: none; }
+  .c-sel .ds-select-form .ds-input { width: 100%; }
+  .c-sel .ds-input__frame { cursor: pointer; }
+  .c-sel .ds-input__field { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-sel__pop { position: absolute; left: 0; top: calc(100% + 2px); z-index: 40; width: 100%; min-width: 240px;
+    min-height: 0; max-height: 320px; overflow-y: auto; }
+  .c-sel__pop .ds-select-item { width: 100%; cursor: pointer; align-items: flex-start; }
+  .c-sel__pop .ds-select-item__label { white-space: normal; font-size: 14px; line-height: 20px; color: var(--ds-color-select-item-text-color, #333333); }
+  .c-sel__pop .ds-select-item--back-selected { background: var(--ds-color-select-item-selected-back-selected, #f5f9ff); }
+  /* DS Search: поле поиска (ds-search) — иконка-лупа, поле ввода, крестик очистки */
+  .ds-search.c-filter--search { width: 320px; height: 48px; box-sizing: border-box; }
+  .c-search.ds-search__label { flex: 1 1 auto; min-width: 0; width: 100%; margin: 0; padding: 0; border: 0; outline: 0;
+    box-shadow: none; background: transparent; font-family: inherit; color: var(--ds-color-text-primary, #333); }
+  .c-search.ds-search__label::placeholder { color: var(--ds-color-search-focus-text-color, #d6d6d6); opacity: 1; }
+  .ds-search.c-filter--search:focus-within { border-color: var(--ds-color-search-focus-border-color, #448aff); }
+  .c-search__clear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+    padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ds-color-icon-primary, #616161); cursor: pointer; }
+  .c-search__clear[hidden] { display: none !important; }
   .c-filters .c-reset { margin-bottom: 6px; }
   .c-pending { font: 500 12px/16px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5;
     border: 1px solid #f0d9b5; border-radius: 8px; padding: 4px 8px; display: inline-flex; gap: 8px; align-items: center; }
@@ -114,10 +134,10 @@
   <p class="g-lead">Комментарии со всех страниц прототипов ProtoApp-Draft (Склад, VIT, КДС, survey) — это чек-лист доработок: пока комментарий «Открыт», он в списке; отработали — «Закрыть», и он уходит в «Архив» (оттуда можно вернуть). «Скопировать для ИИ» — вставить замечание в чат, чтобы прототип поправили. Облако общее: что оставили вы или коллеги из любого браузера — видно здесь, список обновляется сам.</p>
 
   <div class="c-head">
-    <div class="ds-tabs" role="tablist" aria-label="Какие комментарии показать">
-      <button type="button" class="ds-tab ds-tab--active" role="tab" aria-selected="true" data-filter="open">Открытые<span class="ds-tab__counter"></span></button>
-      <button type="button" class="ds-tab" role="tab" aria-selected="false" data-filter="done">Архив<span class="ds-tab__counter"></span></button>
-      <button type="button" class="ds-tab" role="tab" aria-selected="false" data-filter="all">Все<span class="ds-tab__counter"></span></button>
+    <div class="c-chips" role="group" aria-label="Какие комментарии показать">
+      <button type="button" class="c-chip" data-filter="open" aria-pressed="true">Открытые<span class="c-chip__n"></span></button>
+      <button type="button" class="c-chip" data-filter="done" aria-pressed="false">Архив<span class="c-chip__n"></span></button>
+      <button type="button" class="c-chip" data-filter="all" aria-pressed="false">Все<span class="c-chip__n"></span></button>
     </div>
     <div class="c-actions">
       <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
@@ -128,25 +148,26 @@
   </div>
 
   <div class="c-filters">
-    <div class="ds-input ds-input--m c-filter c-filter--project">
-      <div class="ds-input__frame">
-        <div class="ds-input__content">
-          <span class="ds-input__label">Проект</span>
-          <select class="ds-input__field c-select" data-f="project" aria-label="Проект">
-            <option value="">Все проекты</option>
-          </select>
+    <div class="c-sel c-filter c-filter--project" data-f="project">
+      <div class="ds-select-form ds-select-form--m ds-select-form--populated" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Проект" data-sel-field>
+        <div class="ds-input ds-input--m ds-input--populated">
+          <div class="ds-input__frame">
+            <div class="ds-input__content">
+              <span class="ds-input__label">Проект</span>
+              <span class="ds-input__field" data-sel-value>Все проекты</span>
+            </div>
+            <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span></span>
+          </div>
         </div>
-        <span class="ds-input__icon"><span class="material-icons i-arrow_drop_down" data-ds-icon="1" aria-hidden="true"></span></span>
+      </div>
+      <div class="ds-select-container c-sel__pop" role="listbox" aria-label="Проект" data-sel-pop hidden>
+        <div class="ds-select-container__content"></div>
       </div>
     </div>
-    <div class="ds-input ds-input--m c-filter c-filter--search">
-      <div class="ds-input__frame">
-        <span class="ds-input__icon"><span class="material-icons i-search" data-ds-icon="1" aria-hidden="true"></span></span>
-        <div class="ds-input__content">
-          <span class="ds-input__label">Поиск</span>
-          <input class="ds-input__field c-search" type="search" placeholder="текст, автор, страница" aria-label="Поиск">
-        </div>
-      </div>
+    <div class="ds-search ds-search--m c-filter c-filter--search" role="search">
+      <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons i-search" data-ds-icon="1" aria-hidden="true"></span></span></span>
+      <input class="ds-search__label c-search" type="text" placeholder="Поиск: текст, автор, страница" aria-label="Поиск комментариев">
+      <span class="ds-search__right-icon"><button type="button" class="c-search__clear" aria-label="Очистить поиск" hidden><span class="ds-icon-size ds-icon-size--state"><span class="material-icons i-close" data-ds-icon="1" aria-hidden="true"></span></span></button></span>
     </div>
     <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--text c-reset" data-act="reset" hidden><span class="ds-btn__label">Сбросить фильтры</span></button>
     <span class="c-pending" hidden></span>
@@ -632,17 +653,73 @@
     });
     return all;
   }
+  /* DS Select: поле-комбобокс (.ds-select-form) + выпадающий список пунктов (.ds-select-container / .ds-select-item) */
+  function closeSelects(except) {
+    document.querySelectorAll('.c-sel').forEach(function (root) {
+      if (root === except) return;
+      var pop = root.querySelector('[data-sel-pop]');
+      var field = root.querySelector('[data-sel-field]');
+      if (pop) pop.hidden = true;
+      if (field) field.setAttribute('aria-expanded', 'false');
+      var icon = root.querySelector('[data-sel-field] .ds-input__icon .material-icons');
+      if (icon) icon.className = 'material-icons i-arrow_drop_down';
+    });
+  }
+  function openSelect(root) {
+    closeSelects(root);
+    var pop = root.querySelector('[data-sel-pop]');
+    var field = root.querySelector('[data-sel-field]');
+    if (!pop || !field) return;
+    pop.hidden = false;
+    field.setAttribute('aria-expanded', 'true');
+    var icon = field.querySelector('.ds-input__icon .material-icons');
+    if (icon) icon.className = 'material-icons i-arrow_drop_up';
+  }
+  function selectDisplay(root, value) {
+    var opts = root.__options || [];
+    var found = null;
+    opts.forEach(function (o) { if (o.value === value) found = o; });
+    var v = root.querySelector('[data-sel-value]');
+    if (v) v.textContent = found ? found.label : (opts[0] ? opts[0].label : '');
+  }
+  function renderSelectOptions(root, options, value) {
+    root.__options = options;
+    var pop = root.querySelector('[data-sel-pop]');
+    var list = pop && pop.querySelector('.ds-select-container__content');
+    if (list) {
+      list.innerHTML = '';
+      options.forEach(function (o) {
+        var sel = o.value === value;
+        var item = document.createElement('div');
+        item.className = 'ds-select-item ds-select-item--false' + (sel ? ' ds-select-item--back-selected' : '');
+        item.setAttribute('role', 'option');
+        item.setAttribute('tabindex', '-1');
+        item.setAttribute('aria-selected', sel ? 'true' : 'false');
+        var lab = document.createElement('span');
+        lab.className = 'ds-select-item__label';
+        lab.textContent = o.label;
+        item.appendChild(lab);
+        item.addEventListener('click', function (e) {
+          e.stopPropagation();
+          closeSelects();
+          facet[root.getAttribute('data-f')] = o.value;
+          selected = {};
+          render();
+        });
+        list.appendChild(item);
+      });
+    }
+    selectDisplay(root, value);
+  }
   function fillProjectFilter(all) {
-    var sel = document.querySelector('[data-f=project]');
-    if (!sel) return;
+    var root = document.querySelector('.c-sel[data-f=project]');
+    if (!root) return;
     var projects = {};
     all.forEach(function (r) { var p = metaOf(r.page).project; if (p) projects[p] = 1; });
     var names = Object.keys(projects).sort(function (a, b) { return a.localeCompare(b, 'ru'); });
-    var current = sel.value;
-    sel.innerHTML = '<option value="">Все проекты</option>' + names.map(function (n) {
-      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
-    }).join('');
-    if (current && projects[current]) sel.value = current;
+    if (facet.project && !projects[facet.project]) facet.project = '';
+    var opts = [{ value: '', label: 'Все проекты' }].concat(names.map(function (n) { return { value: n, label: n }; }));
+    renderSelectOptions(root, opts, facet.project);
   }
   function updatePendingBar(all) {
     var bar = document.querySelector('.c-pending');
@@ -666,10 +743,14 @@
       'страниц: ' + Object.keys(pages).length + ' · сервер: ' + serverState +
       (visible.length !== all.length ? ' · показано: ' + visible.length : '');
     var tabCounts = { open: open, done: all.length - open, all: all.length };
-    document.querySelectorAll('.ds-tab[data-filter]').forEach(function (tab) {
-      var f = tab.getAttribute('data-filter');
-      var counter = tab.querySelector('.ds-tab__counter');
+    document.querySelectorAll('.c-chip[data-filter]').forEach(function (chip) {
+      var f = chip.getAttribute('data-filter');
+      var counter = chip.querySelector('.c-chip__n');
       if (counter) counter.textContent = tabCounts[f] != null ? String(tabCounts[f]) : '';
+      chip.setAttribute('aria-pressed', f === filter ? 'true' : 'false');
+    });
+    document.querySelectorAll('.c-sel[data-f]').forEach(function (root) {
+      selectDisplay(root, facet[root.getAttribute('data-f')] || '');
     });
     var resetBtn = document.querySelector('[data-act=reset]');
     if (resetBtn) resetBtn.hidden = !(filter !== 'open' || query || facet.project);
@@ -1076,41 +1157,62 @@
       .then(function () { busy = false; render(); }, function () { busy = false; render(); });
   }
 
-  document.querySelectorAll('.ds-tab[data-filter]').forEach(function (tab) {
-    tab.addEventListener('click', function () {
-      filter = tab.getAttribute('data-filter');
+  document.querySelectorAll('.c-chip[data-filter]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      filter = chip.getAttribute('data-filter');
       selected = {};
-      document.querySelectorAll('.ds-tab[data-filter]').forEach(function (x) {
-        var on = x === tab;
-        x.classList.toggle('ds-tab--active', on);
-        x.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
       render();
     });
   });
-  document.querySelectorAll('.c-select').forEach(function (sel) {
-    sel.addEventListener('change', function () {
-      facet[sel.getAttribute('data-f')] = sel.value;
-      selected = {};
-      render();
+  document.querySelectorAll('.c-sel').forEach(function (root) {
+    var field = root.querySelector('[data-sel-field]');
+    if (!field) return;
+    field.addEventListener('click', function () {
+      var pop = root.querySelector('[data-sel-pop]');
+      if (pop && !pop.hidden) closeSelects(); else openSelect(root);
     });
+    field.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        openSelect(root);
+        var first = root.querySelector('[data-sel-pop] .ds-select-item--back-selected') || root.querySelector('[data-sel-pop] .ds-select-item');
+        if (first) first.focus();
+      } else if (e.key === 'Escape') closeSelects();
+    });
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    if (!e.target.closest('.c-sel')) closeSelects();
   });
   document.querySelector('[data-act=reset]').addEventListener('click', function () {
     facet.project = '';
     query = '';
     filter = 'open';
     selected = {};
-    document.querySelectorAll('.c-select').forEach(function (s) { s.value = ''; });
-    document.querySelectorAll('.ds-tab[data-filter]').forEach(function (x) {
-      var on = x.getAttribute('data-filter') === 'open';
-      x.classList.toggle('ds-tab--active', on);
-      x.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
     document.querySelector('.c-search').value = '';
+    var sc = document.querySelector('.c-search__clear');
+    if (sc) sc.hidden = true;
     render();
   });
   var search = document.querySelector('.c-search');
-  search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); selected = {}; render(); });
+  var searchClear = document.querySelector('.c-search__clear');
+  search.addEventListener('input', function () {
+    query = search.value.trim().toLowerCase();
+    selected = {};
+    if (searchClear) searchClear.hidden = !search.value;
+    render();
+  });
+  if (searchClear) {
+    searchClear.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    searchClear.addEventListener('click', function () {
+      search.value = '';
+      query = '';
+      selected = {};
+      searchClear.hidden = true;
+      render();
+      search.focus();
+    });
+  }
   document.querySelector('.c-bulk').addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-bulk]') : null;
     if (!b) return;
