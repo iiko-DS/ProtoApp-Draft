@@ -29,7 +29,6 @@
   .c-chip__n { margin-left: 6px; color: #8a8f9c; }
   .c-chip[aria-pressed="true"] .c-chip__n { color: #2c4a9a; }
   .c-actions { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; margin-left: auto; }
-  .c-stats { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; margin: 0; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; }
   .c-filter { flex: 0 0 auto; }
   .c-filter--project { width: 240px; }
@@ -62,20 +61,19 @@
   .c-pending[hidden] { display: none; }
   .c-pending button { border: 0; background: none; color: #2c4a9a; font: 600 12px/16px Roboto, Arial, sans-serif; cursor: pointer; text-decoration: underline; padding: 0; }
   .c-group { margin: 0 0 16px; border: 1px solid #e3e6ea; border-radius: 12px; background: #fff; }
-  .c-group__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; min-height: 46px; border-bottom: 1px solid #eef0f3; }
+  .c-group__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px 5px 16px; min-height: 40px; border-bottom: 1px solid #eef0f3; }
   .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
   .c-group__title { font: 500 15px/20px Roboto, Arial, sans-serif; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .c-group__title a { color: #448aff; text-decoration: none; }
-  .c-group__title a:hover { text-decoration: underline; }
+  .c-group__open { text-decoration: none; }
   .c-group__path { display: none; }
   .c-group__aside { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
   .c-group__count { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; white-space: nowrap; }
-  .c-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 10px 12px 16px; border-top: 1px solid #eef0f3; }
+  .c-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px 8px 16px; border-top: 1px solid #eef0f3; }
   .c-item:first-of-type { border-top: 0; }
   .c-item:hover { background: #fafbfc; }
   .c-item--sel { background: #f3f8ff; }
   .c-item--sel:hover { background: #eaf2ff; }
-  .c-check { flex: 0 0 20px; width: 20px; height: 20px; gap: 0; margin: 0; }
+  .c-check { flex: 0 0 20px; width: 20px; height: 20px; gap: 0; margin: 4px 0 0; }
   .c-bulk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
     min-height: 44px; box-sizing: border-box; margin: 0 0 10px; padding: 4px 12px; background: #fff; border: 1px solid #e6e9ee; border-radius: 12px; }
   .c-bulk.is-sel { background: #eef4ff; border-color: #c9dcff; box-shadow: 0 2px 8px rgba(31, 35, 40, .06); }
@@ -99,7 +97,7 @@
   .c-acts .ct-more--primary:hover { background: #e8f0ff; color: #1b3a8a; }
   .ct-more:focus-visible { outline: 2px solid #448aff; outline-offset: 1px; }
   .c-group__aside .ct-more { margin-left: 0; }
-  .ct-text { font: 400 14px/20px Roboto, Arial, sans-serif; color: #1f2328; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 860px; margin: 1px 0 0; }
+  .ct-text { font: 400 14px/20px Roboto, Arial, sans-serif; color: #1f2328; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 860px; margin: 0; }
   .c-quote { font: 400 12px/16px Roboto, Arial, sans-serif; color: #7a808c; border-left: 3px solid #ffd54f; padding-left: 8px; margin: 2px 0 3px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-shots { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
   .c-shots img { width: 72px; height: 48px; box-sizing: border-box; object-fit: cover; border-radius: 4px; border: 1px solid #dcdfe4; cursor: zoom-in; display: block; }
@@ -139,7 +137,6 @@
       <button type="button" class="c-chip" data-filter="done" aria-pressed="false">Архив<span class="c-chip__n"></span></button>
       <button type="button" class="c-chip" data-filter="all" aria-pressed="false">Все<span class="c-chip__n"></span></button>
     </div>
-    <p class="c-stats" role="status"></p>
     <div class="c-actions">
       <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
       <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-act="export"><span class="ds-btn__label">Экспорт</span></button>
@@ -211,7 +208,6 @@
   var REALTIME_MS = 15000;
 
   var listEl = document.getElementById('list');
-  var statsEl = document.querySelector('.c-stats');
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -738,10 +734,6 @@
     var visible = all.filter(matches);
     fillProjectFilter(all);
     var open = all.filter(function (r) { return !r.c.done; }).length;
-    var pages = {};
-    all.forEach(function (r) { pages[r.page] = 1; });
-    statsEl.textContent = 'Комментариев: ' + all.length + ' · страниц: ' + Object.keys(pages).length + ' · сервер: ' + serverState +
-      (visible.length !== all.length ? ' · показано: ' + visible.length : '');
     var tabCounts = { open: open, done: all.length - open, all: all.length };
     document.querySelectorAll('.c-chip[data-filter]').forEach(function (chip) {
       var f = chip.getAttribute('data-filter');
@@ -775,12 +767,11 @@
       box.className = 'c-group';
       var href = pageHref(page);
       box.innerHTML = '<div class="c-group__head"><div class="c-group__info"><h2 class="c-group__title" title="' + esc(page) + '">' +
-        (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(pageTitle(page)) + '</a>' : esc(pageTitle(page))) +
+        esc(pageTitle(page)) +
         '</h2><span class="c-group__count">' + items.length + '</span></div>' +
-        '<div class="c-group__aside"></div></div>';
-      if (href) {
-        box.querySelector('.c-group__aside').appendChild(iconBtn('open_in_new', 'Открыть страницу', false, function () { window.open(href, '_blank', 'noopener'); }));
-      }
+        '<div class="c-group__aside">' +
+        (href ? '<a class="ct-more c-group__open" href="' + esc(href) + '" target="_blank" rel="noopener" title="Открыть страницу" aria-label="Открыть страницу"><span class="material-icons i-open_in_new" data-ds-icon="1" aria-hidden="true"></span></a>' : '') +
+        '</div></div>';
       items.forEach(function (r) { box.appendChild(item(r)); });
       listEl.appendChild(box);
     });
