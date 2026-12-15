@@ -13,71 +13,70 @@
 <link rel="stylesheet" href="../Design-System/icons/icons.css">
 <link rel="stylesheet" href="../Design-System/components-web/guide/guide.css?v=19">
 <style>
-  /* компактная вёрстка: шапка-тулбар в одну строку, группа — узкая шапка, комментарий — одна строка (текст + автор/дата слева, статус и действия справа) */
-  .c-wrap { max-width: 1120px; margin: 0 auto; padding: 8px 20px 36px; }
-  .c-wrap .g-title { font-size: 24px; line-height: 30px; margin: 2px 0 2px; }
-  .c-wrap .g-lead { font-size: 13px; line-height: 18px; margin: 0 0 8px; max-width: 920px; }
-  .c-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 6px; }
-  .c-chip { font: 500 12px/16px Roboto, Arial, sans-serif; padding: 4px 10px; border-radius: 14px;
+  /* спокойная средней плотности вёрстка: комментарий — главное (крупнее и жирнее), служебное (автор, дата, статус, действия) — справа мелким */
+  .c-wrap { max-width: 1240px; margin: 0 auto; padding: 16px 24px 44px; box-sizing: border-box; }
+  .c-wrap .g-title { font-size: 28px; line-height: 36px; margin: 6px 0 4px; }
+  .c-wrap .g-lead { font-size: 14px; line-height: 20px; margin: 0 0 14px; max-width: 940px; color: var(--ds-color-text-secondary, #616161); }
+  .c-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 8px; }
+  .c-chip { box-sizing: border-box; font: 500 13px/18px Roboto, Arial, sans-serif; padding: 5px 12px; border-radius: 16px;
     border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; color: var(--ds-color-text-primary, #333); cursor: pointer; }
   .c-chip[aria-pressed="true"] { background: #e8f0ff; border-color: #448aff; color: #2c4a9a; }
-  .c-search { height: 28px; min-width: 180px; flex: 1 1 180px; max-width: 280px; padding: 0 8px;
-    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; font: 400 12px/18px Roboto, Arial, sans-serif; }
-  .c-actions { display: flex; gap: 6px; margin-left: auto; align-items: center; }
-  .c-actions .ds-btn, .c-toolbar .ds-btn { height: 28px; min-height: 28px; padding: 0 10px; font-size: 12px; line-height: 24px; }
-  .c-field { display: inline-flex; align-items: center; gap: 4px; font: 400 12px/16px Roboto, Arial, sans-serif; color: #757575; }
-  .c-select { height: 28px; padding: 0 6px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px;
-    font: 400 12px/18px Roboto, Arial, sans-serif; color: #333; background: #fff; }
+  .c-search { box-sizing: border-box; height: 34px; min-width: 200px; flex: 1 1 200px; max-width: 320px; padding: 0 10px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; font: 400 13px/18px Roboto, Arial, sans-serif; }
+  .c-actions { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+  .c-toolbar .ds-btn { height: 34px; min-height: 34px; padding: 0 12px; font-size: 13px; }
+  .c-field { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/16px Roboto, Arial, sans-serif; color: #757575; }
+  .c-select { box-sizing: border-box; height: 34px; padding: 0 8px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px;
+    font: 400 13px/18px Roboto, Arial, sans-serif; color: #333; background: #fff; }
   .c-pending { margin-left: auto; font: 500 12px/16px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5;
-    border: 1px solid #f0d9b5; border-radius: 8px; padding: 2px 8px; display: inline-flex; gap: 8px; align-items: center; }
+    border: 1px solid #f0d9b5; border-radius: 8px; padding: 4px 8px; display: inline-flex; gap: 8px; align-items: center; }
   .c-pending[hidden] { display: none; }
   .c-pending button { border: 0; background: none; color: #2c4a9a; font: 600 12px/16px Roboto, Arial, sans-serif; cursor: pointer; text-decoration: underline; padding: 0; }
-  .c-stats { font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); margin: 0 0 6px; }
-  .c-group { margin: 0 0 10px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; background: #fff; }
-  .c-group__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px 2px 12px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); min-height: 30px; }
-  .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
-  .c-group__title { font: 500 13px/18px Roboto, Arial, sans-serif; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-stats { font: 400 13px/18px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); margin: 0 0 12px; }
+  .c-group { margin: 0 0 16px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 10px; background: #fff; }
+  .c-group__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; min-height: 48px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+  .c-group__title { font: 500 15px/20px Roboto, Arial, sans-serif; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-group__title a { color: #448aff; text-decoration: none; }
   .c-group__title a:hover { text-decoration: underline; }
   .c-group__path { display: none; }
-  .c-group__aside { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+  .c-group__aside { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
   .c-group__count { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; white-space: nowrap; }
-  .c-item { display: flex; align-items: center; gap: 12px; padding: 1px 4px 1px 12px; border-top: 1px solid #f0f1f3; min-height: 34px; }
+  .c-item { box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 10px 8px 10px 16px; min-height: 52px; border-top: 1px solid #eef0f3; }
   .c-item:first-of-type { border-top: 0; }
-  .c-item--done .c-item__main { opacity: .55; }
-  .c-item__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; padding: 3px 0; }
-  .c-item__line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
-  .c-quote { font: 400 11px/14px Roboto, Arial, sans-serif; color: #8a8f9c; border-left: 2px solid #ffd54f; padding-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .c-body { font: 500 14px/20px Roboto, Arial, sans-serif; color: #1a1a1a; white-space: pre-wrap; word-break: break-word; }
-  .c-meta { font: 400 11px/16px Roboto, Arial, sans-serif; color: #9aa0ab; white-space: nowrap; }
-  .c-item__side { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
-  .c-item__side .ds-btn { height: 26px; min-height: 26px; padding: 0 8px; margin: 0 2px; font-size: 12px; line-height: 22px; }
-  .c-status { font: 500 10px/16px Roboto, Arial, sans-serif; padding: 1px 6px; border-radius: 9px; white-space: nowrap; }
+  .c-item--done .c-item__main { opacity: .5; }
+  .c-item__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .c-body { font: 500 15px/22px Roboto, Arial, sans-serif; color: #1a1a1a; white-space: pre-wrap; word-break: break-word; }
+  .c-quote { font: 400 12px/16px Roboto, Arial, sans-serif; color: #7a808c; border-left: 3px solid #ffd54f; padding-left: 8px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-item__side { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
+  .c-meta { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; white-space: nowrap; }
+  .c-status { font: 500 11px/16px Roboto, Arial, sans-serif; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
   .c-status--open { color: #2c4a9a; background: #e8f0ff; }
   .c-status--done { color: #4b5563; background: #eef0f3; }
+  .c-item__side .ds-btn { height: 32px; min-height: 32px; padding: 0 12px; font-size: 13px; margin: 0; }
   .c-item__actions { display: flex; gap: 0; align-items: center; }
-  .c-iconbtn { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #5f6672; font-size: 16px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .c-iconbtn { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #5f6672; font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .c-iconbtn:hover { background: #eef1f6; color: #222; }
   .c-iconbtn:focus-visible { outline: 2px solid #448aff; outline-offset: 1px; }
   .c-iconbtn--danger:hover { background: #fdecec; color: #c62828; }
   .c-item__flag { font: 500 10px/14px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5; border-radius: 6px; padding: 1px 5px; }
   .c-repo { font: 500 10px/14px Roboto, Arial, sans-serif; color: #2c4a9a; background: #e8f0ff; border-radius: 6px; padding: 1px 5px; }
   .c-shots { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
-  .c-shots img { width: 64px; height: 42px; box-sizing: border-box; object-fit: cover; border-radius: 4px; border: 1px solid #dcdfe4; cursor: zoom-in; display: block; }
+  .c-shots img { width: 72px; height: 48px; box-sizing: border-box; object-fit: cover; border-radius: 4px; border: 1px solid #dcdfe4; cursor: zoom-in; display: block; }
   .c-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
   .c-lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 8px; background: #fff; }
   .c-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px); background: #333; color: #fff;
     padding: 8px 14px; border-radius: 8px; font: 500 13px/18px Roboto, Arial, sans-serif; opacity: 0; pointer-events: none;
     transition: opacity .18s ease, transform .18s ease; z-index: 20; }
   .c-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .c-toolbar--filters { gap: 6px 10px; margin: 0 0 2px; }
-  @media (max-width: 760px) {
-    .c-item { flex-wrap: wrap; gap: 2px 8px; padding: 5px 10px; }
+  .c-toolbar--filters { gap: 8px 12px; margin: 0 0 4px; }
+  @media (max-width: 860px) {
+    .c-item { flex-wrap: wrap; gap: 4px 8px; padding: 10px 12px; }
     .c-item__main { flex: 1 1 100%; }
     .c-item__side { flex: 1 1 100%; justify-content: space-between; }
   }
   [hidden] { display: none !important; }
-  .c-empty { font: 400 14px/20px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); padding: 16px 4px; }
+  .c-empty { font: 400 14px/20px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); padding: 20px 4px; }
 </style>
 </head>
 <body>
@@ -100,12 +99,12 @@
         <option value="">Все</option>
       </select>
     </label>
-    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-act="reset"><span class="ds-btn__label">Сбросить</span></button>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-act="reset"><span class="ds-btn__label">Сбросить</span></button>
     <input type="search" class="c-search" placeholder="Поиск: текст, автор, страница" aria-label="Поиск">
     <span class="c-actions">
-      <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
-      <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-act="export"><span class="ds-btn__label">Экспорт</span></button>
-      <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" data-act="import"><span class="ds-btn__label">Импорт</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="export"><span class="ds-btn__label">Экспорт всех</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-act="import"><span class="ds-btn__label">Импорт</span></button>
       <input type="file" accept="application/json,.json" hidden>
     </span>
     <span class="c-pending" hidden></span>
@@ -649,8 +648,8 @@
     b.type = 'button';
     var style = kind || 'text';
     b.className = style === 'filled'
-      ? 'ds-btn ds-btn--s ds-btn--accent ds-btn--filled'
-      : (style === 'outlined' ? 'ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined' : 'ds-btn ds-btn--s ds-btn--neutral ds-btn--text');
+      ? 'ds-btn ds-btn--m ds-btn--accent ds-btn--filled'
+      : (style === 'outlined' ? 'ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined' : 'ds-btn ds-btn--m ds-btn--neutral ds-btn--text');
     var s = document.createElement('span');
     s.className = 'ds-btn__label';
     s.textContent = label;
