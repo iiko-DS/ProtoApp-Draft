@@ -288,19 +288,12 @@
     };
     es.onerror = function () { setServer('fail'); };
   }
+  /* Панель «Комментарии к экрану» — только комментарии этого браузера (localStorage).
+     Комментарии других людей в панель не подмешиваются: они уходят в облако и копятся
+     на общей странице «Все комментарии». Из облака берём только удаление: если комментарий
+     удалили на общей странице — убираем его и здесь. */
   function mergeItems() {
-    var local = loadItems();
-    var byId = {};
-    local.forEach(function (c) { if (c && c.id) byId[c.id] = c; });
-    Object.keys(cloud).forEach(function (id) {
-      var c = cloud[id];
-      if (!c || c.page !== PAGE || isTombstoned(id, c)) return;
-      var l = byId[id];
-      if (l && l.synced !== true) return;   /* неотправленная локальная версия важнее */
-      byId[id] = Object.assign({}, c, { synced: true });
-    });
-    Object.keys(byId).forEach(function (id) { if (isTombstoned(id, byId[id])) delete byId[id]; });
-    items = Object.keys(byId).map(function (k) { return byId[k]; });
+    items = loadItems().filter(function (c) { return c && c.id && !isTombstoned(c.id, c); });
     saveItems();
   }
   function push(c) {
@@ -609,7 +602,7 @@
             '<button class="proto-cmt__send" type="button" data-pcmt-send disabled>Добавить</button>' +
           '</div>' +
         '</div>' +
-        '<p class="proto-cmt__hint">Сохраняется в облаке — общий список видят дизайнеры из любого браузера. Ctrl+Enter — добавить.</p>';
+        '<p class="proto-cmt__hint">Здесь — только ваши комментарии из этого браузера. Все комментарии со всех браузеров собираются на общей странице «Все комментарии». Ctrl+Enter — добавить.</p>';
     }
     var author = panel.querySelector('[data-pcmt-author]');
     if (author && !author.value) {
