@@ -41,7 +41,7 @@
   ];
 
   /* копия первого экрана «фильтры в шапке таблицы»: иконка фильтра у столбца → меню значений */
-  var COLVARIANT = !!(document.body && document.body.classList.contains('mp-colfilter'));
+  function colVariant() { return !!(document.body && document.body.classList.contains('mp-colfilter')); }
   var CF_COLS = { type: ['type', 'status'], sup: ['sup'], rec: ['rec'], conc: ['conc'] };
   var KINDS = ['type', 'status', 'sup', 'rec', 'conc'];
   var QUICK = [
@@ -448,14 +448,15 @@
       var content = el('div', 'ds-text-ui__content');
       content.appendChild(el('span', 'ds-text-ui__list-item', col.title));
       var right = el('span', 'ds-text-ui__element-right');
+      var icons = [];
       if (sortable) {
         var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (active ? ' is-on' : ''));
         var glyph = el('span', 'material-icons', active && sortState.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
         glyph.setAttribute('aria-hidden', 'true');
         ico.appendChild(glyph);
-        right.appendChild(ico);
+        icons.push(ico);
       }
-      if (COLVARIANT && CF_COLS[col.key]) {
+      if (colVariant() && CF_COLS[col.key]) {
         var fico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-filter');
         fico.setAttribute('role', 'button');
         fico.setAttribute('tabindex', '0');
@@ -470,7 +471,19 @@
         fdot.hidden = !colFilterActive(col.key);
         fdot.setAttribute('aria-hidden', 'true');
         fico.appendChild(fdot);
-        right.appendChild(fico);
+        icons.push(fico);
+      }
+      /* две и более иконки рядом — групповой набор Icon group ДС (один ряд, один размер, зазор 8) */
+      if (icons.length > 1) {
+        var igroup = el('span', 'ds-icon-group');
+        icons.forEach(function (ic) {
+          var slot = el('span', 'ds-icon-group__icon');
+          slot.appendChild(ic);
+          igroup.appendChild(slot);
+        });
+        right.appendChild(igroup);
+      } else if (icons.length === 1) {
+        right.appendChild(icons[0]);
       }
       ui.appendChild(content);
       ui.appendChild(right);
@@ -1482,8 +1495,7 @@
       cnames.forEach(function (name, gi) {
         var rows = cgroups[name];
         var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
-        var p = expansionPanel('pcf' + gi, name + ': ' + rows.length + ' шт. · ' + (sum ? fmt(sum) : '—'),
-          true, 'ds-status--negative ds-status--text');
+        var p = expansionPanel('pcf' + gi, name + ': ' + rows.length + ' шт. · ' + (sum ? fmt(sum) : '—'), true);
         var ft = el('div', 'mp-panel-tbl');
         rows.forEach(function (d) {
           ft.appendChild(panelRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
@@ -1493,7 +1505,7 @@
         wrap.appendChild(p.root);
       });
       var failSect = el('div', 'mp-dlg-sect');
-      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--negative ds-status--text', 'Не будет проведено — ' + cannot.length));
+      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не будет проведено — ' + cannot.length));
       /* подсказка относится к этому списку — сразу под заголовком секции, над панелями (гайд Banners: баннер над содержимым) */
       failSect.appendChild(warnBanner());
       failSect.appendChild(wrap);
@@ -1547,7 +1559,7 @@
 
     if (cannot.length) {
       var failSect = el('div', 'mp-dlg-sect');
-      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--negative ds-status--text', 'Не будет проведено — ' + cannot.length));
+      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не будет проведено — ' + cannot.length));
       /* подсказка относится к этому списку — сразу под заголовком секции, над таблицей (гайд Banners: баннер над содержимым) */
       failSect.appendChild(warnBanner());
       var failTbl = el('div', 'mp-dlg-tbl');
@@ -1606,15 +1618,27 @@
     var fallback = panelHost();
     if (fallback) fallback.hidden = false;
   }
-  /* верх макета и его переполнение справа: панель не уходит ниже окна и не обрезается за правым краем */
+  /* верх макета, его переполнение справа и видимые границы макета: панель не уходит ниже окна и не обрезается
+     за правым краем; границы нужны диалогам — они открываются внутри макета, а не на всё окно */
   function syncPanelTop() {
     var hostPanel = document.getElementById('panel') || document.querySelector('.panel');
     if (!hostPanel) return;
     var rect = hostPanel.getBoundingClientRect();
     var top = Math.max(0, Math.round(rect.top));
     var overflowRight = Math.max(0, Math.round(rect.right - window.innerWidth));
+    var panelLeft = Math.max(0, Math.round(rect.left));
+    var panelRight = Math.max(0, Math.round(window.innerWidth - rect.right));
+    var panelBottom = 24;
+    var visW = Math.max(0, Math.round(Math.min(window.innerWidth, rect.right) - Math.max(0, rect.left)));
+    var visH = Math.max(0, Math.round(window.innerHeight - top - panelBottom));
     document.documentElement.style.setProperty('--app-rp-top', top + 'px');
     document.documentElement.style.setProperty('--app-rp-right', overflowRight + 'px');
+    document.documentElement.style.setProperty('--app-panel-top', top + 'px');
+    document.documentElement.style.setProperty('--app-panel-left', panelLeft + 'px');
+    document.documentElement.style.setProperty('--app-panel-right', panelRight + 'px');
+    document.documentElement.style.setProperty('--app-panel-bottom', panelBottom + 'px');
+    document.documentElement.style.setProperty('--app-panel-w', visW + 'px');
+    document.documentElement.style.setProperty('--app-panel-h', visH + 'px');
     /* высота кадра — ровно видимая область окна; ds-review пишет свой inline-height (814 от макета 1920),
        поэтому ставим размер сами и с !important — иначе кадр и подвал вылезают за окно */
     hostPanel.style.setProperty('height', Math.max(0, Math.round(window.innerHeight - top - 24)) + 'px', 'important');
@@ -1623,15 +1647,24 @@
     syncTotalsLayout();
   }
 
-  /* ширина кадра меняется при сворачивании/раскрытии левого меню — строка итогов и правые панели должны следовать за ней */
-  var frameResizeObserver = null;
+  /* ширина кадра меняется при сворачивании/раскрытии левого меню, а шапка ревью/хром/строка пунктов —
+     при переносе строк и смене экрана: пересчитываем границы макета и кадра по любому из них */
+  var layoutObserver = null;
+  var layoutObserved = [];
+  function observeLayoutEl(el) {
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!layoutObserver) layoutObserver = new ResizeObserver(function () { syncPanelTop(); });
+    if (layoutObserved.indexOf(el) >= 0) return;
+    layoutObserved.push(el);
+    layoutObserver.observe(el);
+  }
   function observeFrameWidth(hostPanel) {
-    if (frameResizeObserver || typeof ResizeObserver === 'undefined') return;
     var frameEl = hostPanel.querySelector ? hostPanel.querySelector('.frame') : null;
     if (!frameEl) frameEl = document.getElementById('frame');
-    if (!frameEl) return;
-    frameResizeObserver = new ResizeObserver(function () { syncPanelTop(); });
-    frameResizeObserver.observe(frameEl);
+    observeLayoutEl(frameEl);
+    observeLayoutEl(document.querySelector('.dsr-bar'));
+    observeLayoutEl(document.querySelector('.dsr-chrome'));
+    observeLayoutEl(document.querySelector('.mp-railbar'));
   }
 
   /* ── окно проверки ─────────────────────────────────────────────────────── */
@@ -1677,7 +1710,7 @@
 
     if (cannot.length) {
       var failSect = el('div', 'mp-dlg-sect');
-      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--negative ds-status--text', 'Не будет проведено — ' + cannot.length));
+      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не будет проведено — ' + cannot.length));
       /* подсказка относится к этому списку — сразу под заголовком секции, над таблицей (гайд Banners: баннер над содержимым) */
       failSect.appendChild(warnBanner());
       var failTbl = el('div', 'mp-dlg-tbl');
@@ -1711,6 +1744,9 @@
   }
 
   /* ── прогон и сводка ───────────────────────────────────────────────────── */
+  /* таймеры прогона — в модульных переменных: экран 10 (прогон сценария) снимает их при шагах */
+  var runTimer = null;
+  var runFinishTimer = null;
   function run() {
     closePanelCheck();
     close('ovCheck');
@@ -1718,8 +1754,10 @@
     if (!total) return;
     showSnackLoading(0, total);
 
+    if (runTimer) clearInterval(runTimer);
+    if (runFinishTimer) { clearTimeout(runFinishTimer); runFinishTimer = null; }
     var done = 0, failed = [];
-    var timer = setInterval(function () {
+    runTimer = setInterval(function () {
       var d = willPost[done];
       done++;
       if (done === total && d) {
@@ -1729,8 +1767,8 @@
       }
       showSnackLoading(done, total);
       if (done >= total) {
-        clearInterval(timer);
-        setTimeout(function () { finish(failed); }, 400);
+        clearInterval(runTimer); runTimer = null;
+        runFinishTimer = setTimeout(function () { runFinishTimer = null; finish(failed); }, 400);
       }
     }, 320);
   }
@@ -1771,7 +1809,7 @@
     }
     open('ovSummary');
     /* на странице с полосой Angular Material снекбар не используется: полоса доходит до 100 % и уходит */
-    if (setRunProgress(willPost.length, willPost.length)) {
+    if (runProgressMode && setRunProgress(willPost.length, willPost.length)) {
       var runBox = document.getElementById('runProgress');
       setTimeout(function () { if (runBox) runBox.hidden = true; }, 900);
       return;
@@ -1782,6 +1820,8 @@
 
   /* ── снекбар: ход прогона (complex) и результат (single) ───────────────── */
   var snackTimer = null;
+  /* прогон полосой Linear progress (состояние progressbar) вместо снекбара */
+  var runProgressMode = false;
   function plural(n, forms) {
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) return forms[2];
@@ -1805,7 +1845,7 @@
     return true;
   }
   function showSnackLoading(done, total) {
-    if (setRunProgress(done, total)) return;
+    if (runProgressMode && setRunProgress(done, total)) return;
     var box = $('#snack');
     if (!box) return;
     clearTimeout(snackTimer);
@@ -1885,7 +1925,26 @@
     cannot = drafts().filter(function (d) { return d.edo || d.noright; });
   }
 
+  /* 10-й экран: кнопка «Провести черновики (N)» — в шапке страницы, в группе кнопок рядом с «Обновить»
+     и «Создать» (основное действие «Создать» — крайнее справа, как в ДС) */
+  function syncPostButton() {
+    var btn = document.getElementById('btnPost');
+    var home = document.querySelector('.tha__right');
+    var actions = document.querySelector('.hc__actions');
+    if (!btn || !home || !actions) return;
+    if (colVariant()) {
+      var create = document.getElementById('btnCreate');
+      actions.insertBefore(btn, create && create.parentNode === actions ? create : null);
+    } else if (btn.parentNode !== home) {
+      home.appendChild(btn);
+    }
+  }
+
   function applyState(id, fromStory) {
+    storyCancelRun();
+    runProgressMode = id === 'progressbar';
+    document.body.classList.toggle('mp-colfilter', id === 'colfilter');
+    syncPostButton();
     if (!fromStory) stopStory();
     if (id === 'story') { startStory(); return; }
     cloneData();
@@ -1914,7 +1973,7 @@
       openPanelCheck();
     } else if (id === 'check' && postable().length) {
       if (panelHost()) openPanelCheckV1(); else openCheck();
-    } else if (id === 'progress' && postable().length) {
+    } else if ((id === 'progress' || id === 'progressbar') && postable().length) {
       /* кадр загрузки: снекбар ДС со счётчиком и полосой, без автозавершения */
       prepareRun();
       var shown = Math.max(1, Math.round(willPost.length * 0.44));
@@ -1928,7 +1987,7 @@
       willPost.slice(0, -1).forEach(function (d) { d.st = 'posted'; });
       if (last) failed.push({ d: last, why: 'документ уже проведён другим пользователем' });
       render();
-      finish(failed, true);
+      finish(failed, false);
     }
   }
 
@@ -2039,7 +2098,8 @@
     menu.appendChild(allItem);
     menu.appendChild(el('div', 'ds-divider'));
 
-    var list = el('div', 'mp-cfmenu__list');
+    var row = el('div', 'mp-cfmenu__row');
+    var list = el('div', 'ds-menu-container__content mp-cfmenu__list');
     var boxes = [];
     kinds.forEach(function (kind, gi) {
       if (gi > 0) list.appendChild(el('div', 'ds-divider'));
@@ -2072,7 +2132,15 @@
         });
       });
     });
-    menu.appendChild(list);
+    row.appendChild(list);
+    /* полоса прокрутки — компонент Scroll ДС (ds-scroll--v), как в Menu container на стенде Menu_DS:
+       ползунок и перетаскивание считает общий ds-patterns.js; родная полоса списка скрыта */
+    var scrollBar = el('div', 'ds-scroll ds-scroll--v mp-cfmenu__scroll');
+    scrollBar.setAttribute('aria-hidden', 'true');
+    scrollBar.hidden = true;
+    scrollBar.innerHTML = '<div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div>';
+    row.appendChild(scrollBar);
+    menu.appendChild(row);
     menu.appendChild(el('div', 'ds-divider'));
     var grp = el('div', 'ds-menu-container__button-group');
     var reset = el('button', 'ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined');
@@ -2144,6 +2212,7 @@
     if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
     menu.style.left = Math.round(left) + 'px';
     menu.style.top = Math.round(top) + 'px';
+    if (window.DSPatterns && window.DSPatterns.initScroll) window.DSPatterns.initScroll(list, scrollBar);
   }
 
   /* меню кнопки «Создать»: список документов, которые можно создать (Menu container ДС) */
@@ -2341,71 +2410,182 @@
     menu.style.top = Math.round(top) + 'px';
   }
 
-  /* ── экран 9 «Итог · прогон сценариев» (по образцу КДС kds-grid story) ────
-     Рельс пунктов справа: клик по пункту переходит к сценарию; кнопки ▶/■/↻ в панели
-     ревью запускают автопрогон; подпись шага — тёмная строка внизу кадра. */
-  var story = { on: false, i: 0, timer: null, paused: true, stepId: 0, cue: '' };
+  /* ── экран 10 «Итог · прогон сценариев» ──────────────────────────────────
+     В строке пунктов — сценарии прототипа; прогон проигрывает их на живом интерфейсе:
+     действия выполняются как у пользователя (клик по настоящей кнопке, реальный прогон
+     документов, реальная сводка, реальный быстрый фильтр). Строка пунктов вынесена из макета:
+     она отдельно встаёт между шапкой страницы (.dsr-bar) и самим макетом (.dsr-chrome + #panel),
+     без фона и рамки — не продолжение шапки.
+     ▶ / ■ / ↻ — в панели ревью (.dsr-bar). При открытии экрана прогон стоит на паузе — запуск ▶. */
+  var story = { on: false, i: 0, timer: null, paused: true, stepId: 0 };
   var STORY_STEPS = [
-    { ms: 3200, cue: 'Список документов: 26 строк, 13 типов; «Провести черновики (8)»', run: function () { applyState('default', true); } },
-    { ms: 3000, cue: 'Быстрый фильтр «Тип документа: Приходная накладная» — 9 строк, провести 6', run: function () { applyState('default', true); filter.type = ['Приходная накладная']; render(); } },
-    { ms: 3200, cue: '«Все фильтры» — правая панель со всеми 4 фильтрами, предзаполнена полосой', run: function () { applyState('default', true); filter.type = ['Приходная накладная']; render(); openFiltersPanel(); } },
-    { ms: 3000, cue: 'Фильтр «Поставщик: Магнит» — 3 строки, провести 2, точка на «Все фильтры»', run: function () { applyState('default', true); filter.sup = ['Магнит']; render(); } },
-    { ms: 4200, cue: 'Проверка перед проведением: «Будет проведено — 8» / «Не будет проведено — 4»', run: function () { applyState('panel', true); } },
-    { ms: 3200, cue: 'Проведение: снекбар прогресса «Проведено 4 из 8 · 50 %»', run: function () { applyState('progress', true); } },
-    { ms: 4200, cue: 'Сводка: «Проведено 7, не проведено 5»; статусы в списке обновлены', run: function () { applyState('summary', true); } },
-    { ms: 2600, cue: 'Нет черновиков под фильтром — кнопка «Провести черновики (0)» неактивна', run: function () { applyState('empty', true); } },
-    { ms: 2600, cue: 'Нет права проведения — кнопка массового проведения недоступна', run: function () { applyState('norights', true); } },
-    { ms: 4600, cue: 'Таблица: сортировка по «Номеру», настройки столбцов (видимость и порядок)', run: function () {
-      applyState('default', true);
-      sortState = { key: 'num', dir: 'asc' };
-      render();
-      var g = document.getElementById('btnColSettings');
-      if (g) openColMenu(g);
-    } }
+    { ms: 2400,
+      cue: 'Документы: накопившиеся черновики в списке',
+      run: function () { storyReset(); } },
+    { ms: 3600,
+      cue: 'Проверка состава пачки и сумм перед проведением',
+      run: function () { storyClick('#btnPost'); } },
+    { ms: 3000,
+      cue: 'Запуск проведения и прогресс по документам',
+      run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnConfirmPanel'); } },
+    { ms: 3600,
+      cue: 'Итог прогона: что проведено, что нет и почему',
+      run: function (instant) {
+        if (instant) { storySummary(); return; }
+        if (!document.querySelector('#ovSummary.is-open')) storySummary();
+      } },
+    { ms: 2800,
+      cue: 'Статусы в списке обновляются без перезагрузки',
+      run: function (instant) {
+        if (instant && !document.querySelector('#ovSummary.is-open')) storySummary();
+        storyClick('#ovSummary .ds-btn[data-close="ovSummary"]');
+        /* итоговый снекбар сводки не тянется в следующие пункты прогона */
+        hideSnack();
+      } },
+    { ms: 3000,
+      cue: 'Отбор черновиков фильтром по типу документа',
+      run: function () { storyQuickFilter('type', 'Приходная накладная'); } },
+    { ms: 3000,
+      cue: 'Пустой отбор — кнопка проведения неактивна',
+      run: function () { storyQuickFilter('status', 'posted'); } },
+    { ms: 2800,
+      cue: 'Без права проведения кнопка недоступна',
+      run: function () { applyState('norights', true); } }
   ];
 
   function storyRail() { return document.querySelector('.mp-rail'); }
 
-  function positionStoryRail() {
+  /* прогон документов идёт своим таймером: при переходе по шагам и смене экрана его снимаем */
+  function storyCancelRun() {
+    if (runTimer) { clearInterval(runTimer); runTimer = null; }
+    if (runFinishTimer) { clearTimeout(runFinishTimer); runFinishTimer = null; }
+  }
+  function storyReset() { storyCancelRun(); applyState('default', true); }
+  /* конечное состояние реального прогона — та же сводка «Проведено 7, не проведено 5» */
+  function storySummary() { storyCancelRun(); applyState('summary', true); }
+  /* кадр хода проведения: снекбар «Проведение документов · Проведено N из 8» */
+  function storyProgress() { storyCancelRun(); applyState('progress', true); }
+  function storyClick(sel) { var e = document.querySelector(sel); if (e) e.click(); }
+  /* значение быстрого фильтра выбирается теми же кликами, что у пользователя:
+     открыть список, отметить пункт, кликнуть вне списка (закрыть) */
+  function storyQuickFilter(kind, value) {
+    var form = document.getElementById('qf-' + kind);
+    if (!form) return;
+    form.click();
+    var it = document.querySelector('#qf-' + kind + '-pop .ds-select-item[data-value="' + value + '"]');
+    if (it) it.click();
+    var page = document.querySelector('.page');
+    if (page) page.click();
+  }
+
+  function storyRailBar() { return document.querySelector('.mp-railbar'); }
+
+  /* стрелки влево/вправо: листают строку пунктов на видимую часть (половину ширины строки) */
+  function railStep(dir) {
     var rail = storyRail();
     if (!rail) return;
-    var apph = document.querySelector('#panel .apph') || document.querySelector('.apph');
-    var top = apph ? apph.getBoundingClientRect().bottom + 8 : 120;
-    rail.style.top = Math.round(top) + 'px';
+    var d = Math.max(160, Math.round(rail.clientWidth * 0.6));
+    if (rail.scrollBy) rail.scrollBy({ left: dir * d, behavior: 'smooth' });
+    else rail.scrollLeft += dir * d;
+  }
+  /* активна ли стрелка: у начала/конца строки — Disable (кнопка ДС) */
+  function syncRailNav() {
+    var rail = storyRail();
+    var wrap = storyRailBar();
+    if (!rail || !wrap) return;
+    var prev = wrap.querySelector('.mp-railnav--prev');
+    var next = wrap.querySelector('.mp-railnav--next');
+    var more = rail.scrollWidth > rail.clientWidth + 1;
+    if (prev) prev.disabled = !more || rail.scrollLeft <= 1;
+    if (next) next.disabled = !more || rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
   }
 
   function ensureStoryUi() {
+    var wrap = storyRailBar();
     var rail = storyRail();
-    if (!rail) {
-      rail = document.createElement('aside');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'mp-railbar';
+      function navBtn(dir, icon, title) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text mp-railnav mp-railnav--' + (dir < 0 ? 'prev' : 'next');
+        b.title = title;
+        b.setAttribute('aria-label', title);
+        b.innerHTML = '<span class="ds-btn-icon__icon"><span class="material-icons" aria-hidden="true">' + icon + '</span></span>';
+        b.addEventListener('click', function () { railStep(dir); });
+        return b;
+      }
+      wrap.appendChild(navBtn(-1, 'keyboard_arrow_left', 'Предыдущие этапы'));
+      rail = document.createElement('div');
       rail.className = 'mp-rail';
+      rail.setAttribute('role', 'list');
       rail.setAttribute('aria-label', 'Итог · прогон сценариев');
       rail.addEventListener('click', function (e) {
         var it = e.target.closest('[data-story-step]');
         if (it) seekStory(+it.getAttribute('data-story-step'));
       });
-      document.body.appendChild(rail);
+      /* колесо мыши над строкой листает её вбок (как горизонтальный скролл) */
+      rail.addEventListener('wheel', function (e) {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && rail.scrollWidth > rail.clientWidth) {
+          e.preventDefault();
+          rail.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+      rail.addEventListener('scroll', syncRailNav);
+      wrap.appendChild(rail);
+      wrap.appendChild(navBtn(1, 'keyboard_arrow_right', 'Следующие этапы'));
+    } else if (!rail) {
+      rail = wrap.querySelector('.mp-rail');
     }
-    rail.innerHTML = '';
-    rail.appendChild(el('div', 'mp-rail__title', 'Итог · прогон сценариев'));
-    rail.appendChild(el('div', 'mp-rail__sub', 'Пункты: клик — перейти к сценарию; ▶ в панели ревью — автопрогон'));
-    STORY_STEPS.forEach(function (s, i) {
-      var it = el('div', 'mp-rail__item');
-      it.setAttribute('data-story-step', i);
-      it.setAttribute('role', 'button');
-      it.setAttribute('tabindex', '0');
-      it.appendChild(el('span', 'mp-rail__dot'));
-      it.appendChild(el('span', 'mp-rail__num', String(i + 1)));
-      it.appendChild(el('span', 'mp-rail__label', String(s.cue || '').replace(/<\/?b>/g, '')));
-      rail.appendChild(it);
-    });
-    if (!document.querySelector('.mp-cue')) {
-      var cue = document.createElement('div');
-      cue.className = 'mp-cue';
-      cue.setAttribute('role', 'status');
-      document.body.appendChild(cue);
+    /* строка пунктов — между шапкой страницы (.dsr-bar) и самим макетом (.dsr-chrome + #panel),
+       в body вне макета: шапка → строка пунктов → хром → макет */
+    var bar = document.querySelector('.dsr-bar');
+    var chrome = document.querySelector('.dsr-chrome');
+    var panel = document.getElementById('panel') || document.querySelector('.panel');
+    var host = chrome || panel;
+    var moved = false;
+    if (host && host.parentNode) {
+      if (!(wrap.parentNode === host.parentNode && wrap.nextElementSibling === host)) {
+        host.parentNode.insertBefore(wrap, host);
+        moved = true;
+      }
+    } else if (bar && bar.parentNode) {
+      if (!(wrap.parentNode === bar.parentNode && wrap.previousElementSibling === bar)) {
+        bar.parentNode.insertBefore(wrap, bar.nextSibling);
+        moved = true;
+      }
+    } else if (wrap.parentNode !== document.body) {
+      document.body.insertBefore(wrap, document.body.firstChild);
+      moved = true;
     }
-    positionStoryRail();
+    rail.innerHTML = STORY_STEPS.map(function (s, i) {
+      var cls = 'mp-rail__item' + (i < story.i ? ' is-done' : '') + (i === story.i ? ' is-on' : '');
+      return '<div class="' + cls + '" data-story-step="' + i + '" role="listitem">' +
+        '<span class="mp-rail__dot"></span>' +
+        '<span class="mp-rail__num">' + (i + 1) + '</span>' +
+        '<span>' + s.cue + '</span></div>';
+    }).join('');
+    syncRailNav();
+    /* пересчитываем кадр и границы макета всегда: шапка ревью может перенестись на две строки
+       уже после вставки строки пунктов — тогда верх макета меняется */
+    syncPanelTop();
+  }
+
+  /* активный пункт ставится примерно в середину строки: за ним остаются видны следующие пункты
+     (у краёв строка упирается в начало/конец — для последнего пункта дальше ничего нет) */
+  function railToActive() {
+    var rail = storyRail();
+    if (!rail) return;
+    var on = rail.querySelector('.is-on');
+    if (!on) { syncRailNav(); return; }
+    var maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    if (maxScroll <= 0) { syncRailNav(); return; }
+    var left = on.getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft;
+    var target = Math.max(0, Math.min(maxScroll, Math.round(left + on.offsetWidth / 2 - rail.clientWidth / 2)));
+    if (rail.scrollTo) rail.scrollTo({ left: target, behavior: 'smooth' });
+    else rail.scrollLeft = target;
+    syncRailNav();
   }
 
   function ensureStoryControls() {
@@ -2442,49 +2622,40 @@
 
   function renderStoryUi() {
     ensureStoryUi();
-    var rail = storyRail();
-    if (rail) {
-      Array.prototype.forEach.call(rail.querySelectorAll('.mp-rail__item'), function (it, i) {
-        it.classList.toggle('is-on', i === story.i);
-        it.classList.toggle('is-done', i < story.i);
-      });
-      var on = rail.querySelector('.is-on');
-      if (on) {
-        var onTop = on.offsetTop - rail.offsetTop;
-        if (onTop < rail.scrollTop + 48) rail.scrollTop = Math.max(0, onTop - 48);
-        else if (onTop + on.offsetHeight > rail.scrollTop + rail.clientHeight - 8) rail.scrollTop = onTop + on.offsetHeight - rail.clientHeight + 8;
-      }
-    }
-    var cue = document.querySelector('.mp-cue');
-    if (cue) cue.innerHTML = story.cue || '';
     ensureStoryControls();
-    positionStoryRail();
+    railToActive();
   }
 
-  function runStoryStep(i) {
+  function runStoryStep(i, instant) {
     story.i = i;
     var s = STORY_STEPS[i];
     if (!s) return;
     story.stepId++;
-    story.cue = s.cue || '';
-    try { if (s.run) s.run(); } catch (err) {}
+    try { if (s.run) s.run(!!instant); } catch (err) {}
     renderStoryUi();
   }
 
+  /* ручной выбор пункта — проигрываем шаги с первого по выбранный (как в КДС) и встаём на паузу */
   function seekStory(i) {
     if (!story.on) return;
     if (story.timer) clearTimeout(story.timer);
     story.timer = null;
     story.paused = true;
-    runStoryStep(i);
+    story.stepId++;
+    for (var k = 0; k <= i; k++) {
+      try { if (STORY_STEPS[k] && STORY_STEPS[k].run) STORY_STEPS[k].run(true); } catch (err) {}
+    }
+    story.i = i;
+    renderStoryUi();
+    ensureStoryControls();
   }
 
   function nextStory() {
+    story.timer = null;
     if (!story.on || story.paused) return;
     var next = (story.i + 1) % STORY_STEPS.length;
-    runStoryStep(next);
-    var s = STORY_STEPS[next];
-    story.timer = setTimeout(nextStory, (s && s.ms) || 3000);
+    runStoryStep(next, false);
+    story.timer = setTimeout(nextStory, STORY_STEPS[next].ms || 3000);
   }
 
   function storyControl(action) {
@@ -2494,19 +2665,17 @@
       if (story.timer) clearTimeout(story.timer);
       story.timer = null;
       if (!story.paused) story.timer = setTimeout(nextStory, 700);
-      ensureStoryControls();
     } else if (action === 'stop') {
       story.paused = true;
       if (story.timer) clearTimeout(story.timer);
       story.timer = null;
-      story.cue = 'Остановлено — «Заново» начнёт прогон с начала';
-      renderStoryUi();
     } else if (action === 'restart') {
       if (story.timer) clearTimeout(story.timer);
       story.timer = null;
       story.paused = true;
-      runStoryStep(0);
+      runStoryStep(0, true);
     }
+    ensureStoryControls();
   }
 
   function startStory() {
@@ -2516,10 +2685,10 @@
     story.i = 0;
     document.body.classList.add('mp-story');
     ensureStoryUi();
-    runStoryStep(0);
+    runStoryStep(0, true);
     /* панель ревью (.dsr-bar) достраивается асинхронно — добираем кнопки ▶/■/↻, когда она появилась */
     [0, 120, 300, 700, 1200, 2000].forEach(function (t) {
-      setTimeout(function () { if (story.on) { ensureStoryControls(); positionStoryRail(); } }, t);
+      setTimeout(function () { if (story.on) renderStoryUi(); }, t);
     });
   }
 
@@ -2529,8 +2698,11 @@
     story.on = false;
     story.paused = true;
     document.body.classList.remove('mp-story');
-    var r = document.querySelector('.mp-rail'); if (r && r.parentNode) r.parentNode.removeChild(r);
-    var c = document.querySelector('.mp-cue'); if (c && c.parentNode) c.parentNode.removeChild(c);
+    var w = storyRailBar();
+    var p = storyRail();
+    var r = w || p;
+    if (r && r.parentNode) { r.parentNode.removeChild(r); syncPanelTop(); }
+
     var b = document.querySelector('.dsr-bar .mp-showbar'); if (b && b.parentNode) b.parentNode.removeChild(b);
   }
 
@@ -2723,7 +2895,7 @@
   applyState(initial);
   var scrollHost = document.querySelector('#panel .frame') || document.querySelector('.frame');
   if (scrollHost) scrollHost.addEventListener('scroll', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
-  window.addEventListener('resize', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); positionStoryRail(); });
+  window.addEventListener('resize', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
   var tblScroll = document.querySelector('.mp-tbl');
   if (tblScroll) tblScroll.addEventListener('scroll', syncTotalsLayout);
 

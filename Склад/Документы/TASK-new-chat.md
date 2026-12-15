@@ -15,9 +15,9 @@
 
 | Файл | Что это |
 |---|---|
-| `documents-mass-post.html` | основная страница, 7 состояний (`?state=default\|panel\|check\|summary\|empty\|norights\|progress`) |
+| `documents-mass-post.html` | единственный файл страницы, 10 состояний (`?state=default\|panel\|check\|progress\|progressbar\|summary\|empty\|norights\|story\|colfilter`) |
 | `documents-mass-post.js` | вся логика: данные, строки таблицы, панель проверки, диалог, прогон, снекбар, состояния |
-| `layouts.js` | реестр экранов для панели ревью (8 экранов, включая `state=panel`) |
+| `layouts.js` | реестр экранов для панели ревью (10 экранов, включая `state=panel`; `progressbar` — прогресс полосой Linear progress, `colfilter` — фильтры в шапке таблицы) |
 | `sidenav-menu.js` | данные раздела «Склад» для организма `app-sidenav` (`window.APP_SIDENAV_SECTION`) |
 | `TZ-documents-mass-post.md` | ТЗ: постановка, отступы, окно проверки, панель, каркас, состояния, фильтры, данные, критерии |
 
@@ -50,8 +50,7 @@
   `#panelBody`, подвал `ds-card__footer` + `ds-card__divider` + `ds-card__footer__action`
   (итог `#panelTotal`, кнопки «Отмена» / «Провести»);
 - содержимое — группа Expansion panel (`ds-expansion-group-panel`), все панели раскрыты
-  (`ds-expansion--open`), заголовки «Тип: N шт. · сумма», у «Не будет проведено» заголовок
-  красный (`ds-status--negative ds-status--text`);
+  (`ds-expansion--open`), заголовки «Тип: N шт. · сумма» — обычного цвета (как и заголовок секции);
 - строки внутри панели — `ds-table-content-row` / `ds-table-content-cell`, содержимое ячеек —
   компонент `ds-text-ui` (причина — `ds-text-ui__label-down` + Status), шапки колонок нет;
 - шапка панели: фон `#F8F9FC` в покое, ховер `#F5F5F5` / нажатие `#E0E0E0` (`.ds-expansion__header:not(:hover):not(:active)`);
