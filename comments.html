@@ -13,65 +13,71 @@
 <link rel="stylesheet" href="../Design-System/icons/icons.css">
 <link rel="stylesheet" href="../Design-System/components-web/guide/guide.css?v=19">
 <style>
-  .c-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px; }
-  .c-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 20px; }
-  .c-chip { font: 500 13px/18px Roboto, Arial, sans-serif; padding: 6px 12px; border-radius: 16px;
+  /* компактная вёрстка: шапка-тулбар в одну строку, группа — узкая шапка, комментарий — одна строка (текст + автор/дата слева, статус и действия справа) */
+  .c-wrap { max-width: 1120px; margin: 0 auto; padding: 8px 20px 36px; }
+  .c-wrap .g-title { font-size: 24px; line-height: 30px; margin: 2px 0 2px; }
+  .c-wrap .g-lead { font-size: 13px; line-height: 18px; margin: 0 0 8px; max-width: 920px; }
+  .c-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 6px; }
+  .c-chip { font: 500 12px/16px Roboto, Arial, sans-serif; padding: 4px 10px; border-radius: 14px;
     border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; color: var(--ds-color-text-primary, #333); cursor: pointer; }
   .c-chip[aria-pressed="true"] { background: #e8f0ff; border-color: #448aff; color: #2c4a9a; }
-  .c-search { height: 32px; min-width: 240px; flex: 1 1 240px; max-width: 360px; padding: 0 10px;
-    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; font: 400 13px/18px Roboto, Arial, sans-serif; }
-  .c-actions { display: flex; gap: 8px; margin-left: auto; }
-  .c-stats { font: 400 13px/18px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); margin: 0 0 16px; }
-  .c-group { margin: 0 0 24px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 10px; background: #fff; }
-  .c-group__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
-  .c-group__info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .c-group__title { font: 500 14px/20px Roboto, Arial, sans-serif; margin: 0; }
+  .c-search { height: 28px; min-width: 180px; flex: 1 1 180px; max-width: 280px; padding: 0 8px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; font: 400 12px/18px Roboto, Arial, sans-serif; }
+  .c-actions { display: flex; gap: 6px; margin-left: auto; align-items: center; }
+  .c-actions .ds-btn, .c-toolbar .ds-btn { height: 28px; min-height: 28px; padding: 0 10px; font-size: 12px; line-height: 24px; }
+  .c-field { display: inline-flex; align-items: center; gap: 4px; font: 400 12px/16px Roboto, Arial, sans-serif; color: #757575; }
+  .c-select { height: 28px; padding: 0 6px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px;
+    font: 400 12px/18px Roboto, Arial, sans-serif; color: #333; background: #fff; }
+  .c-pending { margin-left: auto; font: 500 12px/16px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5;
+    border: 1px solid #f0d9b5; border-radius: 8px; padding: 2px 8px; display: inline-flex; gap: 8px; align-items: center; }
+  .c-pending[hidden] { display: none; }
+  .c-pending button { border: 0; background: none; color: #2c4a9a; font: 600 12px/16px Roboto, Arial, sans-serif; cursor: pointer; text-decoration: underline; padding: 0; }
+  .c-stats { font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); margin: 0 0 6px; }
+  .c-group { margin: 0 0 10px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; background: #fff; }
+  .c-group__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px 2px 12px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); min-height: 30px; }
+  .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+  .c-group__title { font: 500 13px/18px Roboto, Arial, sans-serif; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-group__title a { color: #448aff; text-decoration: none; }
   .c-group__title a:hover { text-decoration: underline; }
-  .c-group__path { font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); overflow-wrap: anywhere; }
-  .c-group__aside { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
-  .c-group__count { font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); white-space: nowrap; }
-  .c-item { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 0 20px; padding: 14px 0 14px 16px; border-top: 1px solid #f0f1f3; align-items: start; }
+  .c-group__path { display: none; }
+  .c-group__aside { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+  .c-group__count { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; white-space: nowrap; }
+  .c-item { display: flex; align-items: center; gap: 12px; padding: 1px 4px 1px 12px; border-top: 1px solid #f0f1f3; min-height: 34px; }
   .c-item:first-of-type { border-top: 0; }
   .c-item--done .c-item__main { opacity: .55; }
-  .c-item__main { min-width: 0; max-width: 760px; display: flex; flex-direction: column; gap: 6px; }
-  .c-item__side { border-left: 1px solid #f0f1f3; padding: 0 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-  .c-status { font: 500 11px/16px Roboto, Arial, sans-serif; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+  .c-item__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; padding: 3px 0; }
+  .c-item__line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
+  .c-quote { font: 400 11px/14px Roboto, Arial, sans-serif; color: #8a8f9c; border-left: 2px solid #ffd54f; padding-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .c-body { font: 500 14px/20px Roboto, Arial, sans-serif; color: #1a1a1a; white-space: pre-wrap; word-break: break-word; }
+  .c-meta { font: 400 11px/16px Roboto, Arial, sans-serif; color: #9aa0ab; white-space: nowrap; }
+  .c-item__side { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
+  .c-item__side .ds-btn { height: 26px; min-height: 26px; padding: 0 8px; margin: 0 2px; font-size: 12px; line-height: 22px; }
+  .c-status { font: 500 10px/16px Roboto, Arial, sans-serif; padding: 1px 6px; border-radius: 9px; white-space: nowrap; }
   .c-status--open { color: #2c4a9a; background: #e8f0ff; }
   .c-status--done { color: #4b5563; background: #eef0f3; }
-  .c-item__actions { display: flex; gap: 2px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
-  .c-iconbtn { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #5f6672; font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .c-item__actions { display: flex; gap: 0; align-items: center; }
+  .c-iconbtn { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #5f6672; font-size: 16px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .c-iconbtn:hover { background: #eef1f6; color: #222; }
   .c-iconbtn:focus-visible { outline: 2px solid #448aff; outline-offset: 1px; }
   .c-iconbtn--danger:hover { background: #fdecec; color: #c62828; }
-  .c-quote { font: 400 12px/16px Roboto, Arial, sans-serif; color: #6b7180; border-left: 3px solid #ffd54f; padding-left: 8px; }
-  .c-body { font: 400 14px/20px Roboto, Arial, sans-serif; color: #222; white-space: pre-wrap; word-break: break-word; }
-  @media (max-width: 900px) {
-    .c-item { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px; }
-    .c-item__main { max-width: none; }
-    .c-item__side { border-left: 0; border-top: 1px solid #f0f1f3; padding: 10px 0 0; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-    .c-item__actions { justify-content: flex-start; }
-  }
-  .c-shots { display: flex; flex-wrap: wrap; gap: 4px; }
-  .c-shots img { width: 72px; height: 48px; box-sizing: border-box; object-fit: cover; border-radius: 4px; border: 1px solid #dcdfe4; cursor: zoom-in; display: block; }
+  .c-item__flag { font: 500 10px/14px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5; border-radius: 6px; padding: 1px 5px; }
+  .c-repo { font: 500 10px/14px Roboto, Arial, sans-serif; color: #2c4a9a; background: #e8f0ff; border-radius: 6px; padding: 1px 5px; }
+  .c-shots { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+  .c-shots img { width: 64px; height: 42px; box-sizing: border-box; object-fit: cover; border-radius: 4px; border: 1px solid #dcdfe4; cursor: zoom-in; display: block; }
   .c-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
   .c-lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 8px; background: #fff; }
   .c-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px); background: #333; color: #fff;
     padding: 8px 14px; border-radius: 8px; font: 500 13px/18px Roboto, Arial, sans-serif; opacity: 0; pointer-events: none;
     transition: opacity .18s ease, transform .18s ease; z-index: 20; }
   .c-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .c-toolbar--filters { gap: 8px 14px; margin-top: -8px; }
-  .c-field { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/16px Roboto, Arial, sans-serif; color: #616161; }
-  .c-select { height: 32px; padding: 0 8px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px;
-    font: 400 13px/18px Roboto, Arial, sans-serif; color: #333; background: #fff; }
-  .c-pending { margin-left: auto; font: 500 12px/16px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5;
-    border: 1px solid #f0d9b5; border-radius: 8px; padding: 4px 8px; display: inline-flex; gap: 8px; align-items: center; }
-  .c-pending[hidden] { display: none; }
-  .c-item__flag { font: 500 10px/14px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5; border-radius: 6px; padding: 2px 6px; }
-  .c-meta { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; }
+  .c-toolbar--filters { gap: 6px 10px; margin: 0 0 2px; }
+  @media (max-width: 760px) {
+    .c-item { flex-wrap: wrap; gap: 2px 8px; padding: 5px 10px; }
+    .c-item__main { flex: 1 1 100%; }
+    .c-item__side { flex: 1 1 100%; justify-content: space-between; }
+  }
   [hidden] { display: none !important; }
-  .c-empty { font: 400 14px/20px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); padding: 24px 4px; }
-  .c-repo { font: 500 10px/14px Roboto, Arial, sans-serif; color: #2c4a9a; background: #e8f0ff; border-radius: 6px; padding: 2px 6px; }
+  .c-empty { font: 400 14px/20px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); padding: 16px 4px; }
 </style>
 </head>
 <body>
@@ -83,29 +89,25 @@
 
 <main class="c-wrap" id="main">
   <h1 class="g-title">Все комментарии</h1>
-  <p class="g-lead">Сюда собираются заметки со всех страниц прототипов ProtoApp-Draft (Склад, VIT, КДС, survey). Комментарии уходят в общее облачное хранилище:
-    что написали вы или коллеги из любого браузера — видно всем в этом списке, он обновляется сам. Это рабочий список правок: отработали — «Снять» или «Удалить».</p>
+  <p class="g-lead">Заметки со всех страниц прототипов ProtoApp-Draft (Склад, VIT, КДС, survey). Облако общее: что оставили вы или коллеги из любого браузера — видно здесь, список обновляется сам. Отработали — «Снять» или «Удалить».</p>
 
   <div class="c-toolbar">
     <button type="button" class="c-chip" data-filter="all" aria-pressed="true">Все</button>
     <button type="button" class="c-chip" data-filter="open" aria-pressed="false">Открытые</button>
     <button type="button" class="c-chip" data-filter="done" aria-pressed="false">Снятые</button>
-    <input type="search" class="c-search" placeholder="Поиск по тексту, цитате, автору, странице" aria-label="Поиск">
-    <span class="c-actions">
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="export"><span class="ds-btn__label">Экспорт всех</span></button>
-      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-act="import"><span class="ds-btn__label">Импорт</span></button>
-      <input type="file" accept="application/json,.json" hidden>
-    </span>
-  </div>
-
-  <div class="c-toolbar c-toolbar--filters">
     <label class="c-field"><span>Проект</span>
       <select class="c-select" data-f="project">
         <option value="">Все</option>
       </select>
     </label>
-    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-act="reset"><span class="ds-btn__label">Сбросить</span></button>
+    <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text" data-act="reset"><span class="ds-btn__label">Сбросить</span></button>
+    <input type="search" class="c-search" placeholder="Поиск: текст, автор, страница" aria-label="Поиск">
+    <span class="c-actions">
+      <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
+      <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined" data-act="export"><span class="ds-btn__label">Экспорт</span></button>
+      <button type="button" class="ds-btn ds-btn--s ds-btn--accent ds-btn--filled" data-act="import"><span class="ds-btn__label">Импорт</span></button>
+      <input type="file" accept="application/json,.json" hidden>
+    </span>
     <span class="c-pending" hidden></span>
   </div>
 
@@ -551,14 +553,12 @@
       var box = document.createElement('section');
       box.className = 'c-group';
       var href = pageHref(page);
-      box.innerHTML = '<div class="c-group__head"><div class="c-group__info"><h2 class="c-group__title">' +
+      box.innerHTML = '<div class="c-group__head"><div class="c-group__info"><h2 class="c-group__title" title="' + esc(page) + '">' +
         (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(pageTitle(page)) + '</a>' : esc(pageTitle(page))) +
-        '</h2><span class="c-group__path">' + esc(page) + '</span></div>' +
-        '<div class="c-group__aside"><span class="c-group__count">' + items.length + '</span></div></div>';
+        '</h2><span class="c-group__count">' + items.length + '</span></div>' +
+        '<div class="c-group__aside"></div></div>';
       if (href) {
-        var openBtn = btn('Открыть страницу', 'text');
-        openBtn.addEventListener('click', function () { window.open(href, '_blank', 'noopener'); });
-        box.querySelector('.c-group__aside').appendChild(openBtn);
+        box.querySelector('.c-group__aside').appendChild(iconBtn('open_in_new', 'Открыть страницу', false, function () { window.open(href, '_blank', 'noopener'); }));
       }
       items.forEach(function (r) { box.appendChild(item(r)); });
       listEl.appendChild(box);
@@ -571,17 +571,14 @@
 
     var main = document.createElement('div');
     main.className = 'c-item__main';
-    var quote = c.anchor && c.anchor.quote ? '<div class="c-quote">«' + esc(c.anchor.quote) + '»</div>' : '';
-    main.innerHTML = quote +
-      '<div class="c-body">' + esc(c.body || '') + '</div>' +
-      '<div class="c-meta">' + esc(c.author || 'без имени') + ' · ' + fmtDate(c.createdAt) +
-      (rec.remote ? ' <span class="c-repo">с сервера</span>' : '') +
-      (rec.c.synced === true || rec.remote ? '' : ' <span class="c-item__flag">локально, не отправлен</span>') + '</div>';
+    main.innerHTML = '<span class="c-body">' + esc(c.body || '') + '</span>';
     el.appendChild(main);
 
     var side = document.createElement('div');
     side.className = 'c-item__side';
-    side.innerHTML = '<span class="c-status ' + (c.done ? 'c-status--done' : 'c-status--open') + '">' +
+    side.innerHTML = '<span class="c-meta">' + esc(c.author || 'без имени') + ' · ' + fmtDate(c.createdAt) +
+      (rec.c.synced === true || rec.remote ? '' : ' <span class="c-item__flag">не отправлен</span>') + '</span>' +
+      '<span class="c-status ' + (c.done ? 'c-status--done' : 'c-status--open') + '">' +
       (c.done ? 'Снят' : 'Открыт') + '</span>';
 
     var bDone = btn(c.done ? 'Вернуть' : 'Снять', c.done ? 'outlined' : 'filled');
@@ -652,8 +649,8 @@
     b.type = 'button';
     var style = kind || 'text';
     b.className = style === 'filled'
-      ? 'ds-btn ds-btn--m ds-btn--accent ds-btn--filled'
-      : (style === 'outlined' ? 'ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined' : 'ds-btn ds-btn--m ds-btn--neutral ds-btn--text');
+      ? 'ds-btn ds-btn--s ds-btn--accent ds-btn--filled'
+      : (style === 'outlined' ? 'ds-btn ds-btn--s ds-btn--neutral ds-btn--outlined' : 'ds-btn ds-btn--s ds-btn--neutral ds-btn--text');
     var s = document.createElement('span');
     s.className = 'ds-btn__label';
     s.textContent = label;
