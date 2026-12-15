@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Комментарии прототипов — ProtoApp-Draft</title>
+<!-- Все комментарии со страниц прототипов ProtoApp-Draft (Склад, VIT, КДС, survey…):
+     читаются из того же облака, что и комментарии ДС (comments/config.json → api),
+     плюс локальные неотправленные из этого браузера (protoComments:v1). -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: #f5f5f5; color: #333; font: 400 14px/20px "Roboto", "Helvetica Neue", Arial, sans-serif; }
+  .pc-head { background: #fff; border-bottom: 1px solid #e0e0e0; }
+  .pc-head__in { max-width: 1200px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .pc-head h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: .15px; }
+  .pc-sub { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: #616161; }
+  .pc-head__right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pc-cloud { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: #616161; margin-right: 8px; }
+  .pc-cloud i { width: 8px; height: 8px; border-radius: 50%; background: #bdbdbd; display: inline-block; }
+  .pc-cloud.is-ok i { background: #2e7d32; }
+  .pc-cloud.is-fail i { background: #e69500; }
+  .pc-btn { height: 32px; padding: 0 12px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; color: #333;
+    font: 500 13px/18px "Roboto", "Helvetica Neue", Arial, sans-serif; cursor: pointer; }
+  .pc-btn:hover { background: #f5f5f5; }
+  .pc-btn--text { border-color: transparent; background: transparent; color: #448aff; }
+  .pc-btn--text:hover { background: #f5f9ff; }
+  .pc-main { max-width: 1200px; margin: 0 auto; padding: 16px 24px 48px; }
+  .pc-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pc-controls input[type="text"], .pc-controls input:not([type]) { flex: 1 1 260px; min-width: 220px; height: 36px; padding: 0 12px;
+    border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; font: 400 14px/20px "Roboto", "Helvetica Neue", Arial, sans-serif; color: #333; }
+  .pc-controls input:focus, .pc-controls select:focus { outline: none; border-color: #448aff; }
+  .pc-controls select { height: 36px; padding: 0 10px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff;
+    font: 400 14px/20px "Roboto", "Helvetica Neue", Arial, sans-serif; color: #333; }
+  .pc-stats { margin: 0 0 12px; font-size: 12px; line-height: 16px; color: #616161; }
+  .pc-list { display: flex; flex-direction: column; gap: 8px; }
+  .pc-card { background: #fff; border: 1px solid #e0e0e0; border-left: 3px solid #448aff; border-radius: 12px; padding: 12px 16px; }
+  .pc-card.is-done { border-left-color: #bdbdbd; }
+  .pc-card__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .pc-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: #f5f9ff;
+    color: #1565c0; font-size: 12px; line-height: 18px; font-weight: 500; }
+  .pc-page { color: #333; font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; }
+  .pc-page:hover { color: #448aff; text-decoration: underline; }
+  .pc-page span { color: #448aff; font-weight: 400; }
+  .pc-date { margin-left: auto; font-size: 12px; line-height: 16px; color: #9e9e9e; white-space: nowrap; }
+  .pc-quote { font-size: 12px; line-height: 16px; color: #6b7180; border-left: 3px solid #ffd54f; padding-left: 8px; margin-bottom: 6px; }
+  .pc-body { margin: 0 0 8px; font-size: 14px; line-height: 20px; color: #333; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pc-card.is-done .pc-body { color: #757575; }
+  .pc-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; line-height: 16px; color: #757575; }
+  .pc-author { color: #616161; }
+  .pc-state { padding: 0 6px; border-radius: 6px; background: #f5f9ff; color: #1565c0; height: 20px; line-height: 20px; }
+  .pc-card.is-done .pc-state { background: #eeeeee; color: #757575; }
+  .pc-actions { margin-left: auto; display: flex; gap: 6px; }
+  .pc-actions button { height: 28px; padding: 0 10px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; color: #333;
+    font: 500 12px/18px "Roboto", "Helvetica Neue", Arial, sans-serif; cursor: pointer; }
+  .pc-actions button:hover { background: #f5f5f5; }
+  .pc-actions button[data-act="del"]:hover { color: #ff5252; border-color: #ffcdd2; }
+  .pc-empty { padding: 32px 16px; text-align: center; color: #9e9e9e; background: #fff; border: 1px dashed #e0e0e0; border-radius: 12px; }
+  .pc-note { margin-top: 16px; font-size: 12px; line-height: 16px; color: #9e9e9e; }
+</style>
+</head>
+<body>
+<header class="pc-head">
+  <div class="pc-head__in">
+    <div>
+      <h1>Комментарии прототипов</h1>
+      <p class="pc-sub">Замечания со страниц ProtoApp-Draft (Склад, VIT, КДС, survey…) — из любого браузера, в одном списке.</p>
+    </div>
+    <div class="pc-head__right">
+      <span class="pc-cloud" id="cloud"><i></i><span id="cloudText">Подключение…</span></span>
+      <button class="pc-btn" type="button" id="btnRefresh">Обновить</button>
+      <button class="pc-btn" type="button" id="btnExport">Экспорт JSON</button>
+    </div>
+  </div>
+</header>
+<main class="pc-main">
+  <div class="pc-controls">
+    <input id="q" type="text" placeholder="Поиск: текст, автор, экран, страница…" aria-label="Поиск">
+    <select id="project" aria-label="Проект"><option value="">Все проекты</option></select>
+    <select id="status" aria-label="Статус">
+      <option value="all">Все</option>
+      <option value="open">Открытые</option>
+      <option value="done">Снятые</option>
+    </select>
+    <select id="sort" aria-label="Сортировка">
+      <option value="new">Сначала новые</option>
+      <option value="old">Сначала старые</option>
+    </select>
+    <button class="pc-btn pc-btn--text" type="button" id="btnReset">Сбросить</button>
+  </div>
+  <p class="pc-stats" id="stats"></p>
+  <div id="list" class="pc-list"></div>
+  <div id="empty" class="pc-empty" hidden>Комментариев нет</div>
+  <p class="pc-note">Комментарии хранятся в том же облаке, что и комментарии ДС. Оставить замечание — на странице прототипа, кнопка «Комментарии» в правом нижнем углу.</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
+  var PREFIX = 'proto/';
+  var STORE_KEY = 'protoComments:v1';
+  var API = '';
+  var serverState = 'off';
+  var all = [];            /* { c: comment, page, remote: bool } */
+  var facets = { project: '', status: 'all', sort: 'new', q: '' };
+
+  var listEl = document.getElementById('list');
+  var emptyEl = document.getElementById('empty');
+  var statsEl = document.getElementById('stats');
+  var cloudEl = document.getElementById('cloud');
+  var cloudTextEl = document.getElementById('cloudText');
+  var projectSel = document.getElementById('project');
+  var statusSel = document.getElementById('status');
+  var sortSel = document.getElementById('sort');
+  var qEl = document.getElementById('q');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function fetchTimeout(url, opts, ms) {
+    opts = opts || {};
+    if (typeof AbortController === 'undefined') return fetch(url, opts);
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms || 6000);
+    opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (r) { clearTimeout(timer); return r; },
+      function (e) { clearTimeout(timer); throw e; });
+  }
+  function apiBase() { return API.replace(/\/+$/, ''); }
+  function endpoint() {
+    var base = apiBase();
+    return /\/comments$/.test(base) ? base : base + '/comments';
+  }
+  function isPrivateHost() {
+    var h = location.hostname;
+    return h === 'localhost' || h === '::1' || /^127\./.test(h) || /^10\./.test(h) ||
+      /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  }
+  function loadApi(force) {
+    var q = new URLSearchParams(location.search).get('api');
+    if (q) { API = q.trim(); return loadRemote(); }
+    if (API && !force) return Promise.resolve();
+    var fallback = function () {
+      if (!API) API = DEFAULT_API;
+      return loadRemote();
+    };
+    return fetch('comments/config.json?v=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cfg) {
+        var api = cfg && cfg.api ? String(cfg.api).trim() : '';
+        if (!api && isPrivateHost()) api = '/comments';
+        if (api) { API = api; return loadRemote(); }
+        return fallback();
+      })
+      .catch(fallback);
+  }
+  function readLocal() {
+    var out = [];
+    try {
+      var map = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {};
+      Object.keys(map).forEach(function (page) {
+        (Array.isArray(map[page]) ? map[page] : []).forEach(function (c) {
+          if (c && c.id && c.body) out.push({ c: c, page: c.page || page, remote: false });
+        });
+      });
+    } catch (e) {}
+    return out;
+  }
+  function loadRemote() {
+    if (!API) return Promise.resolve();
+    return fetchTimeout(endpoint(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) { serverState = 'fail'; buildList(); render(); return; }
+        var list = Array.isArray(data) ? data : data.comments;
+        var remote = [];
+        (Array.isArray(list) ? list : []).forEach(function (c) {
+          if (!c || !c.id || !c.body) return;
+          var page = String(c.page || '');
+          if (page.indexOf(PREFIX) !== 0) return;   /* это каталог прототипов — комментарии ДС отсекаем */
+          remote.push({ c: c, page: page, remote: true });
+        });
+        serverState = 'ok';
+        window.__pcRemote = remote;
+        buildList();
+        render();
+      })
+      .catch(function () { serverState = 'fail'; buildList(); render(); });
+  }
+  function buildList() {
+    var byId = {};
+    all = [];
+    (window.__pcRemote || []).forEach(function (rec) { byId[rec.c.id] = true; all.push(rec); });
+    readLocal().forEach(function (rec) {
+      var page = rec.page.indexOf(PREFIX) === 0 ? rec.page : PREFIX + rec.page;
+      if (byId[rec.c.id]) {
+        /* локальная копия новее (снят/изменён локально, ещё не ушёл) — подменяем */
+        var i = -1;
+        for (var k = 0; k < all.length; k++) if (all[k].c.id === rec.c.id) { i = k; break; }
+        if (i >= 0 && String((rec.c.updatedAt || rec.c.createdAt)) > String((all[i].c.updatedAt || all[i].c.createdAt))) all[i] = rec;
+        return;
+      }
+      all.push(rec);
+    });
+    var projects = {};
+    all.forEach(function (rec) { projects[projectOf(rec.page)] = true; });
+    var cur = projectSel.value;
+    var names = Object.keys(projects).sort(function (a, b) { return a.localeCompare(b, 'ru'); });
+    projectSel.innerHTML = '<option value="">Все проекты</option>' + names.map(function (n) {
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+    }).join('');
+    if (cur && projects[cur]) projectSel.value = cur;
+  }
+  function projectOf(page) {
+    var p = String(page || '').replace(/^proto\//, '');
+    var seg = p.split('/');
+    if (seg[0] === 'Склад') return seg[1] === 'Документы' ? 'Склад · Документы' : 'Склад';
+    if (seg[0] === 'VIT') return 'VIT';
+    if (seg[0] === 'KDS') return 'КДС';
+    if (seg[0] === 'survey') return 'survey';
+    return seg[0] || 'Другое';
+  }
+  function pageTitle(page) {
+    var p = String(page || '').replace(/^proto\//, '');
+    var q = '';
+    var qi = p.indexOf('?');
+    if (qi >= 0) { q = p.slice(qi + 1); p = p.slice(0, qi); }
+    p = p.replace(/\.html?$/i, '');
+    var label = p.split('/').join(' / ');
+    if (q) {
+      var st = (q.match(/(?:^|&)state=([^&]*)/) || [])[1];
+      if (st) { try { st = decodeURIComponent(st); } catch (e) {} label += ' · ' + st; }
+    }
+    return label;
+  }
+  function pageHref(page) {
+    var p = String(page || '').replace(/^proto\//, '');
+    try { return encodeURI(p); } catch (e) { return p; }
+  }
+  function matches(rec) {
+    var c = rec.c;
+    if (facets.status === 'open' && c.done) return false;
+    if (facets.status === 'done' && !c.done) return false;
+    if (facets.project && projectOf(rec.page) !== facets.project) return false;
+    if (facets.q) {
+      var hay = [c.body, c.author, c.anchor && c.anchor.quote, rec.page].join(' ').toLowerCase();
+      if (hay.indexOf(facets.q.toLowerCase()) < 0) return false;
+    }
+    return true;
+  }
+  function patchRemote(c) {
+    if (!API) return Promise.resolve(false);
+    return fetchTimeout(endpoint(), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ page: c.page, comment: c })
+    }).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+  function deleteRemote(id) {
+    if (!API) return Promise.resolve();
+    return fetchTimeout(endpoint() + '?id=' + encodeURIComponent(id), { method: 'DELETE' }).catch(function () {});
+  }
+  function render() {
+    var rows = all.filter(matches).sort(function (a, b) {
+      var da = String(a.c.createdAt || ''), db = String(b.c.createdAt || '');
+      return facets.sort === 'new' ? (da < db ? 1 : da > db ? -1 : 0) : (da > db ? 1 : da < db ? -1 : 0);
+    });
+    var open = rows.filter(function (r) { return !r.c.done; }).length;
+    statsEl.textContent = 'Показано ' + rows.length + ' из ' + all.length + ' · открытых ' + open;
+    cloudEl.className = 'pc-cloud' + (serverState === 'ok' ? ' is-ok' : serverState === 'fail' ? ' is-fail' : '');
+    cloudTextEl.textContent = serverState === 'ok' ? 'Облако: подключено' : serverState === 'fail' ? 'Облако недоступно — только локальные' : 'Подключение…';
+    emptyEl.hidden = rows.length > 0;
+    listEl.innerHTML = rows.map(function (rec) {
+      var c = rec.c;
+      var quote = c.anchor && c.anchor.quote ? c.anchor.quote : '';
+      var title = pageTitle(rec.page);
+      return '<article class="pc-card' + (c.done ? ' is-done' : '') + '">' +
+        '<div class="pc-card__top">' +
+          '<span class="pc-tag">' + esc(projectOf(rec.page)) + '</span>' +
+          '<a class="pc-page" href="' + esc(pageHref(rec.page)) + '" target="_blank" rel="noopener">' + esc(title) + ' <span>↗</span></a>' +
+          '<span class="pc-date">' + esc(fmtDate(c.createdAt)) + '</span>' +
+        '</div>' +
+        (quote ? '<div class="pc-quote">' + esc(quote) + '</div>' : '') +
+        '<p class="pc-body">' + esc(c.body || '') + '</p>' +
+        '<div class="pc-foot">' +
+          '<span class="pc-author">' + esc(c.author || 'без имени') + '</span>' +
+          '<span class="pc-state">' + (c.done ? 'снят' : 'открыт') + '</span>' +
+          (rec.remote ? '' : '<span class="pc-state">локально, не отправлен</span>') +
+          '<div class="pc-actions">' +
+            '<button type="button" data-act="toggle" data-id="' + esc(c.id) + '">' + (c.done ? 'Вернуть' : 'Снять') + '</button>' +
+            '<button type="button" data-act="del" data-id="' + esc(c.id) + '">Удалить</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+  function findById(id) {
+    for (var i = 0; i < all.length; i++) if (all[i].c.id === id) return all[i];
+    return null;
+  }
+  listEl.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('button[data-act]') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    var rec = findById(id);
+    if (!rec) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'toggle') {
+      var c = rec.c;
+      c.done = !c.done;
+      c.updatedAt = new Date().toISOString();
+      rec.remote = rec.remote && true;
+      render();
+      patchRemote(c);
+    } else if (act === 'del') {
+      all = all.filter(function (r) { return r.c.id !== id; });
+      window.__pcRemote = (window.__pcRemote || []).filter(function (r) { return r.c.id !== id; });
+      render();
+      deleteRemote(id);
+    }
+  });
+
+  qEl.addEventListener('input', function () { facets.q = qEl.value.trim(); render(); });
+  projectSel.addEventListener('change', function () { facets.project = projectSel.value; render(); });
+  statusSel.addEventListener('change', function () { facets.status = statusSel.value; render(); });
+  sortSel.addEventListener('change', function () { facets.sort = sortSel.value; render(); });
+  document.getElementById('btnReset').addEventListener('click', function () {
+    qEl.value = ''; projectSel.value = ''; statusSel.value = 'all'; sortSel.value = 'new';
+    facets = { project: '', status: 'all', sort: 'new', q: '' };
+    render();
+  });
+  document.getElementById('btnRefresh').addEventListener('click', function () { loadApi(true); });
+  document.getElementById('btnExport').addEventListener('click', function () {
+    var data = JSON.stringify(all.map(function (r) { return r.c; }), null, 2);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    a.download = 'proto-comments-all.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  });
+
+  loadApi(true);
+})();
+</script>
+</body>
+</html>
