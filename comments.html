@@ -23,17 +23,35 @@
   .c-actions { display: flex; gap: 8px; margin-left: auto; }
   .c-stats { font: 400 13px/18px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); margin: 0 0 16px; }
   .c-group { margin: 0 0 24px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 10px; background: #fff; }
-  .c-group__head { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .c-group__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .c-group__info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .c-group__title { font: 500 14px/20px Roboto, Arial, sans-serif; margin: 0; }
   .c-group__title a { color: #448aff; text-decoration: none; }
   .c-group__title a:hover { text-decoration: underline; }
-  .c-group__path { font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); }
-  .c-group__count { margin-left: auto; font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); }
-  .c-item { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; border-top: 1px solid #f0f1f3; }
+  .c-group__path { font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); overflow-wrap: anywhere; }
+  .c-group__aside { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+  .c-group__count { font: 400 12px/16px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); white-space: nowrap; }
+  .c-item { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 0 20px; padding: 14px 0 14px 16px; border-top: 1px solid #f0f1f3; align-items: start; }
   .c-item:first-of-type { border-top: 0; }
-  .c-item--done { opacity: .6; }
+  .c-item--done .c-item__main { opacity: .55; }
+  .c-item__main { min-width: 0; max-width: 760px; display: flex; flex-direction: column; gap: 6px; }
+  .c-item__side { border-left: 1px solid #f0f1f3; padding: 0 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .c-status { font: 500 11px/16px Roboto, Arial, sans-serif; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+  .c-status--open { color: #2c4a9a; background: #e8f0ff; }
+  .c-status--done { color: #4b5563; background: #eef0f3; }
+  .c-item__actions { display: flex; gap: 2px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .c-iconbtn { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #5f6672; font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .c-iconbtn:hover { background: #eef1f6; color: #222; }
+  .c-iconbtn:focus-visible { outline: 2px solid #448aff; outline-offset: 1px; }
+  .c-iconbtn--danger:hover { background: #fdecec; color: #c62828; }
   .c-quote { font: 400 12px/16px Roboto, Arial, sans-serif; color: #6b7180; border-left: 3px solid #ffd54f; padding-left: 8px; }
   .c-body { font: 400 14px/20px Roboto, Arial, sans-serif; color: #222; white-space: pre-wrap; word-break: break-word; }
+  @media (max-width: 900px) {
+    .c-item { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px; }
+    .c-item__main { max-width: none; }
+    .c-item__side { border-left: 0; border-top: 1px solid #f0f1f3; padding: 10px 0 0; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    .c-item__actions { justify-content: flex-start; }
+  }
   .c-shots { display: flex; flex-wrap: wrap; gap: 4px; }
   .c-shots img { width: 72px; height: 48px; box-sizing: border-box; object-fit: cover; border-radius: 4px; border: 1px solid #dcdfe4; cursor: zoom-in; display: block; }
   .c-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
@@ -51,7 +69,6 @@
   .c-pending[hidden] { display: none; }
   .c-item__flag { font: 500 10px/14px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5; border-radius: 6px; padding: 2px 6px; }
   .c-meta { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; }
-  .c-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   [hidden] { display: none !important; }
   .c-empty { font: 400 14px/20px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); padding: 24px 4px; }
   .c-repo { font: 500 10px/14px Roboto, Arial, sans-serif; color: #2c4a9a; background: #e8f0ff; border-radius: 6px; padding: 2px 6px; }
@@ -101,14 +118,21 @@
   'use strict';
   var PREFIX = 'proto/';
   var STORE_KEY = 'protoComments:v1';
-  var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
-  var remoteComments = [];
-  var API = '';
+  var SNAP_KEY = 'protoComments:snap:v1';
+  var OUTBOX_KEY = 'protoComments:out:v1';
+  var DEFAULT_BUS = 'https://ntfy.sh/iikods-proto-comments-9xh4k2m7';
+  var BUS = '';
+  var SNAPSHOT_URL = '';
+  var cloud = {};        /* id → комментарий из облака (снимок + события шины) */
+  var tombstones = {};   /* id → ISO-время удаления */
+  var lastEventTime = 0;
+  var seenEvents = {};
+  var es = null;
   var serverState = 'подключение…';
   var filter = 'all';
   var query = '';
   var facet = { project: '' };
-  var REALTIME_MS = 8000;
+  var REALTIME_MS = 15000;
 
   var listEl = document.getElementById('list');
   var statsEl = document.querySelector('.c-stats');
@@ -158,77 +182,220 @@
     });
     return out;
   }
-  function readRemote() {
-    return remoteComments.map(function (c) { return { c: c, page: String(c.page || ''), remote: true }; });
+  function readOutbox() {
+    try { var a = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   }
-
-  function apiBase() { return API.replace(/\/+$/, ''); }
-  function endpoint() {
-    var base = apiBase();
-    return /\/comments$/.test(base) ? base : base + '/comments';
+  function writeOutbox(a) {
+    try { if (a && a.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(a)); else localStorage.removeItem(OUTBOX_KEY); } catch (e) {}
+  }
+  function isTombstoned(id, c) {
+    var ts = tombstones[id];
+    if (!ts) return false;
+    if (!c) return true;
+    return String(ts) >= String(c.updatedAt || c.createdAt || '');
+  }
+  function payloadOf(c) {
+    var p = {};
+    Object.keys(c).forEach(function (k) { if (k !== 'synced' && k !== 'syncError') p[k] = c[k]; });
+    return p;
+  }
+  function readRemote() {
+    var out = [];
+    Object.keys(cloud).forEach(function (id) {
+      var c = cloud[id];
+      if (!c || String(c.page || '').indexOf(PREFIX) !== 0) return;
+      if (isTombstoned(id, c)) return;
+      out.push({ c: c, page: String(c.page || ''), remote: true });
+    });
+    return out;
+  }
+  function busPublish(ev) {
+    if (!BUS) return Promise.resolve(false);
+    return fetchTimeout(BUS, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(ev)
+    }, 20000).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+  function queueEvent(ev) {
+    var a = readOutbox();
+    a.push(ev);
+    if (a.length > 200) a = a.slice(-200);
+    writeOutbox(a);
+  }
+  function flushQueue() {
+    var list = readOutbox();
+    if (!list.length || !BUS) return Promise.resolve(false);
+    var changed = false;
+    return list.reduce(function (p, ev) {
+      return p.then(function () {
+        return busPublish(ev).then(function (ok) {
+          if (!ok) return;
+          changed = true;
+          var rest = readOutbox();
+          var s = JSON.stringify(ev);
+          for (var i = 0; i < rest.length; i++) { if (JSON.stringify(rest[i]) === s) { rest.splice(i, 1); break; } }
+          writeOutbox(rest);
+        });
+      });
+    }, Promise.resolve()).then(function () { return changed; });
   }
   function pushOne(c, page) {
-    if (!API || !c) return Promise.resolve(false);
-    var payload = {};
-    Object.keys(c).forEach(function (k) { if (k !== 'synced' && k !== 'syncError') payload[k] = c[k]; });
-    return fetchTimeout(endpoint(), {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ page: page || c.page || '', comment: payload })
-    }).then(function (r) { return r.ok; }).catch(function () { return false; });
+    if (!c) return Promise.resolve(false);
+    if (page && !c.page) c.page = page;
+    if (!c.updatedAt) c.updatedAt = c.createdAt || new Date().toISOString();
+    var payload = payloadOf(c);
+    return busPublish({ v: 1, op: 'put', c: payload }).then(function (ok) {
+      if (ok) {
+        cloud[c.id] = payload;
+        serverState = 'подключён';
+      }
+      return ok;
+    });
   }
   function deleteRemote(id) {
-    if (!API) return;
-    try { fetchTimeout(endpoint() + '?id=' + encodeURIComponent(id), { method: 'DELETE' }).catch(function () {}); } catch (e) {}
+    var ev = { v: 1, op: 'del', id: id, ts: new Date().toISOString() };
+    tombstones[id] = ev.ts;
+    delete cloud[id];
+    saveSnap();
+    busPublish(ev).then(function (ok) { if (!ok) queueEvent(ev); });
   }
-  function isPrivateHost() {
-    var h = location.hostname;
-    return h === 'localhost' || h === '::1' || /^127\./.test(h) || /^10\./.test(h) ||
-      /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  function saveSnap() {
+    try {
+      localStorage.setItem(SNAP_KEY, JSON.stringify({
+        v: 1, at: Date.now(), lastEventTime: lastEventTime, deleted: tombstones,
+        comments: Object.keys(cloud).map(function (k) { return cloud[k]; })
+      }));
+    } catch (e) {}
   }
-  function loadApi(force) {
+  function readCachedSnap() {
+    try { return JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function applySnapshot(snap) {
+    if (!snap) return;
+    var arr = Array.isArray(snap) ? snap : snap.comments;
+    if (Array.isArray(arr)) {
+      arr.forEach(function (c) {
+        if (!c || !c.id || !c.body) return;
+        if (String(c.page || '').indexOf(PREFIX) !== 0) return;
+        if (isTombstoned(c.id, c)) return;
+        var cur = cloud[c.id];
+        if (cur && String(cur.updatedAt || cur.createdAt || '') > String(c.updatedAt || c.createdAt || '')) return;
+        cloud[c.id] = c;
+      });
+    }
+    if (snap && snap.deleted && typeof snap.deleted === 'object') {
+      Object.keys(snap.deleted).forEach(function (id) {
+        if (!tombstones[id] || String(snap.deleted[id]) > String(tombstones[id])) tombstones[id] = snap.deleted[id];
+        if (cloud[id] && isTombstoned(id, cloud[id])) delete cloud[id];
+      });
+    }
+    if (snap && snap.lastEventTime && snap.lastEventTime > lastEventTime) lastEventTime = snap.lastEventTime;
+  }
+  function applyCloudEvent(ev, evTime) {
+    if (!ev || ev.v !== 1) return false;
+    if (ev.op === 'put' && ev.c && ev.c.id) {
+      if (isTombstoned(ev.c.id, ev.c)) return false;
+      var cur = cloud[ev.c.id];
+      if (cur && String(ev.c.updatedAt || ev.c.createdAt || '') < String(cur.updatedAt || cur.createdAt || '')) return false;
+      cloud[ev.c.id] = ev.c;
+      return true;
+    }
+    if (ev.op === 'del' && ev.id) {
+      tombstones[ev.id] = ev.ts || (evTime ? new Date(evTime * 1000).toISOString() : new Date().toISOString());
+      delete cloud[ev.id];
+      return true;
+    }
+    return false;
+  }
+  function handleBusMessage(msg) {
+    if (!msg || msg.event !== 'message' || !msg.message) return;
+    if (msg.id) {
+      if (seenEvents[msg.id]) return;
+      seenEvents[msg.id] = 1;
+      if (Object.keys(seenEvents).length > 500) seenEvents = {};
+    }
+    if (msg.time && msg.time > lastEventTime) lastEventTime = msg.time;
+    var ev = null;
+    try { ev = JSON.parse(msg.message); } catch (e) { return; }
+    if (applyCloudEvent(ev, msg.time)) { saveSnap(); render(); }
+  }
+  function loadConfig() {
     var q = new URLSearchParams(location.search).get('api');
-    if (q) { API = q.trim(); return Promise.resolve(); }
-    if (API && !force) return Promise.resolve();
-    var fallback = function () { if (!API) API = DEFAULT_API; };
-    return fetchTimeout('comments/config.json?v=' + Date.now(), { cache: 'no-store' }, 4000)
+    if (q) { BUS = q.trim(); return Promise.resolve(); }
+    return fetchTimeout('comments/config.json?t=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
-        var api = cfg && cfg.api ? String(cfg.api).trim() : '';
-        if (!api && isPrivateHost()) api = '/comments';
-        if (api) { API = api; return; }
-        fallback();
+        var bus = cfg && cfg.bus ? String(cfg.bus).trim() : '';
+        var snap = cfg && cfg.snapshot ? String(cfg.snapshot).trim() : '';
+        if (bus) BUS = bus;
+        if (snap) { try { SNAPSHOT_URL = new URL('comments/' + snap, location.href).href; } catch (e) {} }
       })
-      .catch(fallback);
+      .catch(function () {});
   }
-  function loadRemote() {
-    if (!API) { serverState = 'недоступен'; return Promise.resolve(); }
-    return fetchTimeout(endpoint(), { cache: 'no-store' })
+  function loadRemote(force) {
+    var cached = readCachedSnap();
+    if (cached) applySnapshot(cached);
+    if (!force && cached && cached.at && (Date.now() - cached.at) < 60000) return Promise.resolve();
+    if (!SNAPSHOT_URL) return Promise.resolve();
+    return fetchTimeout(SNAPSHOT_URL + '?ts=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (!data) { serverState = 'недоступен'; return; }
-        var list = Array.isArray(data) ? data : data.comments;
-        remoteComments = Array.isArray(list) ? list.filter(function (c) {
-          return c && c.id && c.body && String(c.page || '').indexOf(PREFIX) === 0;
-        }) : [];
+      .then(function (snap) {
+        if (!snap) return;
+        applySnapshot(snap);
+        saveSnap();
         serverState = 'подключён';
       })
-      .catch(function () { serverState = 'недоступен'; });
+      .catch(function () { if (serverState !== 'подключён') serverState = 'недоступен'; });
   }
-  /* локальные неотправленные (оффлайн / другой браузер) досылаем сами, как только облако доступно */
+  function pollEvents() {
+    if (!BUS) return Promise.resolve(false);
+    var since = lastEventTime ? String(lastEventTime) : '12h';
+    return fetchTimeout(BUS + '/json?poll=1&since=' + encodeURIComponent(since), { cache: 'no-store' }, 15000)
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (txt) {
+        if (txt) {
+          txt.split('\n').forEach(function (line) {
+            line = line.trim();
+            if (!line) return;
+            var msg = null;
+            try { msg = JSON.parse(line); } catch (e) { return; }
+            handleBusMessage(msg);
+          });
+        }
+        serverState = 'подключён';
+        return true;
+      })
+      .catch(function () { serverState = 'недоступен'; return false; });
+  }
+  function subscribeLive() {
+    if (!BUS || typeof EventSource === 'undefined') return;
+    if (es) { try { es.close(); } catch (e) {} es = null; }
+    var since = lastEventTime ? String(lastEventTime) : '12h';
+    try { es = new EventSource(BUS + '/sse?since=' + encodeURIComponent(since)); } catch (e) { es = null; return; }
+    es.onopen = function () { serverState = 'подключён'; render(); };
+    es.onmessage = function (e) {
+      var msg = null;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      handleBusMessage(msg);
+    };
+    es.onerror = function () { serverState = 'недоступен'; render(); };
+  }
+  /* локальные неотправленные (оффлайн / другой браузер) досылаем сами, как только шина доступна */
   function flushPending() {
-    if (!API || serverState !== 'подключён') return Promise.resolve(false);
     var pend = readLocal().filter(function (r) { return r.c.synced !== true; });
     if (!pend.length) return Promise.resolve(false);
-    return Promise.all(pend.map(function (rec) {
-      return pushOne(rec.c, rec.page).then(function (ok) {
-        if (!ok) return false;
-        var arr = readPage(rec.page);
-        arr.forEach(function (x) { if (x.id === rec.c.id) { x.synced = true; delete x.syncError; } });
-        savePage(rec.page, arr);
-        return true;
+    return pend.reduce(function (p, rec) {
+      return p.then(function (any) {
+        return pushOne(rec.c, rec.page).then(function (ok) {
+          if (!ok) return any;
+          var arr = readPage(rec.page);
+          arr.forEach(function (x) { if (x.id === rec.c.id) { x.synced = true; delete x.syncError; } });
+          savePage(rec.page, arr);
+          return true;
+        });
       });
-    })).then(function (res) { return res.filter(Boolean).length > 0; });
+    }, Promise.resolve(false));
   }
 
   function projectOf(page) {
@@ -275,7 +442,15 @@
     arr.forEach(function (x) { if (x.id === rec.c.id) changed = x; });
     if (changed) {
       changed.updatedAt = new Date().toISOString();
-      pushOne(changed, rec.page);
+      changed.synced = false;
+      savePage(rec.page, arr);
+      pushOne(changed, rec.page).then(function (ok) {
+        if (!ok) return;
+        var arr2 = readPage(rec.page);
+        arr2.forEach(function (x) { if (x.id === changed.id) { x.synced = true; delete x.syncError; } });
+        savePage(rec.page, arr2);
+        render();
+      });
     }
     render();
   }
@@ -320,6 +495,7 @@
     var seen = {}, all = [];
     readRemote().concat(readLocal()).forEach(function (r) {
       if (seen[r.c.id]) return;
+      if (isTombstoned(r.c.id, r.c)) return;
       seen[r.c.id] = 1;
       all.push(r);
     });
@@ -375,10 +551,15 @@
       var box = document.createElement('section');
       box.className = 'c-group';
       var href = pageHref(page);
-      box.innerHTML = '<div class="c-group__head"><h2 class="c-group__title">' +
+      box.innerHTML = '<div class="c-group__head"><div class="c-group__info"><h2 class="c-group__title">' +
         (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(pageTitle(page)) + '</a>' : esc(pageTitle(page))) +
-        '</h2><span class="c-group__path">' + esc(page) + '</span>' +
-        '<span class="c-group__count">' + items.length + '</span></div>';
+        '</h2><span class="c-group__path">' + esc(page) + '</span></div>' +
+        '<div class="c-group__aside"><span class="c-group__count">' + items.length + '</span></div></div>';
+      if (href) {
+        var openBtn = btn('Открыть страницу', 'text');
+        openBtn.addEventListener('click', function () { window.open(href, '_blank', 'noopener'); });
+        box.querySelector('.c-group__aside').appendChild(openBtn);
+      }
       items.forEach(function (r) { box.appendChild(item(r)); });
       listEl.appendChild(box);
     });
@@ -387,74 +568,84 @@
     var c = rec.c;
     var el = document.createElement('div');
     el.className = 'c-item' + (c.done ? ' c-item--done' : '');
+
+    var main = document.createElement('div');
+    main.className = 'c-item__main';
     var quote = c.anchor && c.anchor.quote ? '<div class="c-quote">«' + esc(c.anchor.quote) + '»</div>' : '';
-    el.innerHTML = quote +
+    main.innerHTML = quote +
       '<div class="c-body">' + esc(c.body || '') + '</div>' +
       '<div class="c-meta">' + esc(c.author || 'без имени') + ' · ' + fmtDate(c.createdAt) +
       (rec.remote ? ' <span class="c-repo">с сервера</span>' : '') +
       (rec.c.synced === true || rec.remote ? '' : ' <span class="c-item__flag">локально, не отправлен</span>') + '</div>';
+    el.appendChild(main);
 
-    var tools = document.createElement('div');
-    tools.className = 'c-tools';
+    var side = document.createElement('div');
+    side.className = 'c-item__side';
+    side.innerHTML = '<span class="c-status ' + (c.done ? 'c-status--done' : 'c-status--open') + '">' +
+      (c.done ? 'Снят' : 'Открыт') + '</span>';
 
-    var bDone = btn(c.done ? 'Вернуть' : 'Снять', 'text');
+    var bDone = btn(c.done ? 'Вернуть' : 'Снять', c.done ? 'outlined' : 'filled');
     bDone.addEventListener('click', function () { toggleDone(rec); });
-    tools.appendChild(bDone);
+    side.appendChild(bDone);
 
-    var bAI = btn('→ ИИ', 'filled');
-    bAI.title = 'Скопировать готовый запрос для ИИ';
-    bAI.addEventListener('click', function () { copyForAI(rec); });
-    tools.appendChild(bAI);
-
-    var bExp = btn('Экспорт', 'text');
-    bExp.title = 'Скачать этот комментарий файлом JSON';
-    bExp.addEventListener('click', function () { exportOne(rec); });
-    tools.appendChild(bExp);
-
+    var acts = document.createElement('div');
+    acts.className = 'c-item__actions';
+    acts.appendChild(iconBtn('stars', 'Скопировать готовый запрос для ИИ', false, function () { copyForAI(rec); }));
+    acts.appendChild(iconBtn('download', 'Скачать комментарий файлом JSON', false, function () { exportOne(rec); }));
     var href = pageHref(rec.page);
     if (href) {
-      var bOpen = btn('Открыть страницу', 'text');
-      bOpen.addEventListener('click', function () { window.open(href, '_blank', 'noopener'); });
-      tools.appendChild(bOpen);
+      acts.appendChild(iconBtn('open_in_new', 'Открыть страницу', false, function () { window.open(href, '_blank', 'noopener'); }));
     }
-
-    var bDel = btn('Удалить', 'text');
-    bDel.addEventListener('click', function () {
-      if (rec.remote) deleteRemote(c.id);
-      updateLocal(rec, function (arr) { return arr.filter(function (x) { return x.id !== c.id; }); });
-      remoteComments = remoteComments.filter(function (x) { return x.id !== c.id; });
-    });
-    tools.appendChild(bDel);
-
-    el.appendChild(tools);
+    acts.appendChild(iconBtn('delete', 'Удалить комментарий', true, function () {
+      deleteRemote(c.id);
+      var arr = readPage(rec.page).filter(function (x) { return x.id !== c.id; });
+      savePage(rec.page, arr);
+      render();
+    }));
+    side.appendChild(acts);
+    el.appendChild(side);
     return el;
+  }
+  function iconBtn(icon, title, danger, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'c-iconbtn' + (danger ? ' c-iconbtn--danger' : '');
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    var i = document.createElement('span');
+    i.className = 'material-icons i-' + icon;
+    i.setAttribute('data-ds-icon', '1');
+    i.setAttribute('aria-hidden', 'true');
+    b.appendChild(i);
+    b.addEventListener('click', onClick);
+    return b;
   }
   function toggleDone(rec) {
     var c = rec.c;
-    var next = Object.assign({}, c, {
+    var now = new Date().toISOString();
+    var next = Object.assign({}, payloadOf(c), {
       done: !c.done,
-      doneAt: c.done ? null : new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      doneAt: c.done ? null : now,
+      updatedAt: now
     });
-    if (rec.remote) {
-      for (var i = 0; i < remoteComments.length; i++) {
-        if (remoteComments[i].id === c.id) remoteComments[i] = next;
-      }
-      pushOne(next, rec.page);
-    }
-    updateLocal({ c: c, page: rec.page }, function (arr) {
-      var found = false;
-      arr.forEach(function (x) {
-        if (x.id === c.id) { x.done = next.done; x.doneAt = next.doneAt; x.updatedAt = next.updatedAt; x.synced = true; found = true; }
-      });
-      if (!found) {
-        next.page = rec.page;
-        next.synced = true;
-        arr.push(next);
-      }
-      return arr;
+    next.page = rec.page;
+    cloud[c.id] = next;
+    var arr = readPage(rec.page);
+    var found = false;
+    arr = arr.map(function (x) {
+      if (x.id !== c.id) return x;
+      found = true;
+      return Object.assign({}, x, { done: next.done, doneAt: next.doneAt, updatedAt: next.updatedAt, synced: false });
     });
+    if (!found) arr.push(Object.assign({}, next, { synced: false }));
+    savePage(rec.page, arr);
     render();
+    pushOne(next, rec.page).then(function (ok) {
+      if (!ok) return;
+      var arr2 = readPage(rec.page);
+      arr2.forEach(function (x) { if (x.id === c.id) { x.synced = true; delete x.syncError; } });
+      savePage(rec.page, arr2);
+    });
   }
   function btn(label, kind) {
     var b = document.createElement('button');
@@ -462,7 +653,7 @@
     var style = kind || 'text';
     b.className = style === 'filled'
       ? 'ds-btn ds-btn--m ds-btn--accent ds-btn--filled'
-      : 'ds-btn ds-btn--m ds-btn--neutral ds-btn--' + style;
+      : (style === 'outlined' ? 'ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined' : 'ds-btn ds-btn--m ds-btn--neutral ds-btn--text');
     var s = document.createElement('span');
     s.className = 'ds-btn__label';
     s.textContent = label;
@@ -555,13 +746,13 @@
   }
 
   var busy = false;
-  function refresh() {
+  function refresh(forceSnap) {
     if (busy) return Promise.resolve();
     busy = true;
-    return loadApi(true)
-      .then(function () { return loadRemote(); })
+    return loadRemote(forceSnap)
+      .then(function () { return pollEvents(); })
       .then(function () { return flushPending(); })
-      .then(function (flushed) { if (flushed) return loadRemote(); })
+      .then(function () { return flushQueue(); })
       .then(function () { busy = false; render(); }, function () { busy = false; render(); });
   }
 
@@ -589,7 +780,7 @@
   });
   var search = document.querySelector('.c-search');
   search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); render(); });
-  document.querySelector('[data-act=refresh]').addEventListener('click', function () { refresh().then(function () { toast('Обновлено'); }); });
+  document.querySelector('[data-act=refresh]').addEventListener('click', function () { refresh(true).then(function () { toast('Обновлено'); }); });
   document.querySelector('[data-act=export]').addEventListener('click', exportAll);
   var file = document.querySelector('.c-toolbar input[type=file]');
   document.querySelector('[data-act=import]').addEventListener('click', function () { file.click(); });
@@ -601,11 +792,19 @@
     reader.readAsText(f);
   });
   window.addEventListener('online', function () { refresh(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && (!es || es.readyState !== 1)) refresh(); });
 
+  BUS = DEFAULT_BUS;
+  try { SNAPSHOT_URL = new URL('comments/data.json', location.href).href; } catch (e) {}
   render();
-  refresh();
-  setInterval(function () { if (!busy && !document.hidden) refresh(); }, REALTIME_MS);
+  refresh(true).then(function () { subscribeLive(); });
+  loadConfig();
+  setInterval(function () {
+    if (busy || document.hidden) return;
+    flushPending();
+    flushQueue();
+    if (!es || es.readyState !== 1) refresh();
+  }, REALTIME_MS);
 })();
 </script>
 </body></html>

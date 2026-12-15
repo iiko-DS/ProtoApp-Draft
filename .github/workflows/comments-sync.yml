@@ -1,0 +1,35 @@
+name: Comments snapshot
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: comments-snapshot
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync bus events into comments/data.json
+        run: node comments/sync.mjs
+      - name: Commit snapshot
+        run: |
+          if git diff --quiet -- comments/data.json && [ -z "$(git status --porcelain -- comments/data.json)" ]; then
+            echo "no changes"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add comments/data.json
+          git commit -m "chore(comments): snapshot from comment bus"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

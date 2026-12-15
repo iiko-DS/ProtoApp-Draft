@@ -1,3 +1,5 @@
 {
-  "api": "https://ds-comments.iiko-ds-comments.workers.dev"
+  "api": "https://ds-comments.iiko-ds-comments.workers.dev",
+  "bus": "https://ntfy.sh/iikods-proto-comments-9xh4k2m7",
+  "snapshot": "data.json"
 }
