@@ -625,7 +625,7 @@
       var meta = [];
       if (c.author) meta.push(c.author);
       meta.push(stamp(c.createdAt));
-      if (c.done) meta.push('снято');
+      if (c.done) meta.push('закрыто');
       return '<li class="proto-cmt__i" data-pcmt-id="' + esc(c.id) + '">' +
         '<div class="proto-cmt__b">' +
           '<span class="proto-cmt__t">' + esc(c.body || '') + '</span>' +

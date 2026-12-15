@@ -69,6 +69,10 @@
   .ct-flag { font: 500 10px/14px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5; border-radius: 6px; padding: 1px 5px; }
   .ct-more { margin-left: auto; flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8a8f9c; font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .ct-more:hover, .ct-more[aria-expanded="true"] { background: #eef1f6; color: #333; }
+  .c-acts { display: flex; align-items: center; gap: 2px; margin-left: auto; flex: 0 0 auto; }
+  .c-acts .ct-more { margin-left: 0; }
+  .c-acts .ct-more--primary { color: #2c4a9a; }
+  .c-acts .ct-more--primary:hover { background: #e8f0ff; color: #1b3a8a; }
   .ct-more:focus-visible { outline: 2px solid #448aff; outline-offset: 1px; }
   .c-group__aside .ct-more { margin-left: 0; }
   .ct-text { font: 400 14px/20px Roboto, Arial, sans-serif; color: #1f2328; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 860px; margin: 1px 0 0; }
@@ -105,12 +109,12 @@
 
 <main class="c-wrap" id="main">
   <h1 class="g-title">Все комментарии</h1>
-  <p class="g-lead">Заметки со всех страниц прототипов ProtoApp-Draft (Склад, VIT, КДС, survey). Облако общее: что оставили вы или коллеги из любого браузера — видно здесь, список обновляется сам. Отработали — «Снять» или «Удалить».</p>
+  <p class="g-lead">Комментарии со всех страниц прототипов ProtoApp-Draft (Склад, VIT, КДС, survey) — это чек-лист доработок: пока комментарий «Открыт», он в списке; отработали — «Закрыть», и он уходит в «Архив» (оттуда можно вернуть). «Скопировать для ИИ» — вставить замечание в чат, чтобы прототип поправили. Облако общее: что оставили вы или коллеги из любого браузера — видно здесь, список обновляется сам.</p>
 
   <div class="c-toolbar">
-    <button type="button" class="c-chip" data-filter="all" aria-pressed="true">Все</button>
-    <button type="button" class="c-chip" data-filter="open" aria-pressed="false">Открытые</button>
-    <button type="button" class="c-chip" data-filter="done" aria-pressed="false">Снятые</button>
+    <button type="button" class="c-chip" data-filter="open" aria-pressed="true">Открытые</button>
+    <button type="button" class="c-chip" data-filter="done" aria-pressed="false">Архив</button>
+    <button type="button" class="c-chip" data-filter="all" aria-pressed="false">Все</button>
     <label class="c-field"><span>Проект</span>
       <select class="c-select" data-f="project">
         <option value="">Все</option>
@@ -132,8 +136,8 @@
     <label class="c-bulk__allw"><input type="checkbox" class="c-bulk__all">Выбрать все</label>
     <span class="c-bulk__n">Выбрано: 0</span>
     <span class="c-bulk__act">
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="done"><span class="ds-btn__label">Снять</span></button>
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="open"><span class="ds-btn__label">Вернуть</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="done"><span class="ds-btn__label">Закрыть</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="open"><span class="ds-btn__label">Вернуть из архива</span></button>
       <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="copy"><span class="ds-btn__label">Скопировать для ИИ</span></button>
       <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="export"><span class="ds-btn__label">Экспорт JSON</span></button>
       <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined c-bbulk__danger" data-bulk="del"><span class="ds-btn__label">Удалить</span></button>
@@ -159,7 +163,7 @@
   var seenEvents = {};
   var es = null;
   var serverState = 'подключение…';
-  var filter = 'all';
+  var filter = 'open';
   var query = '';
   var facet = { project: '' };
   var selected = {};     /* id → true: выбранные комментарии для массовых действий */
@@ -636,9 +640,15 @@
     var open = all.filter(function (r) { return !r.c.done; }).length;
     var pages = {};
     all.forEach(function (r) { pages[r.page] = 1; });
-    statsEl.textContent = 'Комментариев: ' + all.length + ' (открытых ' + open + ', снятых ' + (all.length - open) + ') · ' +
+    statsEl.textContent = 'Комментариев: ' + all.length + ' (открытых ' + open + ', в архиве ' + (all.length - open) + ') · ' +
       'страниц: ' + Object.keys(pages).length + ' · сервер: ' + serverState +
       (visible.length !== all.length ? ' · показано: ' + visible.length : '');
+    var chipLabels = { open: 'Открытые', done: 'Архив', all: 'Все' };
+    var chipCounts = { open: open, done: all.length - open, all: all.length };
+    document.querySelectorAll('.c-chip').forEach(function (ch) {
+      var f = ch.getAttribute('data-filter');
+      ch.textContent = (chipLabels[f] || '') + ' ' + (chipCounts[f] != null ? chipCounts[f] : '');
+    });
     updatePendingBar(all);
     updateBulkBar(visible);
 
@@ -648,7 +658,7 @@
       var empty = document.createElement('p');
       empty.className = 'c-empty';
       empty.textContent = all.length
-        ? 'Под фильтр ничего не подошло.'
+        ? (filter === 'done' ? 'В архиве пока пусто — сюда попадают комментарии после «Закрыть».' : 'Под фильтр ничего не подошло.')
         : 'Комментариев пока нет. Откройте страницу прототипа, нажмите «Комментарии» в правом нижнем углу и оставьте заметку — она появится здесь.';
       listEl.appendChild(empty);
       return;
@@ -696,7 +706,7 @@
     var head = commentHead(name, c.createdAt, c.done, (c.synced === true || rec.remote) ? '' : 'не отправлено');
     var href = pageHref(rec.page);
     var entries = [
-      { icon: c.done ? 'undo' : 'check', label: c.done ? 'Вернуть' : 'Снять', run: function () { toggleDone(rec); } },
+      { icon: c.done ? 'undo' : 'check', label: c.done ? 'Вернуть из архива' : 'Закрыть (в архив)', run: function () { toggleDone(rec); } },
       { icon: 'stars', label: 'Скопировать текст для ИИ', run: function () { copyForAI(rec); } },
       { icon: 'download', label: 'Скачать JSON', run: function () { exportOne(rec); } }
     ];
@@ -714,7 +724,14 @@
     });
     more.setAttribute('aria-haspopup', 'menu');
     more.setAttribute('aria-expanded', 'false');
-    head.appendChild(more);
+    var acts = document.createElement('div');
+    acts.className = 'c-acts';
+    var primary = iconBtn(c.done ? 'undo' : 'check', c.done ? 'Вернуть из архива' : 'Закрыть — убрать в архив', false, function (e) { e.stopPropagation(); toggleDone(rec); });
+    primary.classList.add('ct-more--primary');
+    acts.appendChild(primary);
+    acts.appendChild(iconBtn('stars', 'Скопировать текст для ИИ', false, function (e) { e.stopPropagation(); copyForAI(rec); }));
+    acts.appendChild(more);
+    head.appendChild(acts);
     main.appendChild(head);
 
     var text = document.createElement('div');
@@ -780,7 +797,7 @@
     head.className = 'ct-head';
     var a = document.createElement('span'); a.className = 'ct-author'; a.textContent = name;
     var t = document.createElement('span'); t.className = 'ct-time'; t.textContent = fmtDate(createdAt);
-    var st = document.createElement('span'); st.className = 'ct-status ' + (done ? 'ct-status--done' : 'ct-status--open'); st.textContent = done ? 'Снят' : 'Открыт';
+    var st = document.createElement('span'); st.className = 'ct-status ' + (done ? 'ct-status--done' : 'ct-status--open'); st.textContent = done ? 'В архиве' : 'Открыт';
     head.appendChild(a); head.appendChild(t); head.appendChild(st);
     if (extra) { var fl = document.createElement('span'); fl.className = 'ct-flag'; fl.textContent = extra; head.appendChild(fl); }
     return head;
@@ -805,6 +822,7 @@
     if (!found) arr.push(Object.assign({}, next, { synced: false }));
     savePage(rec.page, arr);
     render();
+    toast(next.done ? 'Закрыто — перенесено в «Архив»' : 'Возвращено из «Архива»');
     pushOne(next, rec.page).then(function (ok) {
       if (!ok) return;
       var arr2 = readPage(rec.page);
@@ -854,7 +872,7 @@
     var payloads = recs.map(function (rec) { return { page: rec.page, c: applyDone(rec, value, now) }; });
     selected = {};
     render();
-    if (!BUS) { toast((value ? 'Снято: ' : 'Возвращено: ') + payloads.length); return; }
+    if (!BUS) { toast((value ? 'Закрыто — в архив: ' : 'Возвращено из архива: ') + payloads.length); return; }
     var okN = 0;
     payloads.reduce(function (p, it) {
       return p.then(function () {
@@ -867,7 +885,7 @@
         });
       });
     }, Promise.resolve()).then(function () {
-      toast((value ? 'Снято: ' : 'Возвращено: ') + okN + (okN < payloads.length ? ' · остальные отправим при связи' : ''));
+      toast((value ? 'Закрыто — в архив: ' : 'Возвращено из архива: ') + okN + (okN < payloads.length ? ' · остальные отправим при связи' : ''));
     });
   }
   function bulkDelete() {
@@ -1035,9 +1053,9 @@
   document.querySelector('[data-act=reset]').addEventListener('click', function () {
     facet.project = '';
     query = '';
-    filter = 'all';
+    filter = 'open';
     document.querySelectorAll('.c-select').forEach(function (s) { s.value = ''; });
-    document.querySelectorAll('.c-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-filter') === 'all')); });
+    document.querySelectorAll('.c-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-filter') === 'open')); });
     document.querySelector('.c-search').value = '';
     render();
   });
