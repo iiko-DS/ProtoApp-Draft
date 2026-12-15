@@ -64,7 +64,8 @@
   .c-group__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px 5px 16px; min-height: 40px; border-bottom: 1px solid #eef0f3; }
   .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
   .c-group__title { font: 500 15px/20px Roboto, Arial, sans-serif; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .c-group__open { text-decoration: none; }
+  .c-group__title a { color: #448aff; text-decoration: none; }
+  .c-group__title a:hover { text-decoration: underline; }
   .c-group__path { display: none; }
   .c-group__aside { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
   .c-group__count { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; white-space: nowrap; }
@@ -767,11 +768,9 @@
       box.className = 'c-group';
       var href = pageHref(page);
       box.innerHTML = '<div class="c-group__head"><div class="c-group__info"><h2 class="c-group__title" title="' + esc(page) + '">' +
-        esc(pageTitle(page)) +
+        (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(pageTitle(page)) + '</a>' : esc(pageTitle(page))) +
         '</h2><span class="c-group__count">' + items.length + '</span></div>' +
-        '<div class="c-group__aside">' +
-        (href ? '<a class="ct-more c-group__open" href="' + esc(href) + '" target="_blank" rel="noopener" title="Открыть страницу" aria-label="Открыть страницу"><span class="material-icons i-open_in_new" data-ds-icon="1" aria-hidden="true"></span></a>' : '') +
-        '</div></div>';
+        '<div class="c-group__aside"></div></div>';
       items.forEach(function (r) { box.appendChild(item(r)); });
       listEl.appendChild(box);
     });
