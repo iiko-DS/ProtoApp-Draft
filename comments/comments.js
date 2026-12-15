@@ -46,6 +46,7 @@
   var es = null;
   var snapFetching = false;
   var migrationDone = false;
+  var LOCAL_ONLY = false;    /* файл с диска (file://): только локальные комментарии, без облака */
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -629,7 +630,7 @@
         '<div class="proto-cmt__b">' +
           '<span class="proto-cmt__t">' + esc(c.body || '') + '</span>' +
           '<span class="proto-cmt__meta">' + esc(meta.join(' · ')) + '</span>' +
-          (c.synced === true ? '' : '<span class="proto-cmt__meta is-pending">не отправлено в облако — повторим при связи</span>') +
+          (c.synced === true || LOCAL_ONLY ? '' : '<span class="proto-cmt__meta is-pending">не отправлено в облако — повторим при связи</span>') +
         '</div>' +
         '<button class="proto-cmt__del" type="button" data-pcmt-del="' + esc(c.id) + '" title="Удалить" aria-label="Удалить">&times;</button>' +
         '</li>';
@@ -637,8 +638,9 @@
     countEl.textContent = visible.length ? String(visible.length) : '';
     countEl.classList.toggle('proto-cmt__n--zero', !visible.length);
     emptyEl.hidden = visible.length > 0;
-    var pending = visible.filter(function (c) { return c.synced !== true; }).length;
-    var text = serverState === 'ok' ? 'Облако: подключено' : (serverState === 'fail' ? 'Облако недоступно — сохранено локально, отправим при связи' : 'Подключение к облаку…');
+    var pending = LOCAL_ONLY ? 0 : visible.filter(function (c) { return c.synced !== true; }).length;
+    var text = LOCAL_ONLY ? 'Локальный файл — комментарии только в этом браузере'
+      : (serverState === 'ok' ? 'Облако: подключено' : (serverState === 'fail' ? 'Облако недоступно — сохранено локально, отправим при связи' : 'Подключение к облаку…'));
     if (pending) text += ' · не отправлено: ' + pending;
     statusEl.textContent = text;
     statusEl.className = 'proto-cmt__status' + (serverState === 'ok' ? ' is-ok' : (serverState === 'fail' ? ' is-fail' : ''));
@@ -675,7 +677,7 @@
     if (ta) ta.value = '';
     renderList();
     if (ta) ta.focus();
-    push(c);
+    if (!LOCAL_ONLY) push(c);
   }
 
   function deleteFromPanel(id) {
@@ -751,7 +753,9 @@
     items = loadItems();
     ensureDom();
     bind();
+    LOCAL_ONLY = location.protocol === 'file:';
     renderList();
+    if (LOCAL_ONLY) return;
     BUS = DEFAULT_BUS;
     try { SNAPSHOT_URL = new URL('data.json', SCRIPT_SRC || location.href).href; } catch (e) {}
     startSync();

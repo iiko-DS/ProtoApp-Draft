@@ -878,6 +878,7 @@
 
   var busy = false;
   function refresh(forceSnap) {
+    if (LOCAL_ONLY) { render(); return Promise.resolve(); }
     if (busy) return Promise.resolve();
     busy = true;
     return loadRemote(forceSnap)
@@ -932,9 +933,15 @@
   window.addEventListener('online', function () { refresh(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && (!es || es.readyState !== 1)) refresh(); });
 
+  var LOCAL_ONLY = location.protocol === 'file:';
   BUS = DEFAULT_BUS;
   try { SNAPSHOT_URL = new URL('comments/data.json', location.href).href; } catch (e) {}
   try { migrateLegacyLocal(); } catch (e) {}
+  if (LOCAL_ONLY) {
+    serverState = 'локальный файл (без облака)';
+    render();
+    return;
+  }
   render();
   refresh(true).then(function () { subscribeLive(); });
   loadConfig();
