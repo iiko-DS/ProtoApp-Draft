@@ -1,10 +1,48 @@
 {
  "v": 1,
- "updatedAt": "2026-12-15T13:22:02.288Z",
- "lastEventTime": 1797340810,
- "comments": [],
+ "updatedAt": "2026-12-15T13:36:34.340Z",
+ "lastEventTime": 1797341034,
+ "comments": [
+  {
+   "id": "leg-c17972578428814iqr",
+   "page": "proto/Склад/Документы/documents-mass-post.html?state=default",
+   "anchor": {
+    "quote": "Документы · массовое проведение черновиков — прототип на ДС · default"
+   },
+   "author": "импорт (локально)",
+   "body": "Сумма с ндс, без ндс и кол-во документов.",
+   "createdAt": "2026-12-14T14:17:22.881Z",
+   "done": false,
+   "updatedAt": "2026-12-14T14:17:22.881Z"
+  },
+  {
+   "id": "leg-c17972579460327piv",
+   "page": "proto/Склад/Документы/documents-mass-post.html?state=default",
+   "anchor": {
+    "quote": "Документы · массовое проведение черновиков — прототип на ДС · default"
+   },
+   "author": "импорт (локально)",
+   "body": "С панели там где проводки нет - ссылки нужны?",
+   "createdAt": "2026-12-14T14:19:06.032Z",
+   "done": false,
+   "updatedAt": "2026-12-14T14:19:06.032Z"
+  },
+  {
+   "id": "leg-c17972587915512jeq",
+   "page": "proto/Склад/Документы/documents-mass-post.html?state=default",
+   "anchor": {
+    "quote": "Документы · массовое проведение черновиков — прототип на ДС · default"
+   },
+   "author": "импорт (локально)",
+   "body": "Вернуть поиск",
+   "createdAt": "2026-12-14T14:33:11.551Z",
+   "done": false,
+   "updatedAt": "2026-12-14T14:33:11.551Z"
+  }
+ ],
  "deleted": {
   "c-mxoqalbt-fv2ig": "2026-12-15T13:20:09.600Z",
-  "c-mxoqaxxb-wd7io": "2026-12-15T13:20:10.539Z"
+  "c-mxoqaxxb-wd7io": "2026-12-15T13:20:10.539Z",
+  "c-mxoqfso8-h6r9c": "2026-12-15T13:23:54.007Z"
  }
 }
