@@ -1,16 +1,15 @@
 /* comments.js — единые комментарии для всех прототипов ProtoApp-Draft (как в Design-System).
    Кнопка «Комментарии» в правом нижнем углу открывает панель замечаний к текущему экрану
-   (файл + ?state=…); комментарии сохраняются в облаке (то же API, что у комментариев ДС)
-   и видны на общей странице ProtoApp-Draft/comments.html из любого браузера.
+   (файл + ?state=…); комментарии видны на общей странице ProtoApp-Draft/comments.html
+   из любого браузера и из любой сети.
 
-   Подключение (одна строка, без разметки):
-     <script src="<путь до ProtoApp-Draft>/comments/comments.js"></script>
-
-   Облако: comments/config.json → { "api": "https://…" }; без конфига (file://) — DEFAULT_API.
-     GET    {api}/comments[?page=]  → { comments: [...] }
-     POST   {api}/comments          { page, comment }
-     DELETE {api}/comments?id=…     удалить
-   Хранение: localStorage `protoComments:v1` (запасной вариант, если облако недоступно). */
+   Как устроено облако (работает и из офисной сети, где workers.dev закрыт):
+     • шина событий ntfy.sh/<topic>: POST текста {v:1, op:'put'|'del', …} — мгновенная доставка;
+       живые обновления — SSE …/sse?since=…, резервно — опрос …/json?poll=1&since=…;
+     • снимок истории comments/data.json (GitHub Pages) — его раз в 5 минут собирает
+       GitHub Action comments/sync.mjs из событий шины (история хранится в git);
+     • локально localStorage `protoComments:v1` — кэш и неотправленные (досылаются сами).
+   Конфиг: comments/config.json → { "bus": "https://ntfy.sh/…", "snapshot": "data.json" }. */
 (function () {
   'use strict';
   if (window.ProtoComments) return;
@@ -26,19 +25,26 @@
   var CONFIG_URL = '';
   try { CONFIG_URL = new URL('config.json', SCRIPT_SRC).href; } catch (e) {}
 
-  var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
+  var DEFAULT_BUS = (SCRIPT && SCRIPT.getAttribute('data-bus')) || 'https://ntfy.sh/iikods-proto-comments-9xh4k2m7';
   var STORE_KEY = 'protoComments:v1';
   var AUTHOR_KEY = 'proto-comments:author';
+  var SNAP_KEY = 'protoComments:snap:v1';
+  var OUTBOX_KEY = 'protoComments:out:v1';
   var PREFIX = 'proto/';
   var SKIP_QUERY = { w: 1, v: 1, ui: 1, t: 1, _: 1, api: 1, h: 1 };
 
-  var API = (SCRIPT && SCRIPT.getAttribute('data-api')) || '';
+  var BUS = '';
+  var SNAPSHOT_URL = '';
   var PAGE = '';
   var STATE_OVERRIDE = null;
   var items = [];
+  var cloud = {};          /* id → комментарий из облака (снимок + события шины) */
+  var tombstones = {};     /* id → ISO-время удаления */
+  var lastEventTime = 0;
+  var seenEvents = {};
   var serverState = 'off';   /* off | ok | fail */
-  var pulled = false;
-  var lastPull = 0;
+  var es = null;
+  var snapFetching = false;
   var migrationDone = false;
 
   function esc(s) {
@@ -110,8 +116,8 @@
     writeStore(all);
   }
 
-  /* ── облако (API как у комментариев ДС) ────────────────────────────────── */
-  var NET_TIMEOUT = 5000;
+  /* ── облако: шина событий ntfy + снимок истории (comments/data.json) ───── */
+  var NET_TIMEOUT = 12000;
   function fetchTimeout(url, opts, ms) {
     opts = opts || {};
     if (typeof AbortController === 'undefined') return fetch(url, opts);
@@ -121,105 +127,252 @@
     return fetch(url, opts).then(function (r) { clearTimeout(timer); return r; },
       function (e) { clearTimeout(timer); throw e; });
   }
-  function endpoint() {
-    var base = API.replace(/\/+$/, '');
-    return /\/comments$/.test(base) ? base : base + '/comments';
+  function setServer(s) {
+    if (serverState === s) return;
+    serverState = s;
+    renderList();
   }
-  function isPrivateHost() {
-    var h = location.hostname;
-    return h === 'localhost' || h === '::1' || /^127\./.test(h) || /^10\./.test(h) ||
-      /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  function readOutbox() {
+    try { var a = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   }
-  function loadConfig() {
-    if (API) { pull(); return; }
-    var fallback = function () {
-      if (!API) API = DEFAULT_API;
-      pull();
-    };
-    if (!CONFIG_URL) { fallback(); return; }
-    fetch(CONFIG_URL, { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (cfg) {
-        var api = cfg && cfg.api ? String(cfg.api).trim() : '';
-        if (!api && isPrivateHost()) api = '/comments';
-        if (api) { API = api; pull(); return; }
-        fallback();
-      })
-      .catch(fallback);
+  function writeOutbox(a) {
+    try { if (a && a.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(a)); else localStorage.removeItem(OUTBOX_KEY); } catch (e) {}
   }
-
-  function push(c, attempt) {
-    if (!API || !c) return Promise.resolve(false);
-    var tryNo = attempt || 1;
-    var payload = {};
-    Object.keys(c).forEach(function (k) { if (k !== 'synced' && k !== 'syncError') payload[k] = c[k]; });
-    return fetchTimeout(endpoint(), {
+  function busPublish(ev) {
+    if (!BUS) return Promise.resolve(false);
+    return fetchTimeout(BUS, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ page: c.page || PAGE, comment: payload })
-    }).then(function (r) {
-      if (!r.ok) throw new Error('http ' + r.status);
-      c.synced = true;
-      c.syncError = null;
-      if (c.page === PAGE) saveItems();
-      if (serverState !== 'ok') { serverState = 'ok'; }
-      renderList();
+      headers: { 'content-type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(ev)
+    }, 20000).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+  function flushOutbox() {
+    var list = readOutbox();
+    if (!list.length || !BUS) return Promise.resolve(false);
+    var changed = false;
+    return list.reduce(function (p, ev) {
+      return p.then(function () {
+        return busPublish(ev).then(function (ok) {
+          if (!ok) return;
+          changed = true;
+          var rest = readOutbox();
+          var s = JSON.stringify(ev);
+          for (var i = 0; i < rest.length; i++) { if (JSON.stringify(rest[i]) === s) { rest.splice(i, 1); break; } }
+          writeOutbox(rest);
+        });
+      });
+    }, Promise.resolve()).then(function () { if (changed) setServer('ok'); return changed; });
+  }
+  function isTombstoned(id, c) {
+    var ts = tombstones[id];
+    if (!ts) return false;
+    if (!c) return true;
+    return String(ts) >= String(c.updatedAt || c.createdAt || '');
+  }
+  function payloadOf(c) {
+    var p = {};
+    Object.keys(c).forEach(function (k) { if (k !== 'synced' && k !== 'syncError') p[k] = c[k]; });
+    return p;
+  }
+  function applyCloudEvent(ev, evTime) {
+    if (!ev || ev.v !== 1) return false;
+    if (ev.op === 'put' && ev.c && ev.c.id) {
+      if (isTombstoned(ev.c.id, ev.c)) return false;
+      var cur = cloud[ev.c.id];
+      if (cur && String(ev.c.updatedAt || ev.c.createdAt || '') < String(cur.updatedAt || cur.createdAt || '')) return false;
+      cloud[ev.c.id] = ev.c;
       return true;
-    }).catch(function () {
-      if (tryNo < 2) {
-        return new Promise(function (res) { setTimeout(res, 900); })
-          .then(function () { return push(c, tryNo + 1); });
+    }
+    if (ev.op === 'del' && ev.id) {
+      tombstones[ev.id] = ev.ts || (evTime ? new Date(evTime * 1000).toISOString() : new Date().toISOString());
+      delete cloud[ev.id];
+      return true;
+    }
+    return false;
+  }
+  function handleBusMessage(msg) {
+    if (!msg || msg.event !== 'message' || !msg.message) return;
+    if (msg.id) {
+      if (seenEvents[msg.id]) return;
+      seenEvents[msg.id] = 1;
+      if (Object.keys(seenEvents).length > 500) seenEvents = {};
+    }
+    if (msg.time && msg.time > lastEventTime) lastEventTime = msg.time;
+    var ev = null;
+    try { ev = JSON.parse(msg.message); } catch (e) { return; }
+    applyCloudEvent(ev, msg.time);
+    saveSnap();
+    mergeItems();
+    renderList();
+  }
+  function saveSnap() {
+    try {
+      localStorage.setItem(SNAP_KEY, JSON.stringify({
+        v: 1, at: Date.now(), lastEventTime: lastEventTime, deleted: tombstones,
+        comments: Object.keys(cloud).map(function (k) { return cloud[k]; })
+      }));
+    } catch (e) {}
+  }
+  function readCachedSnap() {
+    try { return JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); } catch (e) { return null; }
+  }
+  function applySnapshot(snap) {
+    if (!snap) return;
+    var arr = Array.isArray(snap) ? snap : snap.comments;
+    if (Array.isArray(arr)) {
+      arr.forEach(function (c) {
+        if (!c || !c.id) return;
+        var cur = cloud[c.id];
+        if (cur && String(cur.updatedAt || cur.createdAt || '') > String(c.updatedAt || c.createdAt || '')) return;
+        cloud[c.id] = c;
+      });
+    }
+    if (snap && snap.deleted && typeof snap.deleted === 'object') {
+      Object.keys(snap.deleted).forEach(function (id) {
+        if (!tombstones[id] || String(snap.deleted[id]) > String(tombstones[id])) tombstones[id] = snap.deleted[id];
+        if (cloud[id] && isTombstoned(id, cloud[id])) delete cloud[id];
+      });
+    }
+    if (snap && snap.lastEventTime && snap.lastEventTime > lastEventTime) lastEventTime = snap.lastEventTime;
+  }
+  function loadSnapshot() {
+    if (snapFetching || !SNAPSHOT_URL) return Promise.resolve(false);
+    var cached = readCachedSnap();
+    if (cached && cached.at && (Date.now() - cached.at) < 60000) return Promise.resolve(true);
+    snapFetching = true;
+    return fetchTimeout(SNAPSHOT_URL + '?ts=' + Date.now(), { cache: 'no-store' }, 30000)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (snap) {
+        snapFetching = false;
+        if (!snap) return false;
+        applySnapshot(snap);
+        saveSnap();
+        setServer('ok');
+        mergeItems();
+        renderList();
+        return true;
+      }, function () { snapFetching = false; return false; });
+  }
+  function pollEvents() {
+    if (!BUS) return Promise.resolve(false);
+    var since = lastEventTime ? String(lastEventTime) : '12h';
+    return fetchTimeout(BUS + '/json?poll=1&since=' + encodeURIComponent(since), { cache: 'no-store' }, 15000)
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (txt) {
+        if (txt) {
+          txt.split('\n').forEach(function (line) {
+            line = line.trim();
+            if (!line) return;
+            var msg = null;
+            try { msg = JSON.parse(line); } catch (e) { return; }
+            handleBusMessage(msg);
+          });
+        }
+        setServer('ok');
+        return true;
+      })
+      .catch(function () { setServer('fail'); return false; });
+  }
+  function subscribeLive() {
+    if (!BUS || typeof EventSource === 'undefined') return;
+    if (es) { try { es.close(); } catch (e) {} es = null; }
+    var since = lastEventTime ? String(lastEventTime) : '12h';
+    try { es = new EventSource(BUS + '/sse?since=' + encodeURIComponent(since)); } catch (e) { es = null; return; }
+    es.onopen = function () { setServer('ok'); };
+    es.onmessage = function (e) {
+      var msg = null;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      handleBusMessage(msg);
+    };
+    es.onerror = function () { setServer('fail'); };
+  }
+  function mergeItems() {
+    var local = loadItems();
+    var byId = {};
+    local.forEach(function (c) { if (c && c.id) byId[c.id] = c; });
+    Object.keys(cloud).forEach(function (id) {
+      var c = cloud[id];
+      if (!c || c.page !== PAGE || isTombstoned(id, c)) return;
+      var l = byId[id];
+      if (l && l.synced !== true) return;   /* неотправленная локальная версия важнее */
+      byId[id] = Object.assign({}, c, { synced: true });
+    });
+    Object.keys(byId).forEach(function (id) { if (isTombstoned(id, byId[id])) delete byId[id]; });
+    items = Object.keys(byId).map(function (k) { return byId[k]; });
+    saveItems();
+  }
+  function push(c) {
+    if (!c) return Promise.resolve(false);
+    if (!c.updatedAt) c.updatedAt = c.createdAt || new Date().toISOString();
+    var ev = { v: 1, op: 'put', c: payloadOf(c) };
+    c.syncError = null;
+    return busPublish(ev).then(function (ok) {
+      if (ok) {
+        c.synced = true;
+        cloud[c.id] = payloadOf(c);
+        setServer('ok');
+      } else {
+        c.synced = false;
+        c.syncError = 'error';
+        setServer('fail');
       }
-      c.synced = false;
-      c.syncError = 'error';
       if (c.page === PAGE) saveItems();
       renderList();
-      return false;
+      return ok;
     });
   }
   function pushPending() {
     var pending = items.filter(function (c) { return c.synced !== true; });
-    return Promise.all(pending.map(function (c) { return push(c); }));
+    if (!pending.length) return Promise.resolve(false);
+    return pending.reduce(function (p, c) {
+      return p.then(function (any) { return push(c).then(function (ok) { return any || ok; }); });
+    }, Promise.resolve(false));
   }
   function removeRemote(id) {
-    if (!API) return Promise.resolve();
-    return fetchTimeout(endpoint() + '?id=' + encodeURIComponent(id), { method: 'DELETE' }).catch(function () {});
+    var ev = { v: 1, op: 'del', id: id, ts: new Date().toISOString() };
+    tombstones[id] = ev.ts;
+    delete cloud[id];
+    saveSnap();
+    busPublish(ev).then(function (ok) {
+      if (!ok) { queueDel(ev); setServer('fail'); }
+    });
   }
+  function queueDel(ev) { var a = readOutbox(); a.push(ev); if (a.length > 200) a = a.slice(-200); writeOutbox(a); }
   function pull() {
-    if (!API) return Promise.resolve();
-    var page = PAGE;
-    return fetchTimeout(endpoint() + '?page=' + encodeURIComponent(page), { cache: 'no-store' })
+    if (!BUS) return Promise.resolve(false);
+    pushPending();
+    flushOutbox();
+    return pollEvents();
+  }
+  function startSync() {
+    var cached = readCachedSnap();
+    if (cached) { applySnapshot(cached); }
+    mergeItems();
+    renderList();
+    loadSnapshot().then(function (ok) { if (ok) pollEvents(); });
+    pollEvents().then(function () { subscribeLive(); });
+    pushPending();
+    flushOutbox();
+    setInterval(function () {
+      if (document.hidden) return;
+      pushPending();
+      flushOutbox();
+      if (!es || es.readyState !== 1) pollEvents();
+    }, 15000);
+  }
+  function loadConfig() {
+    if (!CONFIG_URL) return;
+    fetchTimeout(CONFIG_URL + '?t=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (page !== PAGE) return;   /* экран успели переключить — ответ уже не к текущему */
-        if (!data) { serverState = 'fail'; renderList(); return; }
-        var list = Array.isArray(data) ? data : data.comments;
-        list = Array.isArray(list) ? list.filter(function (c) { return c && c.id; }) : [];
-        serverState = 'ok';
-        pulled = true;
-        lastPull = Date.now();
-        var byId = {};
-        items.forEach(function (c) { byId[c.id] = c; });
-        var seen = {};
-        list.forEach(function (c) {
-          seen[c.id] = true;
-          c.synced = true;
-          var cur = byId[c.id];
-          if (!cur) { byId[c.id] = c; return; }
-          if (String(c.updatedAt || c.createdAt) >= String(cur.updatedAt || cur.createdAt)) byId[c.id] = c;
-        });
-        /* удалённые в облаке (другим браузером/на странице «Все комментарии») убираем,
-           если они были синхронизированы; неотправленные локальные оставляем */
-        Object.keys(byId).forEach(function (id) {
-          if (!seen[id] && byId[id].synced === true) delete byId[id];
-        });
-        items = Object.keys(byId).map(function (k) { return byId[k]; });
-        saveItems();
-        renderList();
-        /* перенесённые из локальных хранилищ / неотправленные — досылаем в облако */
-        if (items.some(function (c) { return c.synced !== true; })) pushPending();
+      .then(function (cfg) {
+        var bus = cfg && cfg.bus ? String(cfg.bus).trim() : '';
+        var snap = cfg && cfg.snapshot ? String(cfg.snapshot).trim() : '';
+        var busChanged = false;
+        if (bus && bus !== BUS) { BUS = bus; busChanged = true; }
+        if (snap) { try { SNAPSHOT_URL = new URL(snap, CONFIG_URL).href; } catch (e) {} }
+        if (busChanged) { pollEvents().then(subscribeLive); }
       })
-      .catch(function () { if (page !== PAGE) return; serverState = 'fail'; renderList(); });
+      .catch(function () {});
   }
 
   /* ── перенос старых локальных комментариев (docsComments / vitComments / kdsComboComments) ── */
@@ -442,7 +595,7 @@
     countEl.classList.toggle('proto-cmt__n--zero', !visible.length);
     emptyEl.hidden = visible.length > 0;
     var pending = visible.filter(function (c) { return c.synced !== true; }).length;
-    var text = serverState === 'ok' ? 'Облако: подключено' : (serverState === 'fail' ? 'Облако недоступно — сохранено локально' : 'Подключение к облаку…');
+    var text = serverState === 'ok' ? 'Облако: подключено' : (serverState === 'fail' ? 'Облако недоступно — сохранено локально, отправим при связи' : 'Подключение к облаку…');
     if (pending) text += ' · не отправлено: ' + pending;
     statusEl.textContent = text;
     statusEl.className = 'proto-cmt__status' + (serverState === 'ok' ? ' is-ok' : (serverState === 'fail' ? ' is-fail' : ''));
@@ -473,6 +626,7 @@
       done: false,
       synced: false
     };
+    c.updatedAt = c.createdAt;
     items.push(c);
     saveItems();
     if (ta) ta.value = '';
@@ -526,15 +680,9 @@
     /* смена экрана в панели ревью меняет и страницу комментариев (state берём и из события —
        ds-review обновляет адрес до события, но прямой вызов события тоже должен работать) */
     document.addEventListener('dsreview:state', function (e) { mount(e && e.detail && e.detail.id ? String(e.detail.id) : null); });
-    window.addEventListener('online', function () { pull(); pushPending(); });
-    window.addEventListener('focus', function () {
-      if (Date.now() - lastPull > 10000) pull();
-    });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
-    /* всё само: раз в 12 с подтягиваем облако (и досылаем неотправленные — pull сам вызывает pushPending) */
-    setInterval(function () {
-      if (!document.hidden && API) pull();
-    }, 12000);
+    window.addEventListener('online', function () { pull(); pushPending(); flushOutbox(); });
+    window.addEventListener('focus', function () { if (!es || es.readyState !== 1) pull(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && (!es || es.readyState !== 1)) pull(); });
   }
 
   function mount(stateOverride) {
@@ -549,8 +697,9 @@
       if (btn) btn.disabled = true;
     }
     ensureDom();
+    mergeItems();
     renderList();
-    if (API) pull();
+    if (BUS) { pollEvents(); pushPending(); }
   }
 
   function init() {
@@ -560,6 +709,9 @@
     ensureDom();
     bind();
     renderList();
+    BUS = DEFAULT_BUS;
+    try { SNAPSHOT_URL = new URL('data.json', SCRIPT_SRC || location.href).href; } catch (e) {}
+    startSync();
     loadConfig();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
