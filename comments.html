@@ -23,8 +23,10 @@
   .c-chip[aria-pressed="true"] { background: #e8f0ff; border-color: #448aff; color: #2c4a9a; }
   .c-search { box-sizing: border-box; height: 34px; min-width: 200px; flex: 1 1 200px; max-width: 320px; padding: 0 10px;
     border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; font: 400 13px/18px Roboto, Arial, sans-serif; }
-  .c-actions { display: flex; gap: 8px; margin-left: auto; align-items: center; }
-  .c-toolbar .ds-btn { height: 34px; min-height: 34px; padding: 0 12px; font-size: 13px; }
+  .c-actions { display: inline-flex; gap: 2px; margin-left: auto; align-items: center; }
+  .c-link { border: 0; background: none; padding: 3px 6px; border-radius: 6px; font: 400 13px/18px Roboto, Arial, sans-serif; color: #5f6672; cursor: pointer; }
+  .c-link:hover { background: #f2f4f7; color: #1f2328; }
+  .c-link.c-reset { color: #2c4a9a; }
   .c-field { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/16px Roboto, Arial, sans-serif; color: #757575; }
   .c-select { box-sizing: border-box; height: 34px; padding: 0 8px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px;
     font: 400 13px/18px Roboto, Arial, sans-serif; color: #333; background: #fff; }
@@ -49,15 +51,14 @@
   .c-item--sel:hover { background: #eaf2ff; }
   .c-check { flex: 0 0 16px; width: 16px; height: 16px; margin: 8px 0 0; accent-color: #448aff; cursor: pointer; }
   .c-bulk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
-    margin: 0 0 10px; padding: 6px 10px; background: #eef4ff; border: 1px solid #c9dcff; border-radius: 10px;
-    box-shadow: 0 2px 8px rgba(31, 35, 40, .06); }
+    min-height: 44px; box-sizing: border-box; margin: 0 0 10px; padding: 5px 10px; background: #fff; border: 1px solid #e6e9ee; border-radius: 10px; }
+  .c-bulk.is-sel { background: #eef4ff; border-color: #c9dcff; box-shadow: 0 2px 8px rgba(31, 35, 40, .06); }
   .c-bulk__allw { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/18px Roboto, Arial, sans-serif; color: #1f2328; cursor: pointer; }
   .c-bulk__all { width: 16px; height: 16px; margin: 0; accent-color: #448aff; cursor: pointer; }
   .c-bulk__n { font: 500 13px/18px Roboto, Arial, sans-serif; color: #2c4a9a; white-space: nowrap; }
-  .c-bulk__act { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-  .c-bulk .ds-btn { height: 32px; min-height: 32px; padding: 0 10px; font-size: 13px; }
-  .c-bulk .c-bbulk__danger .ds-btn__label { color: #c62828; }
-  .c-bulk .ds-btn[disabled] { opacity: .45; cursor: default; }
+  .c-bulk__act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .c-bulk__clear { margin-left: auto; }
+  .c-bulk .ds-btn { height: 32px; min-height: 32px; padding: 0 12px; font-size: 13px; }
   .c-item--done .ct-text, .c-item--done .c-quote { opacity: .55; }
   .ct-main { flex: 1 1 auto; min-width: 0; }
   .ct-head { display: flex; align-items: center; gap: 8px; min-height: 22px; }
@@ -120,12 +121,12 @@
         <option value="">Все</option>
       </select>
     </label>
-    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-act="reset"><span class="ds-btn__label">Сбросить</span></button>
+    <button type="button" class="c-link c-reset" data-act="reset" hidden>Сбросить фильтры</button>
     <input type="search" class="c-search" placeholder="Поиск: текст, автор, страница" aria-label="Поиск">
     <span class="c-actions">
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="export"><span class="ds-btn__label">Экспорт всех</span></button>
-      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-act="import"><span class="ds-btn__label">Импорт</span></button>
+      <button type="button" class="c-link" data-act="refresh">Обновить</button>
+      <button type="button" class="c-link" data-act="export">Экспорт</button>
+      <button type="button" class="c-link" data-act="import">Импорт</button>
       <input type="file" accept="application/json,.json" hidden>
     </span>
     <span class="c-pending" hidden></span>
@@ -134,15 +135,14 @@
   <p class="c-stats" role="status"></p>
   <div class="c-bulk" role="region" aria-label="Массовые действия с выбранными комментариями">
     <label class="c-bulk__allw"><input type="checkbox" class="c-bulk__all">Выбрать все</label>
-    <span class="c-bulk__n">Выбрано: 0</span>
-    <span class="c-bulk__act">
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="done"><span class="ds-btn__label">Закрыть</span></button>
+    <span class="c-bulk__n" hidden>Выбрано: 0</span>
+    <span class="c-bulk__act" hidden>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-bulk="done"><span class="ds-btn__label">Закрыть</span></button>
       <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="open"><span class="ds-btn__label">Вернуть из архива</span></button>
       <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="copy"><span class="ds-btn__label">Скопировать для ИИ</span></button>
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="export"><span class="ds-btn__label">Экспорт JSON</span></button>
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined c-bbulk__danger" data-bulk="del"><span class="ds-btn__label">Удалить</span></button>
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-bulk="clear"><span class="ds-btn__label">Сбросить выбор</span></button>
+      <button type="button" class="c-link c-bulk__more" data-bulk="more" aria-haspopup="menu" aria-expanded="false">Ещё ▾</button>
     </span>
+    <button type="button" class="c-link c-bulk__clear" data-bulk="clear" hidden>Сбросить выбор</button>
   </div>
   <div id="list"></div>
 </main>
@@ -649,6 +649,8 @@
       var f = ch.getAttribute('data-filter');
       ch.textContent = (chipLabels[f] || '') + ' ' + (chipCounts[f] != null ? chipCounts[f] : '');
     });
+    var resetBtn = document.querySelector('[data-act=reset]');
+    if (resetBtn) resetBtn.hidden = !(filter !== 'open' || query || facet.project);
     updatePendingBar(all);
     updateBulkBar(visible);
 
@@ -745,8 +747,14 @@
   function closeMenu() {
     var m = document.querySelector('.ct-menu');
     if (m) m.remove();
-    var bs = document.querySelectorAll('.ct-more[aria-expanded="true"]');
+    var bs = document.querySelectorAll('.ct-more[aria-expanded="true"], [data-bulk=more][aria-expanded="true"]');
     for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-expanded', 'false');
+  }
+  function openBulkMenu(btn) {
+    openItemMenu([
+      { icon: 'download', label: 'Экспорт JSON', run: bulkExport },
+      { icon: 'delete', label: 'Удалить', danger: true, run: bulkDelete }
+    ], btn);
   }
   function openItemMenu(entries, btn) {
     closeMenu();
@@ -838,16 +846,20 @@
     if (!bar) return;
     var recs = selectedRecords();
     var n = recs.length;
-    bar.querySelector('.c-bulk__n').textContent = 'Выбрано: ' + n;
+    bar.classList.toggle('is-sel', n > 0);
     var vis = visible || allRecords().filter(matches);
     var visSel = vis.filter(function (r) { return selected[r.c.id]; }).length;
     var allChk = bar.querySelector('.c-bulk__all');
     allChk.checked = vis.length > 0 && visSel === vis.length;
     allChk.indeterminate = visSel > 0 && visSel < vis.length;
     allChk.disabled = !vis.length;
-    bar.querySelector('[data-bulk=done]').disabled = !recs.some(function (r) { return !r.c.done; });
-    bar.querySelector('[data-bulk=open]').disabled = !recs.some(function (r) { return !!r.c.done; });
-    ['copy', 'export', 'del', 'clear'].forEach(function (a) { bar.querySelector('[data-bulk=' + a + ']').disabled = !n; });
+    bar.querySelector('.c-bulk__n').hidden = !n;
+    bar.querySelector('.c-bulk__n').textContent = 'Выбрано: ' + n;
+    bar.querySelector('.c-bulk__act').hidden = !n;
+    bar.querySelector('.c-bulk__clear').hidden = !n;
+    if (!n) return;
+    bar.querySelector('[data-bulk=done]').hidden = !recs.some(function (r) { return !r.c.done; });
+    bar.querySelector('[data-bulk=open]').hidden = !recs.some(function (r) { return !!r.c.done; });
   }
   function applyDone(rec, value, now) {
     var c = rec.c;
@@ -1068,9 +1080,11 @@
     if (act === 'done') bulkSetDone(true);
     else if (act === 'open') bulkSetDone(false);
     else if (act === 'copy') bulkCopy();
-    else if (act === 'export') bulkExport();
-    else if (act === 'del') bulkDelete();
     else if (act === 'clear') { selected = {}; render(); }
+    else if (act === 'more') {
+      if (b.getAttribute('aria-expanded') === 'true') { closeMenu(); return; }
+      openBulkMenu(b);
+    }
   });
   document.querySelector('.c-bulk__all').addEventListener('change', function () {
     var on = this.checked;
@@ -1089,7 +1103,7 @@
     reader.readAsText(f);
   });
   document.addEventListener('click', function (e) {
-    if (e.target && e.target.closest && (e.target.closest('.ct-menu') || e.target.closest('.ct-more'))) return;
+    if (e.target && e.target.closest && (e.target.closest('.ct-menu') || e.target.closest('.ct-more') || e.target.closest('[data-bulk=more]'))) return;
     closeMenu();
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
