@@ -28,6 +28,7 @@
   var DEFAULT_BUS = (SCRIPT && SCRIPT.getAttribute('data-bus')) || 'https://ntfy.sh/iikods-proto-comments-9xh4k2m7';
   var STORE_KEY = 'protoComments:v1';
   var AUTHOR_KEY = 'proto-comments:author';
+  var KIND_KEY = 'proto-comments:kind';
   var SNAP_KEY = 'protoComments:snap:v1';
   var OUTBOX_KEY = 'protoComments:out:v1';
   var PREFIX = 'proto/';
@@ -544,9 +545,14 @@
       '.proto-cmt__empty{font-size:14px;line-height:20px;color:#9e9e9e;margin:0 0 8px;}' +
       '.proto-cmt__empty[hidden]{display:none;}' +
       '.proto-cmt__add{display:flex;flex-direction:column;gap:6px;}' +
-      '.proto-cmt__author{height:32px;padding:0 10px;border:1px solid #e0e0e0;border-radius:8px;background:#fff;' +
+      '.proto-cmt__arow{display:flex;align-items:center;gap:8px;}' +
+      '.proto-cmt__author{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid #e0e0e0;border-radius:8px;background:#fff;' +
         'font:400 13px/18px "Roboto","Helvetica Neue",Arial,sans-serif;color:#333;}' +
       '.proto-cmt__author:focus{outline:none;border-color:#448aff;}' +
+      '.proto-cmt__kind{display:inline-flex;gap:2px;padding:2px;background:#f2f4f7;border-radius:8px;flex:0 0 auto;}' +
+      '.proto-cmt__kindb{border:0;background:transparent;border-radius:6px;padding:4px 8px;' +
+        'font:500 11px/16px "Roboto","Helvetica Neue",Arial,sans-serif;color:#5f6672;cursor:pointer;}' +
+      '.proto-cmt__kindb.is-on{background:#fff;color:#1f2328;box-shadow:0 1px 2px rgba(31,35,40,.14);}' +
       '.proto-cmt__row{display:flex;gap:8px;align-items:flex-start;}' +
       '.proto-cmt__input{flex:1;min-width:0;min-height:40px;max-height:120px;resize:vertical;padding:9px 12px;' +
         'border:1px solid #e0e0e0;border-radius:8px;background:#fff;font:400 14px/20px "Roboto","Helvetica Neue",Arial,sans-serif;color:#333;}' +
@@ -597,7 +603,13 @@
         '<ul class="proto-cmt__list" data-pcmt-list></ul>' +
         '<p class="proto-cmt__empty" data-pcmt-empty hidden>Пока нет. Напишите замечание — оно сохранится в облаке.</p>' +
         '<div class="proto-cmt__add">' +
-          '<input class="proto-cmt__author" type="text" data-pcmt-author placeholder="Ваше имя" maxlength="40" aria-label="Ваше имя">' +
+          '<div class="proto-cmt__arow">' +
+            '<input class="proto-cmt__author" type="text" data-pcmt-author placeholder="Ваше имя" maxlength="40" aria-label="Ваше имя">' +
+            '<div class="proto-cmt__kind" role="group" aria-label="Тип комментария">' +
+              '<button type="button" class="proto-cmt__kindb is-on" data-pcmt-kind="task" aria-pressed="true" title="Нужно исправить">Задача</button>' +
+              '<button type="button" class="proto-cmt__kindb" data-pcmt-kind="note" aria-pressed="false" title="Просто заметка">Заметка</button>' +
+            '</div>' +
+          '</div>' +
           '<div class="proto-cmt__row">' +
             '<textarea class="proto-cmt__input" data-pcmt-input rows="2" placeholder="Замечание к экрану…" aria-label="Замечание к экрану"></textarea>' +
             '<button class="proto-cmt__send" type="button" data-pcmt-send disabled>Добавить</button>' +
@@ -608,6 +620,16 @@
     var author = panel.querySelector('[data-pcmt-author]');
     if (author && !author.value) {
       try { author.value = localStorage.getItem(AUTHOR_KEY) || ''; } catch (e) {}
+    }
+    var kindBtns = panel.querySelectorAll('[data-pcmt-kind]');
+    if (kindBtns.length) {
+      var initKind = 'task';
+      try { initKind = localStorage.getItem(KIND_KEY) === 'note' ? 'note' : 'task'; } catch (e) {}
+      for (var ki = 0; ki < kindBtns.length; ki++) {
+        var on = kindBtns[ki].getAttribute('data-pcmt-kind') === initKind;
+        kindBtns[ki].classList.toggle('is-on', on);
+        kindBtns[ki].setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
     }
   }
 
@@ -625,6 +647,7 @@
       var meta = [];
       if (c.author) meta.push(c.author);
       meta.push(stamp(c.createdAt));
+      meta.push(c.kind === 'note' ? 'заметка' : 'задача');
       if (c.done) meta.push('закрыто');
       return '<li class="proto-cmt__i" data-pcmt-id="' + esc(c.id) + '">' +
         '<div class="proto-cmt__b">' +
@@ -661,12 +684,15 @@
     if (!text) return;
     var author = ((authorEl && authorEl.value) || '').trim();
     if (author) { try { localStorage.setItem(AUTHOR_KEY, author); } catch (e) {} }
+    var kindEl = panel.querySelector('.proto-cmt__kindb.is-on');
+    var kind = kindEl && kindEl.getAttribute('data-pcmt-kind') === 'note' ? 'note' : 'task';
     var c = {
       id: uid(),
       page: PAGE,
       anchor: { quote: screenLabel(STATE_OVERRIDE) },
       author: author,
       body: text,
+      kind: kind,
       createdAt: new Date().toISOString(),
       done: false,
       synced: false
@@ -719,6 +745,20 @@
       if (!panel) return;
       if (t.closest('[data-pcmt-close]')) { panel.classList.remove('is-open'); return; }
       if (t.closest('[data-pcmt-send]')) { addFromPanel(); return; }
+      var kb = t.closest('[data-pcmt-kind]');
+      if (kb) {
+        var group = kb.closest('.proto-cmt__kind');
+        if (group) {
+          var all = group.querySelectorAll('[data-pcmt-kind]');
+          for (var bi = 0; bi < all.length; bi++) {
+            var on = all[bi] === kb;
+            all[bi].classList.toggle('is-on', on);
+            all[bi].setAttribute('aria-pressed', on ? 'true' : 'false');
+          }
+        }
+        try { localStorage.setItem(KIND_KEY, kb.getAttribute('data-pcmt-kind') === 'note' ? 'note' : 'task'); } catch (e) {}
+        return;
+      }
       var del = t.closest('[data-pcmt-del]');
       if (del) { deleteFromPanel(del.getAttribute('data-pcmt-del')); }
     });
