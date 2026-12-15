@@ -45,8 +45,20 @@
   .c-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 10px 12px 16px; border-top: 1px solid #eef0f3; }
   .c-item:first-of-type { border-top: 0; }
   .c-item:hover { background: #fafbfc; }
+  .c-item--sel { background: #f3f8ff; }
+  .c-item--sel:hover { background: #eaf2ff; }
+  .c-check { flex: 0 0 16px; width: 16px; height: 16px; margin: 8px 0 0; accent-color: #448aff; cursor: pointer; }
+  .c-bulk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+    margin: 0 0 10px; padding: 6px 10px; background: #eef4ff; border: 1px solid #c9dcff; border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(31, 35, 40, .06); }
+  .c-bulk__allw { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/18px Roboto, Arial, sans-serif; color: #1f2328; cursor: pointer; }
+  .c-bulk__all { width: 16px; height: 16px; margin: 0; accent-color: #448aff; cursor: pointer; }
+  .c-bulk__n { font: 500 13px/18px Roboto, Arial, sans-serif; color: #2c4a9a; white-space: nowrap; }
+  .c-bulk__act { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .c-bulk .ds-btn { height: 32px; min-height: 32px; padding: 0 10px; font-size: 13px; }
+  .c-bulk .c-bbulk__danger .ds-btn__label { color: #c62828; }
+  .c-bulk .ds-btn[disabled] { opacity: .45; cursor: default; }
   .c-item--done .ct-text, .c-item--done .c-quote { opacity: .55; }
-  .ct-ava { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: #e8f0ff; color: #2c4a9a; font: 500 13px/32px Roboto, Arial, sans-serif; text-align: center; user-select: none; }
   .ct-main { flex: 1 1 auto; min-width: 0; }
   .ct-head { display: flex; align-items: center; gap: 8px; min-height: 22px; }
   .ct-author { font: 500 13px/20px Roboto, Arial, sans-serif; color: #1f2328; }
@@ -116,6 +128,18 @@
   </div>
 
   <p class="c-stats" role="status"></p>
+  <div class="c-bulk" role="region" aria-label="Массовые действия с выбранными комментариями">
+    <label class="c-bulk__allw"><input type="checkbox" class="c-bulk__all">Выбрать все</label>
+    <span class="c-bulk__n">Выбрано: 0</span>
+    <span class="c-bulk__act">
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="done"><span class="ds-btn__label">Снять</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="open"><span class="ds-btn__label">Вернуть</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="copy"><span class="ds-btn__label">Скопировать для ИИ</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="export"><span class="ds-btn__label">Экспорт JSON</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined c-bbulk__danger" data-bulk="del"><span class="ds-btn__label">Удалить</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-bulk="clear"><span class="ds-btn__label">Сбросить выбор</span></button>
+    </span>
+  </div>
   <div id="list"></div>
 </main>
 
@@ -138,6 +162,7 @@
   var filter = 'all';
   var query = '';
   var facet = { project: '' };
+  var selected = {};     /* id → true: выбранные комментарии для массовых действий */
   var REALTIME_MS = 15000;
 
   var listEl = document.getElementById('list');
@@ -603,6 +628,9 @@
   }
   function render() {
     var all = allRecords();
+    var known = {};
+    all.forEach(function (r) { known[r.c.id] = 1; });
+    Object.keys(selected).forEach(function (id) { if (!known[id]) delete selected[id]; });
     var visible = all.filter(matches);
     fillProjectFilter(all);
     var open = all.filter(function (r) { return !r.c.done; }).length;
@@ -612,6 +640,7 @@
       'страниц: ' + Object.keys(pages).length + ' · сервер: ' + serverState +
       (visible.length !== all.length ? ' · показано: ' + visible.length : '');
     updatePendingBar(all);
+    updateBulkBar(visible);
 
     closeMenu();
     listEl.innerHTML = '';
@@ -647,8 +676,20 @@
     var c = rec.c;
     var name = String(c.author || 'без имени').trim() || 'без имени';
     var el = document.createElement('div');
-    el.className = 'c-item' + (c.done ? ' c-item--done' : '');
-    el.appendChild(avatarOf(name));
+    el.className = 'c-item' + (c.done ? ' c-item--done' : '') + (selected[c.id] ? ' c-item--sel' : '');
+    var chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.className = 'c-check';
+    chk.checked = !!selected[c.id];
+    chk.title = 'Выбрать комментарий';
+    chk.setAttribute('aria-label', 'Выбрать комментарий');
+    chk.addEventListener('click', function (e) { e.stopPropagation(); });
+    chk.addEventListener('change', function () {
+      if (chk.checked) selected[c.id] = true; else delete selected[c.id];
+      el.classList.toggle('c-item--sel', chk.checked);
+      updateBulkBar();
+    });
+    el.appendChild(chk);
 
     var main = document.createElement('div');
     main.className = 'ct-main';
@@ -744,13 +785,6 @@
     if (extra) { var fl = document.createElement('span'); fl.className = 'ct-flag'; fl.textContent = extra; head.appendChild(fl); }
     return head;
   }
-  function avatarOf(name) {
-    var ava = document.createElement('div');
-    ava.className = 'ct-ava';
-    ava.textContent = name.charAt(0).toUpperCase();
-    return ava;
-  }
-
   function toggleDone(rec) {
     var c = rec.c;
     var now = new Date().toISOString();
@@ -777,6 +811,103 @@
       arr2.forEach(function (x) { if (x.id === c.id) { x.synced = true; delete x.syncError; } });
       savePage(rec.page, arr2);
     });
+  }
+  function selectedRecords() {
+    return allRecords().filter(function (r) { return selected[r.c.id]; });
+  }
+  function updateBulkBar(visible) {
+    var bar = document.querySelector('.c-bulk');
+    if (!bar) return;
+    var recs = selectedRecords();
+    var n = recs.length;
+    bar.querySelector('.c-bulk__n').textContent = 'Выбрано: ' + n;
+    var vis = visible || allRecords().filter(matches);
+    var visSel = vis.filter(function (r) { return selected[r.c.id]; }).length;
+    var allChk = bar.querySelector('.c-bulk__all');
+    allChk.checked = vis.length > 0 && visSel === vis.length;
+    allChk.indeterminate = visSel > 0 && visSel < vis.length;
+    allChk.disabled = !vis.length;
+    bar.querySelector('[data-bulk=done]').disabled = !recs.some(function (r) { return !r.c.done; });
+    bar.querySelector('[data-bulk=open]').disabled = !recs.some(function (r) { return !!r.c.done; });
+    ['copy', 'export', 'del', 'clear'].forEach(function (a) { bar.querySelector('[data-bulk=' + a + ']').disabled = !n; });
+  }
+  function applyDone(rec, value, now) {
+    var c = rec.c;
+    var next = Object.assign({}, payloadOf(c), { done: value, doneAt: value ? now : null, updatedAt: now });
+    next.page = rec.page;
+    cloud[c.id] = next;
+    var arr = readPage(rec.page);
+    var found = false;
+    arr = arr.map(function (x) {
+      if (x.id !== c.id) return x;
+      found = true;
+      return Object.assign({}, x, { done: next.done, doneAt: next.doneAt, updatedAt: next.updatedAt, synced: false });
+    });
+    if (!found) arr.push(Object.assign({}, next, { synced: false }));
+    savePage(rec.page, arr);
+    return next;
+  }
+  function bulkSetDone(value) {
+    var recs = selectedRecords().filter(function (r) { return !!r.c.done !== value; });
+    if (!recs.length) return;
+    var now = new Date().toISOString();
+    var payloads = recs.map(function (rec) { return { page: rec.page, c: applyDone(rec, value, now) }; });
+    selected = {};
+    render();
+    if (!BUS) { toast((value ? 'Снято: ' : 'Возвращено: ') + payloads.length); return; }
+    var okN = 0;
+    payloads.reduce(function (p, it) {
+      return p.then(function () {
+        return pushOne(it.c, it.page).then(function (ok) {
+          if (!ok) { queueEvent({ v: 1, op: 'put', c: payloadOf(it.c) }); return; }
+          okN++;
+          var arr = readPage(it.page);
+          arr.forEach(function (x) { if (x.id === it.c.id) { x.synced = true; delete x.syncError; } });
+          savePage(it.page, arr);
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      toast((value ? 'Снято: ' : 'Возвращено: ') + okN + (okN < payloads.length ? ' · остальные отправим при связи' : ''));
+    });
+  }
+  function bulkDelete() {
+    var recs = selectedRecords();
+    if (!recs.length) return;
+    if (typeof window.confirm === 'function' && !window.confirm('Удалить выбранные комментарии: ' + recs.length + '?')) return;
+    recs.forEach(function (rec) {
+      deleteRemote(rec.c.id);
+      savePage(rec.page, readPage(rec.page).filter(function (x) { return x.id !== rec.c.id; }));
+      delete selected[rec.c.id];
+    });
+    render();
+    toast('Удалено: ' + recs.length);
+  }
+  function bulkCopy() {
+    var recs = selectedRecords();
+    if (!recs.length) return;
+    var text = recs.map(aiPrompt).join('\n\n---\n\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Скопировано для ИИ: ' + recs.length); }, function () { copyTextPlain(text); toast('Скопировано для ИИ: ' + recs.length); });
+    } else { copyTextPlain(text); toast('Скопировано для ИИ: ' + recs.length); }
+  }
+  function bulkExport() {
+    var recs = selectedRecords();
+    if (!recs.length) return;
+    var comments = recs.map(function (r) {
+      var c = Object.assign({}, r.c);
+      c.page = r.page;
+      c.source = r.remote ? 'cloud' : 'local';
+      return c;
+    });
+    var data = { exportedAt: new Date().toISOString(), comments: comments };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'proto-comments-selected.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    toast('Выгружено комментариев: ' + comments.length);
   }
   function btn(label, kind) {
     var b = document.createElement('button');
@@ -912,6 +1043,22 @@
   });
   var search = document.querySelector('.c-search');
   search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); render(); });
+  document.querySelector('.c-bulk').addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-bulk]') : null;
+    if (!b) return;
+    var act = b.getAttribute('data-bulk');
+    if (act === 'done') bulkSetDone(true);
+    else if (act === 'open') bulkSetDone(false);
+    else if (act === 'copy') bulkCopy();
+    else if (act === 'export') bulkExport();
+    else if (act === 'del') bulkDelete();
+    else if (act === 'clear') { selected = {}; render(); }
+  });
+  document.querySelector('.c-bulk__all').addEventListener('change', function () {
+    var on = this.checked;
+    allRecords().filter(matches).forEach(function (r) { if (on) selected[r.c.id] = true; else delete selected[r.c.id]; });
+    render();
+  });
   document.querySelector('[data-act=refresh]').addEventListener('click', function () { refresh(true).then(function () { toast('Обновлено'); }); });
   document.querySelector('[data-act=export]').addEventListener('click', exportAll);
   var file = document.querySelector('.c-toolbar input[type=file]');
@@ -938,6 +1085,7 @@
   try { SNAPSHOT_URL = new URL('comments/data.json', location.href).href; } catch (e) {}
   try { migrateLegacyLocal(); } catch (e) {}
   if (LOCAL_ONLY) {
+    BUS = '';
     serverState = 'локальный файл (без облака)';
     render();
     return;
