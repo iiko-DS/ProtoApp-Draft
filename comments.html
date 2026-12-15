@@ -16,30 +16,23 @@
   /* лента комментариев как в мессенджере: главное — текст обычным шрифтом; автор/время/статус мелко в шапке, действия — в меню «⋮» */
   .c-wrap { max-width: 1120px; margin: 0 auto; padding: 16px 24px 44px; box-sizing: border-box; }
   .c-wrap .g-title { font-size: 28px; line-height: 36px; margin: 6px 0 4px; }
-  .c-wrap .g-lead { font-size: 13px; line-height: 18px; margin: 0 0 16px; max-width: 760px; color: var(--ds-color-text-secondary, #616161); }
-  .c-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 10px; }
-  .c-chips { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: #f2f4f7; border-radius: 10px; }
-  .c-chip { box-sizing: border-box; font: 500 13px/18px Roboto, Arial, sans-serif; padding: 5px 12px; border-radius: 8px;
-    border: 0; background: transparent; color: #5f6672; cursor: pointer; }
-  .c-chip:hover { color: #1f2328; }
-  .c-chip[aria-pressed="true"] { background: #fff; color: #1f2328; box-shadow: 0 1px 3px rgba(31, 35, 40, .14); }
-  .c-search { box-sizing: border-box; height: 34px; min-width: 200px; flex: 1 1 200px; max-width: 320px; margin-left: auto; padding: 0 10px;
+  .c-wrap .g-lead { font-size: 14px; line-height: 20px; margin: 0 0 14px; max-width: 860px; color: var(--ds-color-text-secondary, #616161); }
+  .c-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 8px; }
+  .c-chip { box-sizing: border-box; font: 500 13px/18px Roboto, Arial, sans-serif; padding: 5px 12px; border-radius: 16px;
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; color: var(--ds-color-text-primary, #333); cursor: pointer; }
+  .c-chip[aria-pressed="true"] { background: #e8f0ff; border-color: #448aff; color: #2c4a9a; }
+  .c-search { box-sizing: border-box; height: 34px; min-width: 200px; flex: 1 1 200px; max-width: 320px; padding: 0 10px;
     border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px; font: 400 13px/18px Roboto, Arial, sans-serif; }
-  .c-subbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 8px; }
+  .c-actions { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+  .c-toolbar .ds-btn { height: 34px; min-height: 34px; padding: 0 12px; font-size: 13px; }
   .c-field { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/16px Roboto, Arial, sans-serif; color: #757575; }
-  .c-select { box-sizing: border-box; height: 30px; padding: 0 8px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px;
+  .c-select { box-sizing: border-box; height: 34px; padding: 0 8px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 8px;
     font: 400 13px/18px Roboto, Arial, sans-serif; color: #333; background: #fff; }
-  .c-selall { display: inline-flex; align-items: center; gap: 6px; font: 400 13px/18px Roboto, Arial, sans-serif; color: #5f6672; cursor: pointer; }
-  .c-selall input { width: 16px; height: 16px; margin: 0; accent-color: #448aff; cursor: pointer; }
-  .c-link { border: 0; background: none; padding: 3px 6px; border-radius: 6px; font: 400 13px/18px Roboto, Arial, sans-serif; color: #5f6672; cursor: pointer; }
-  .c-link:hover { background: #f2f4f7; color: #1f2328; }
-  .c-link.c-reset { color: #2c4a9a; }
-  .c-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
-  .c-pending { font: 500 12px/16px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5;
+  .c-pending { margin-left: auto; font: 500 12px/16px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5;
     border: 1px solid #f0d9b5; border-radius: 8px; padding: 4px 8px; display: inline-flex; gap: 8px; align-items: center; }
   .c-pending[hidden] { display: none; }
   .c-pending button { border: 0; background: none; color: #2c4a9a; font: 600 12px/16px Roboto, Arial, sans-serif; cursor: pointer; text-decoration: underline; padding: 0; }
-  .c-stats { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; margin: 0 0 10px; }
+  .c-stats { font: 400 13px/18px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); margin: 0 0 12px; }
   .c-group { margin: 0 0 16px; border: 1px solid #e3e6ea; border-radius: 12px; background: #fff; }
   .c-group__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; min-height: 46px; border-bottom: 1px solid #eef0f3; }
   .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
@@ -58,6 +51,8 @@
   .c-bulk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
     margin: 0 0 10px; padding: 6px 10px; background: #eef4ff; border: 1px solid #c9dcff; border-radius: 10px;
     box-shadow: 0 2px 8px rgba(31, 35, 40, .06); }
+  .c-bulk__allw { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/18px Roboto, Arial, sans-serif; color: #1f2328; cursor: pointer; }
+  .c-bulk__all { width: 16px; height: 16px; margin: 0; accent-color: #448aff; cursor: pointer; }
   .c-bulk__n { font: 500 13px/18px Roboto, Arial, sans-serif; color: #2c4a9a; white-space: nowrap; }
   .c-bulk__act { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
   .c-bulk .ds-btn { height: 32px; min-height: 32px; padding: 0 10px; font-size: 13px; }
@@ -71,9 +66,6 @@
   .ct-status { font: 500 11px/16px Roboto, Arial, sans-serif; padding: 1px 7px; border-radius: 9px; white-space: nowrap; }
   .ct-status--open { color: #2c4a9a; background: #e8f0ff; }
   .ct-status--done { color: #4b5563; background: #eef0f3; }
-  .ct-kind { font: 500 11px/16px Roboto, Arial, sans-serif; padding: 1px 7px; border-radius: 9px; white-space: nowrap; }
-  .ct-kind--task { color: #1f2328; background: #eef0f3; }
-  .ct-kind--note { color: #6b5b00; background: #fff8e1; }
   .ct-flag { font: 500 10px/14px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5; border-radius: 6px; padding: 1px 5px; }
   .ct-more { margin-left: auto; flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8a8f9c; font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .ct-more:hover, .ct-more[aria-expanded="true"] { background: #eef1f6; color: #333; }
@@ -99,15 +91,13 @@
     padding: 8px 14px; border-radius: 8px; font: 500 13px/18px Roboto, Arial, sans-serif; opacity: 0; pointer-events: none;
     transition: opacity .18s ease, transform .18s ease; z-index: 20; }
   .c-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .c-toolbar--filters { gap: 8px 12px; margin: 0 0 4px; }
   @media (max-width: 760px) {
     .c-item { padding: 10px 8px 10px 12px; gap: 8px; }
     .ct-text { font-size: 15px; line-height: 22px; }
-    .c-search { margin-left: 0; max-width: none; flex-basis: 100%; }
-    .c-actions { margin-left: 0; }
   }
   [hidden] { display: none !important; }
   .c-empty { font: 400 14px/20px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); padding: 20px 4px; }
-  .c-empty__link { border: 0; background: none; padding: 0; margin-left: 6px; font: inherit; color: #2c4a9a; text-decoration: underline; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -119,37 +109,31 @@
 
 <main class="c-wrap" id="main">
   <h1 class="g-title">Все комментарии</h1>
-  <p class="g-lead">Комментарии со всех страниц прототипов ProtoApp-Draft — чек-лист доработок: «Задачи» — что нужно исправить, «Заметки» — просто на заметку, «Архив» — закрытые. ✓ закрывает, ✨ копирует замечание для ИИ. Облако общее — видно всё из любого браузера.</p>
+  <p class="g-lead">Комментарии со всех страниц прототипов ProtoApp-Draft (Склад, VIT, КДС, survey) — это чек-лист доработок: пока комментарий «Открыт», он в списке; отработали — «Закрыть», и он уходит в «Архив» (оттуда можно вернуть). «Скопировать для ИИ» — вставить замечание в чат, чтобы прототип поправили. Облако общее: что оставили вы или коллеги из любого браузера — видно здесь, список обновляется сам.</p>
 
-  <div class="c-tabs">
-    <div class="c-chips" role="group" aria-label="Фильтр комментариев">
-      <button type="button" class="c-chip" data-filter="task" aria-pressed="true">Задачи</button>
-      <button type="button" class="c-chip" data-filter="note" aria-pressed="false">Заметки</button>
-      <button type="button" class="c-chip" data-filter="done" aria-pressed="false">Архив</button>
-      <button type="button" class="c-chip" data-filter="all" aria-pressed="false">Все</button>
-    </div>
-    <input type="search" class="c-search" placeholder="Поиск: текст, автор, страница" aria-label="Поиск">
-  </div>
-
-  <div class="c-subbar">
+  <div class="c-toolbar">
+    <button type="button" class="c-chip" data-filter="open" aria-pressed="true">Открытые</button>
+    <button type="button" class="c-chip" data-filter="done" aria-pressed="false">Архив</button>
+    <button type="button" class="c-chip" data-filter="all" aria-pressed="false">Все</button>
     <label class="c-field"><span>Проект</span>
       <select class="c-select" data-f="project">
         <option value="">Все</option>
       </select>
     </label>
-    <label class="c-selall"><input type="checkbox" class="c-bulk__all">Выбрать все</label>
-    <button type="button" class="c-link c-reset" data-act="reset" hidden>Сбросить фильтры</button>
-    <span class="c-pending" hidden></span>
+    <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text" data-act="reset"><span class="ds-btn__label">Сбросить</span></button>
+    <input type="search" class="c-search" placeholder="Поиск: текст, автор, страница" aria-label="Поиск">
     <span class="c-actions">
-      <button type="button" class="c-link" data-act="refresh">Обновить</button>
-      <button type="button" class="c-link" data-act="export">Экспорт</button>
-      <button type="button" class="c-link" data-act="import">Импорт</button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="refresh"><span class="ds-btn__label">Обновить</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-act="export"><span class="ds-btn__label">Экспорт всех</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-act="import"><span class="ds-btn__label">Импорт</span></button>
       <input type="file" accept="application/json,.json" hidden>
     </span>
+    <span class="c-pending" hidden></span>
   </div>
 
   <p class="c-stats" role="status"></p>
-  <div class="c-bulk" role="region" aria-label="Массовые действия с выбранными комментариями" hidden>
+  <div class="c-bulk" role="region" aria-label="Массовые действия с выбранными комментариями">
+    <label class="c-bulk__allw"><input type="checkbox" class="c-bulk__all">Выбрать все</label>
     <span class="c-bulk__n">Выбрано: 0</span>
     <span class="c-bulk__act">
       <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-bulk="done"><span class="ds-btn__label">Закрыть</span></button>
@@ -179,7 +163,7 @@
   var seenEvents = {};
   var es = null;
   var serverState = 'подключение…';
-  var filter = 'task';
+  var filter = 'open';
   var query = '';
   var facet = { project: '' };
   var selected = {};     /* id → true: выбранные комментарии для массовых действий */
@@ -550,11 +534,8 @@
     }
     return label;
   }
-  function kindOf(c) { return c && c.kind === 'note' ? 'note' : 'task'; }
   function matches(rec) {
-    var kind = kindOf(rec.c);
-    if (filter === 'task' && (rec.c.done || kind !== 'task')) return false;
-    if (filter === 'note' && (rec.c.done || kind !== 'note')) return false;
+    if (filter === 'open' && rec.c.done) return false;
     if (filter === 'done' && !rec.c.done) return false;
     var meta = metaOf(rec.page);
     if (facet.project && meta.project !== facet.project) return false;
@@ -656,22 +637,18 @@
     Object.keys(selected).forEach(function (id) { if (!known[id]) delete selected[id]; });
     var visible = all.filter(matches);
     fillProjectFilter(all);
-    var openTasks = all.filter(function (r) { return !r.c.done && kindOf(r.c) === 'task'; }).length;
-    var openNotes = all.filter(function (r) { return !r.c.done && kindOf(r.c) === 'note'; }).length;
-    var archived = all.filter(function (r) { return !!r.c.done; }).length;
+    var open = all.filter(function (r) { return !r.c.done; }).length;
     var pages = {};
     all.forEach(function (r) { pages[r.page] = 1; });
-    statsEl.textContent = 'Открытых задач: ' + openTasks + ' · заметок: ' + openNotes + ' · в архиве: ' + archived +
-      ' · страниц: ' + Object.keys(pages).length + ' · сервер: ' + serverState +
+    statsEl.textContent = 'Комментариев: ' + all.length + ' (открытых ' + open + ', в архиве ' + (all.length - open) + ') · ' +
+      'страниц: ' + Object.keys(pages).length + ' · сервер: ' + serverState +
       (visible.length !== all.length ? ' · показано: ' + visible.length : '');
-    var chipLabels = { task: 'Задачи', note: 'Заметки', done: 'Архив', all: 'Все' };
-    var chipCounts = { task: openTasks, note: openNotes, done: archived, all: all.length };
+    var chipLabels = { open: 'Открытые', done: 'Архив', all: 'Все' };
+    var chipCounts = { open: open, done: all.length - open, all: all.length };
     document.querySelectorAll('.c-chip').forEach(function (ch) {
       var f = ch.getAttribute('data-filter');
       ch.textContent = (chipLabels[f] || '') + ' ' + (chipCounts[f] != null ? chipCounts[f] : '');
     });
-    var resetBtn = document.querySelector('[data-act=reset]');
-    if (resetBtn) resetBtn.hidden = !(filter !== 'task' || query || facet.project);
     updatePendingBar(all);
     updateBulkBar(visible);
 
@@ -680,19 +657,9 @@
     if (!visible.length) {
       var empty = document.createElement('p');
       empty.className = 'c-empty';
-      if (!all.length) {
-        empty.textContent = 'Комментариев пока нет. Откройте страницу прототипа, нажмите «Комментарии» в правом нижнем углу и оставьте заметку — она появится здесь.';
-      } else if (filter === 'done') {
-        empty.textContent = 'В архиве пока пусто — сюда попадают комментарии после «Закрыть».';
-      } else if (filter === 'task' && openNotes > 0) {
-        empty.appendChild(document.createTextNode('Открытых задач нет — есть заметки: ' + openNotes + '.'));
-        empty.appendChild(emptyLink('Показать заметки', 'note'));
-      } else if (filter === 'note' && openTasks > 0) {
-        empty.appendChild(document.createTextNode('Заметок нет — есть открытые задачи: ' + openTasks + '.'));
-        empty.appendChild(emptyLink('Показать задачи', 'task'));
-      } else {
-        empty.textContent = 'Под фильтр ничего не подошло.';
-      }
+      empty.textContent = all.length
+        ? (filter === 'done' ? 'В архиве пока пусто — сюда попадают комментарии после «Закрыть».' : 'Под фильтр ничего не подошло.')
+        : 'Комментариев пока нет. Откройте страницу прототипа, нажмите «Комментарии» в правом нижнем углу и оставьте заметку — она появится здесь.';
       listEl.appendChild(empty);
       return;
     }
@@ -736,12 +703,10 @@
 
     var main = document.createElement('div');
     main.className = 'ct-main';
-    var kind = kindOf(c);
-    var head = commentHead(name, kind, c.createdAt, c.done, (c.synced === true || rec.remote) ? '' : 'не отправлено');
+    var head = commentHead(name, c.createdAt, c.done, (c.synced === true || rec.remote) ? '' : 'не отправлено');
     var href = pageHref(rec.page);
     var entries = [
       { icon: c.done ? 'undo' : 'check', label: c.done ? 'Вернуть из архива' : 'Закрыть (в архив)', run: function () { toggleDone(rec); } },
-      { icon: 'swap_horiz', label: kind === 'note' ? 'Сделать задачей' : 'Сделать заметкой', run: function () { toggleKind(rec); } },
       { icon: 'stars', label: 'Скопировать текст для ИИ', run: function () { copyForAI(rec); } },
       { icon: 'download', label: 'Скачать JSON', run: function () { exportOne(rec); } }
     ];
@@ -761,8 +726,7 @@
     more.setAttribute('aria-expanded', 'false');
     var acts = document.createElement('div');
     acts.className = 'c-acts';
-    var primaryTitle = c.done ? 'Вернуть из архива' : (kind === 'note' ? 'Убрать в архив' : 'Закрыть — убрать в архив');
-    var primary = iconBtn(c.done ? 'undo' : 'check', primaryTitle, false, function (e) { e.stopPropagation(); toggleDone(rec); });
+    var primary = iconBtn(c.done ? 'undo' : 'check', c.done ? 'Вернуть из архива' : 'Закрыть — убрать в архив', false, function (e) { e.stopPropagation(); toggleDone(rec); });
     primary.classList.add('ct-more--primary');
     acts.appendChild(primary);
     acts.appendChild(iconBtn('stars', 'Скопировать текст для ИИ', false, function (e) { e.stopPropagation(); copyForAI(rec); }));
@@ -828,54 +792,15 @@
     b.addEventListener('click', onClick);
     return b;
   }
-  function commentHead(name, kind, createdAt, done, extra) {
+  function commentHead(name, createdAt, done, extra) {
     var head = document.createElement('div');
     head.className = 'ct-head';
     var a = document.createElement('span'); a.className = 'ct-author'; a.textContent = name;
     var t = document.createElement('span'); t.className = 'ct-time'; t.textContent = fmtDate(createdAt);
-    var k = document.createElement('span'); k.className = 'ct-kind ct-kind--' + kind; k.textContent = kind === 'note' ? 'Заметка' : 'Задача';
     var st = document.createElement('span'); st.className = 'ct-status ' + (done ? 'ct-status--done' : 'ct-status--open'); st.textContent = done ? 'В архиве' : 'Открыт';
-    head.appendChild(a); head.appendChild(t); head.appendChild(k); head.appendChild(st);
+    head.appendChild(a); head.appendChild(t); head.appendChild(st);
     if (extra) { var fl = document.createElement('span'); fl.className = 'ct-flag'; fl.textContent = extra; head.appendChild(fl); }
     return head;
-  }
-  function emptyLink(text, targetFilter) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'c-empty__link';
-    b.textContent = text;
-    b.addEventListener('click', function () { setFilter(targetFilter); });
-    return b;
-  }
-  function setFilter(f) {
-    filter = f;
-    document.querySelectorAll('.c-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-filter') === f)); });
-    render();
-  }
-  function toggleKind(rec) {
-    var c = rec.c;
-    var now = new Date().toISOString();
-    var nextKind = kindOf(c) === 'note' ? 'task' : 'note';
-    var next = Object.assign({}, payloadOf(c), { kind: nextKind, updatedAt: now });
-    next.page = rec.page;
-    cloud[c.id] = next;
-    var arr = readPage(rec.page);
-    var found = false;
-    arr = arr.map(function (x) {
-      if (x.id !== c.id) return x;
-      found = true;
-      return Object.assign({}, x, { kind: nextKind, updatedAt: now, synced: false });
-    });
-    if (!found) arr.push(Object.assign({}, next, { synced: false }));
-    savePage(rec.page, arr);
-    render();
-    toast(nextKind === 'note' ? 'Теперь это заметка' : 'Теперь это задача');
-    pushOne(next, rec.page).then(function (ok) {
-      if (!ok) return;
-      var arr2 = readPage(rec.page);
-      arr2.forEach(function (x) { if (x.id === c.id) { x.synced = true; delete x.syncError; } });
-      savePage(rec.page, arr2);
-    });
   }
   function toggleDone(rec) {
     var c = rec.c;
@@ -913,17 +838,13 @@
     if (!bar) return;
     var recs = selectedRecords();
     var n = recs.length;
-    bar.hidden = !n;
     bar.querySelector('.c-bulk__n').textContent = 'Выбрано: ' + n;
     var vis = visible || allRecords().filter(matches);
     var visSel = vis.filter(function (r) { return selected[r.c.id]; }).length;
-    var allChk = document.querySelector('.c-bulk__all');
-    if (allChk) {
-      allChk.checked = vis.length > 0 && visSel === vis.length;
-      allChk.indeterminate = visSel > 0 && visSel < vis.length;
-      allChk.disabled = !vis.length;
-    }
-    if (!n) return;
+    var allChk = bar.querySelector('.c-bulk__all');
+    allChk.checked = vis.length > 0 && visSel === vis.length;
+    allChk.indeterminate = visSel > 0 && visSel < vis.length;
+    allChk.disabled = !vis.length;
     bar.querySelector('[data-bulk=done]').disabled = !recs.some(function (r) { return !r.c.done; });
     bar.querySelector('[data-bulk=open]').disabled = !recs.some(function (r) { return !!r.c.done; });
     ['copy', 'export', 'del', 'clear'].forEach(function (a) { bar.querySelector('[data-bulk=' + a + ']').disabled = !n; });
@@ -1071,7 +992,6 @@
         body: String(c.body != null ? c.body : c.text),
         createdAt: c.createdAt || (c.ts ? new Date(c.ts).toISOString() : new Date().toISOString()),
         done: !!c.done,
-        kind: c.kind === 'note' ? 'note' : 'task',
         synced: false
       });
     }
@@ -1119,7 +1039,9 @@
 
   document.querySelectorAll('.c-chip').forEach(function (chip) {
     chip.addEventListener('click', function () {
-      setFilter(chip.getAttribute('data-filter'));
+      filter = chip.getAttribute('data-filter');
+      document.querySelectorAll('.c-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === chip)); });
+      render();
     });
   });
   document.querySelectorAll('.c-select').forEach(function (sel) {
@@ -1131,9 +1053,11 @@
   document.querySelector('[data-act=reset]').addEventListener('click', function () {
     facet.project = '';
     query = '';
+    filter = 'open';
     document.querySelectorAll('.c-select').forEach(function (s) { s.value = ''; });
+    document.querySelectorAll('.c-chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-filter') === 'open')); });
     document.querySelector('.c-search').value = '';
-    setFilter('task');
+    render();
   });
   var search = document.querySelector('.c-search');
   search.addEventListener('input', function () { query = search.value.trim().toLowerCase(); render(); });
@@ -1155,7 +1079,7 @@
   });
   document.querySelector('[data-act=refresh]').addEventListener('click', function () { refresh(true).then(function () { toast('Обновлено'); }); });
   document.querySelector('[data-act=export]').addEventListener('click', exportAll);
-  var file = document.querySelector('.c-subbar input[type=file]');
+  var file = document.querySelector('.c-toolbar input[type=file]');
   document.querySelector('[data-act=import]').addEventListener('click', function () { file.click(); });
   file.addEventListener('change', function () {
     var f = file.files && file.files[0];
@@ -1196,5 +1120,4 @@
   }, REALTIME_MS);
 })();
 </script>
-  <script src="_prototype/measure.js"></script>
 </body></html>
