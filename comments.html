@@ -13,10 +13,10 @@
 <link rel="stylesheet" href="../Design-System/icons/icons.css">
 <link rel="stylesheet" href="../Design-System/components-web/guide/guide.css?v=19">
 <style>
-  /* спокойная средней плотности вёрстка: комментарий — главное (крупнее и жирнее), служебное (автор, дата, статус, действия) — справа мелким */
-  .c-wrap { max-width: 1240px; margin: 0 auto; padding: 16px 24px 44px; box-sizing: border-box; }
+  /* лента комментариев как в мессенджере: главное — текст обычным шрифтом; автор/время/статус мелко в шапке, действия — в меню «⋮» */
+  .c-wrap { max-width: 1120px; margin: 0 auto; padding: 16px 24px 44px; box-sizing: border-box; }
   .c-wrap .g-title { font-size: 28px; line-height: 36px; margin: 6px 0 4px; }
-  .c-wrap .g-lead { font-size: 14px; line-height: 20px; margin: 0 0 14px; max-width: 940px; color: var(--ds-color-text-secondary, #616161); }
+  .c-wrap .g-lead { font-size: 14px; line-height: 20px; margin: 0 0 14px; max-width: 860px; color: var(--ds-color-text-secondary, #616161); }
   .c-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 8px; }
   .c-chip { box-sizing: border-box; font: 500 13px/18px Roboto, Arial, sans-serif; padding: 5px 12px; border-radius: 16px;
     border: 1px solid var(--ds-color-stroke-default, #e0e0e0); background: #fff; color: var(--ds-color-text-primary, #333); cursor: pointer; }
@@ -33,36 +33,42 @@
   .c-pending[hidden] { display: none; }
   .c-pending button { border: 0; background: none; color: #2c4a9a; font: 600 12px/16px Roboto, Arial, sans-serif; cursor: pointer; text-decoration: underline; padding: 0; }
   .c-stats { font: 400 13px/18px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); margin: 0 0 12px; }
-  .c-group { margin: 0 0 16px; border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: 10px; background: #fff; }
-  .c-group__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; min-height: 48px; border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
-  .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+  .c-group { margin: 0 0 16px; border: 1px solid #e3e6ea; border-radius: 12px; background: #fff; }
+  .c-group__head { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; min-height: 46px; border-bottom: 1px solid #eef0f3; }
+  .c-group__info { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
   .c-group__title { font: 500 15px/20px Roboto, Arial, sans-serif; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-group__title a { color: #448aff; text-decoration: none; }
   .c-group__title a:hover { text-decoration: underline; }
   .c-group__path { display: none; }
-  .c-group__aside { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .c-group__aside { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
   .c-group__count { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; white-space: nowrap; }
-  .c-item { box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 10px 8px 10px 16px; min-height: 52px; border-top: 1px solid #eef0f3; }
+  .c-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 10px 12px 16px; border-top: 1px solid #eef0f3; }
   .c-item:first-of-type { border-top: 0; }
-  .c-item--done .c-item__main { opacity: .5; }
-  .c-item__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .c-body { font: 500 15px/22px Roboto, Arial, sans-serif; color: #1a1a1a; white-space: pre-wrap; word-break: break-word; }
-  .c-quote { font: 400 12px/16px Roboto, Arial, sans-serif; color: #7a808c; border-left: 3px solid #ffd54f; padding-left: 8px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .c-item__side { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
-  .c-meta { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; white-space: nowrap; }
-  .c-status { font: 500 11px/16px Roboto, Arial, sans-serif; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
-  .c-status--open { color: #2c4a9a; background: #e8f0ff; }
-  .c-status--done { color: #4b5563; background: #eef0f3; }
-  .c-item__side .ds-btn { height: 32px; min-height: 32px; padding: 0 12px; font-size: 13px; margin: 0; }
-  .c-item__actions { display: flex; gap: 0; align-items: center; }
-  .c-iconbtn { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #5f6672; font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-  .c-iconbtn:hover { background: #eef1f6; color: #222; }
-  .c-iconbtn:focus-visible { outline: 2px solid #448aff; outline-offset: 1px; }
-  .c-iconbtn--danger:hover { background: #fdecec; color: #c62828; }
-  .c-item__flag { font: 500 10px/14px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5; border-radius: 6px; padding: 1px 5px; }
-  .c-repo { font: 500 10px/14px Roboto, Arial, sans-serif; color: #2c4a9a; background: #e8f0ff; border-radius: 6px; padding: 1px 5px; }
-  .c-shots { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+  .c-item:hover { background: #fafbfc; }
+  .c-item--done .ct-text, .c-item--done .c-quote { opacity: .55; }
+  .ct-ava { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; background: #e8f0ff; color: #2c4a9a; font: 500 13px/32px Roboto, Arial, sans-serif; text-align: center; user-select: none; }
+  .ct-main { flex: 1 1 auto; min-width: 0; }
+  .ct-head { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+  .ct-author { font: 500 13px/20px Roboto, Arial, sans-serif; color: #1f2328; }
+  .ct-time { font: 400 12px/16px Roboto, Arial, sans-serif; color: #8a8f9c; white-space: nowrap; }
+  .ct-status { font: 500 11px/16px Roboto, Arial, sans-serif; padding: 1px 7px; border-radius: 9px; white-space: nowrap; }
+  .ct-status--open { color: #2c4a9a; background: #e8f0ff; }
+  .ct-status--done { color: #4b5563; background: #eef0f3; }
+  .ct-flag { font: 500 10px/14px Roboto, Arial, sans-serif; color: #8a5a00; background: #fff4e5; border-radius: 6px; padding: 1px 5px; }
+  .ct-more { margin-left: auto; flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8a8f9c; font-size: 18px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .ct-more:hover, .ct-more[aria-expanded="true"] { background: #eef1f6; color: #333; }
+  .ct-more:focus-visible { outline: 2px solid #448aff; outline-offset: 1px; }
+  .c-group__aside .ct-more { margin-left: 0; }
+  .ct-text { font: 400 14px/20px Roboto, Arial, sans-serif; color: #1f2328; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 860px; margin: 1px 0 0; }
+  .c-quote { font: 400 12px/16px Roboto, Arial, sans-serif; color: #7a808c; border-left: 3px solid #ffd54f; padding-left: 8px; margin: 2px 0 3px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-shots { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
   .c-shots img { width: 72px; height: 48px; box-sizing: border-box; object-fit: cover; border-radius: 4px; border: 1px solid #dcdfe4; cursor: zoom-in; display: block; }
+  .ct-menu { position: fixed; z-index: 60; min-width: 210px; padding: 4px 0; background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.18); font: 400 13px/18px Roboto, Arial, sans-serif; }
+  .ct-menu__i { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 14px; border: 0; background: transparent; text-align: left; font: inherit; color: #1f2328; cursor: pointer; box-sizing: border-box; }
+  .ct-menu__i:hover { background: #f2f4f7; }
+  .ct-menu__i--danger { color: #c62828; }
+  .ct-menu__i .material-icons { font-size: 18px; color: #5f6672; }
+  .ct-menu__i--danger .material-icons { color: #c62828; }
   .c-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
   .c-lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 8px; background: #fff; }
   .c-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px); background: #333; color: #fff;
@@ -70,10 +76,9 @@
     transition: opacity .18s ease, transform .18s ease; z-index: 20; }
   .c-toast.is-on { opacity: 1; transform: translateX(-50%) translateY(0); }
   .c-toolbar--filters { gap: 8px 12px; margin: 0 0 4px; }
-  @media (max-width: 860px) {
-    .c-item { flex-wrap: wrap; gap: 4px 8px; padding: 10px 12px; }
-    .c-item__main { flex: 1 1 100%; }
-    .c-item__side { flex: 1 1 100%; justify-content: space-between; }
+  @media (max-width: 760px) {
+    .c-item { padding: 10px 8px 10px 12px; gap: 8px; }
+    .ct-text { font-size: 15px; line-height: 22px; }
   }
   [hidden] { display: none !important; }
   .c-empty { font: 400 14px/20px Roboto, Arial, sans-serif; color: var(--ds-color-text-secondary, #616161); padding: 20px 4px; }
@@ -608,6 +613,7 @@
       (visible.length !== all.length ? ' · показано: ' + visible.length : '');
     updatePendingBar(all);
 
+    closeMenu();
     listEl.innerHTML = '';
     if (!visible.length) {
       var empty = document.createElement('p');
@@ -639,47 +645,85 @@
   }
   function item(rec) {
     var c = rec.c;
+    var name = String(c.author || 'без имени').trim() || 'без имени';
     var el = document.createElement('div');
     el.className = 'c-item' + (c.done ? ' c-item--done' : '');
+    el.appendChild(avatarOf(name));
 
     var main = document.createElement('div');
-    main.className = 'c-item__main';
-    main.innerHTML = '<span class="c-body">' + esc(c.body || '') + '</span>';
-    el.appendChild(main);
-
-    var side = document.createElement('div');
-    side.className = 'c-item__side';
-    side.innerHTML = '<span class="c-meta">' + esc(c.author || 'без имени') + ' · ' + fmtDate(c.createdAt) +
-      (rec.c.synced === true || rec.remote ? '' : ' <span class="c-item__flag">не отправлен</span>') + '</span>' +
-      '<span class="c-status ' + (c.done ? 'c-status--done' : 'c-status--open') + '">' +
-      (c.done ? 'Снят' : 'Открыт') + '</span>';
-
-    var bDone = btn(c.done ? 'Вернуть' : 'Снять', c.done ? 'outlined' : 'filled');
-    bDone.addEventListener('click', function () { toggleDone(rec); });
-    side.appendChild(bDone);
-
-    var acts = document.createElement('div');
-    acts.className = 'c-item__actions';
-    acts.appendChild(iconBtn('stars', 'Скопировать готовый запрос для ИИ', false, function () { copyForAI(rec); }));
-    acts.appendChild(iconBtn('download', 'Скачать комментарий файлом JSON', false, function () { exportOne(rec); }));
+    main.className = 'ct-main';
+    var head = commentHead(name, c.createdAt, c.done, (c.synced === true || rec.remote) ? '' : 'не отправлено');
     var href = pageHref(rec.page);
-    if (href) {
-      acts.appendChild(iconBtn('open_in_new', 'Открыть страницу', false, function () { window.open(href, '_blank', 'noopener'); }));
-    }
-    acts.appendChild(iconBtn('delete', 'Удалить комментарий', true, function () {
+    var entries = [
+      { icon: c.done ? 'undo' : 'check', label: c.done ? 'Вернуть' : 'Снять', run: function () { toggleDone(rec); } },
+      { icon: 'stars', label: 'Скопировать текст для ИИ', run: function () { copyForAI(rec); } },
+      { icon: 'download', label: 'Скачать JSON', run: function () { exportOne(rec); } }
+    ];
+    if (href) entries.push({ icon: 'open_in_new', label: 'Открыть страницу', run: function () { window.open(href, '_blank', 'noopener'); } });
+    entries.push({ icon: 'delete', label: 'Удалить', danger: true, run: function () {
       deleteRemote(c.id);
       var arr = readPage(rec.page).filter(function (x) { return x.id !== c.id; });
       savePage(rec.page, arr);
       render();
-    }));
-    side.appendChild(acts);
-    el.appendChild(side);
+    } });
+    var more = iconBtn('more_vert', 'Действия с комментарием', false, function (e) {
+      e.stopPropagation();
+      if (more.getAttribute('aria-expanded') === 'true') { closeMenu(); return; }
+      openItemMenu(entries, more);
+    });
+    more.setAttribute('aria-haspopup', 'menu');
+    more.setAttribute('aria-expanded', 'false');
+    head.appendChild(more);
+    main.appendChild(head);
+
+    var text = document.createElement('div');
+    text.className = 'ct-text';
+    text.textContent = c.body || '';
+    main.appendChild(text);
+    el.appendChild(main);
     return el;
+  }
+
+  function closeMenu() {
+    var m = document.querySelector('.ct-menu');
+    if (m) m.remove();
+    var bs = document.querySelectorAll('.ct-more[aria-expanded="true"]');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-expanded', 'false');
+  }
+  function openItemMenu(entries, btn) {
+    closeMenu();
+    var menu = document.createElement('div');
+    menu.className = 'ct-menu';
+    menu.setAttribute('role', 'menu');
+    entries.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ct-menu__i' + (it.danger ? ' ct-menu__i--danger' : '');
+      b.setAttribute('role', 'menuitem');
+      var ic = document.createElement('span');
+      ic.className = 'material-icons i-' + it.icon;
+      ic.setAttribute('data-ds-icon', '1');
+      ic.setAttribute('aria-hidden', 'true');
+      var tx = document.createElement('span');
+      tx.textContent = it.label;
+      b.appendChild(ic); b.appendChild(tx);
+      b.addEventListener('click', function (e) { e.stopPropagation(); closeMenu(); it.run(); });
+      menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    var r = btn.getBoundingClientRect();
+    var mw = menu.offsetWidth, mh = menu.offsetHeight;
+    var left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.right - mw));
+    var top = r.bottom + 4;
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    btn.setAttribute('aria-expanded', 'true');
   }
   function iconBtn(icon, title, danger, onClick) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'c-iconbtn' + (danger ? ' c-iconbtn--danger' : '');
+    b.className = 'ct-more';
     b.title = title;
     b.setAttribute('aria-label', title);
     var i = document.createElement('span');
@@ -690,6 +734,23 @@
     b.addEventListener('click', onClick);
     return b;
   }
+  function commentHead(name, createdAt, done, extra) {
+    var head = document.createElement('div');
+    head.className = 'ct-head';
+    var a = document.createElement('span'); a.className = 'ct-author'; a.textContent = name;
+    var t = document.createElement('span'); t.className = 'ct-time'; t.textContent = fmtDate(createdAt);
+    var st = document.createElement('span'); st.className = 'ct-status ' + (done ? 'ct-status--done' : 'ct-status--open'); st.textContent = done ? 'Снят' : 'Открыт';
+    head.appendChild(a); head.appendChild(t); head.appendChild(st);
+    if (extra) { var fl = document.createElement('span'); fl.className = 'ct-flag'; fl.textContent = extra; head.appendChild(fl); }
+    return head;
+  }
+  function avatarOf(name) {
+    var ava = document.createElement('div');
+    ava.className = 'ct-ava';
+    ava.textContent = name.charAt(0).toUpperCase();
+    return ava;
+  }
+
   function toggleDone(rec) {
     var c = rec.c;
     var now = new Date().toISOString();
@@ -861,6 +922,13 @@
     reader.onload = function () { importAll(String(reader.result)); file.value = ''; };
     reader.readAsText(f);
   });
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && (e.target.closest('.ct-menu') || e.target.closest('.ct-more'))) return;
+    closeMenu();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+  window.addEventListener('scroll', closeMenu, true);
+  window.addEventListener('resize', closeMenu);
   window.addEventListener('online', function () { refresh(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && (!es || es.readyState !== 1)) refresh(); });
 
