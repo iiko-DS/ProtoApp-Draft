@@ -23,9 +23,7 @@
     }
   }
   var SCRIPT_SRC = (SCRIPT && SCRIPT.src) || '';
-  var CATALOG_URL = '';
   var CONFIG_URL = '';
-  try { CATALOG_URL = new URL('../comments.html', SCRIPT_SRC).href; } catch (e) {}
   try { CONFIG_URL = new URL('config.json', SCRIPT_SRC).href; } catch (e) {}
 
   var DEFAULT_API = 'https://ds-comments.iiko-ds-comments.workers.dev';
@@ -328,8 +326,6 @@
       '.proto-cmt__n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;' +
         'border-radius:10px;background:#e0e0e0;color:#616161;font-size:12px;line-height:20px;font-weight:500;}' +
       '.proto-cmt__n--zero{display:none;}' +
-      '.proto-cmt__all{margin-left:auto;font-size:12px;line-height:18px;font-weight:500;color:#448aff;text-decoration:none;white-space:nowrap;}' +
-      '.proto-cmt__all:hover{text-decoration:underline;}' +
       '.proto-cmt__close{flex:0 0 28px;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;' +
         'color:#9e9e9e;cursor:pointer;font-size:22px;line-height:24px;}' +
       '.proto-cmt__close:hover{background:#f5f5f5;color:#333;}' +
@@ -398,7 +394,6 @@
         '<div class="proto-cmt__head">' +
           '<span>Комментарии к экрану</span>' +
           '<span class="proto-cmt__n" data-pcmt-count></span>' +
-          (CATALOG_URL ? '<a class="proto-cmt__all" href="' + esc(CATALOG_URL) + '" target="_blank" rel="noopener">Все комментарии</a>' : '') +
           '<button class="proto-cmt__close" type="button" data-pcmt-close title="Закрыть" aria-label="Закрыть">&times;</button>' +
         '</div>' +
         '<div class="proto-cmt__status" data-pcmt-status></div>' +
@@ -411,7 +406,7 @@
             '<button class="proto-cmt__send" type="button" data-pcmt-send disabled>Добавить</button>' +
           '</div>' +
         '</div>' +
-        '<p class="proto-cmt__hint">Сохраняется в облаке — видно на странице «Все комментарии» из любого браузера. Ctrl+Enter — добавить.</p>';
+        '<p class="proto-cmt__hint">Сохраняется в облаке — общий список видят дизайнеры из любого браузера. Ctrl+Enter — добавить.</p>';
     }
     var author = panel.querySelector('[data-pcmt-author]');
     if (author && !author.value) {
@@ -531,10 +526,15 @@
     /* смена экрана в панели ревью меняет и страницу комментариев (state берём и из события —
        ds-review обновляет адрес до события, но прямой вызов события тоже должен работать) */
     document.addEventListener('dsreview:state', function (e) { mount(e && e.detail && e.detail.id ? String(e.detail.id) : null); });
-    window.addEventListener('online', function () { pushPending(); pull(); });
+    window.addEventListener('online', function () { pull(); pushPending(); });
     window.addEventListener('focus', function () {
       if (Date.now() - lastPull > 10000) pull();
     });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+    /* всё само: раз в 12 с подтягиваем облако (и досылаем неотправленные — pull сам вызывает pushPending) */
+    setInterval(function () {
+      if (!document.hidden && API) pull();
+    }, 12000);
   }
 
   function mount(stateOverride) {
