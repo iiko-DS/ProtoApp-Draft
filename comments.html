@@ -183,6 +183,80 @@
     });
     return out;
   }
+  /* ── перенос локальных комментариев из старых ключей (docsComments / vitComments / kdsComboComments) ──
+     Каталог читает localStorage того же браузера: если человек оставил комментарий в старой вкладке
+     (где ещё работает старый скрипт), он лежит в старом ключе — переносим в облако при открытии каталога. */
+  var KNOWN_DIRS = {
+    'documents-mass-post.html': 'Склад/Документы/',
+    'banner-new.html': 'VIT/Banners/', 'banner-new-v2.html': 'VIT/Banners/',
+    'banners-spisok.html': 'VIT/Banners/', 'banners-spisok-v2.html': 'VIT/Banners/', 'banners-spisok-v3.html': 'VIT/Banners/',
+    'groups.html': 'VIT/Banners/',
+    'external-menu.html': 'VIT/Stickers/', 'external-menu-all.html': 'VIT/Stickers/', 'external-menu-v2.html': 'VIT/Stickers/',
+    'sticker-card.html': 'VIT/Stickers/', 'sticker-card-chips.html': 'VIT/Stickers/', 'stickers.html': 'VIT/Stickers/'
+  };
+  function _legacyAdd(page, label, it) {
+    if (!it || !it.text) return 0;
+    var nid = 'leg-' + (it.id || ('loc-' + (it.ts || Date.now()) + '-' + Math.random().toString(36).slice(2, 6)));
+    var arr = readPage(page);
+    if (arr.some(function (x) { return x.id === nid; })) return 0;
+    var iso = new Date(it.ts || Date.now()).toISOString();
+    arr.push({ id: nid, page: page, anchor: { quote: label || page }, author: 'импорт (локально)', body: String(it.text), createdAt: iso, updatedAt: iso, done: false, synced: false });
+    savePage(page, arr);
+    return 1;
+  }
+  function _legacyTake(key, resolve) {
+    var raw;
+    try { raw = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return 0; }
+    if (!raw || typeof raw !== 'object') return 0;
+    var moved = 0, rest = {};
+    Object.keys(raw).forEach(function (sid) {
+      var rec = raw[sid];
+      var items = Array.isArray(rec) ? rec : (rec && Array.isArray(rec.items) ? rec.items : []);
+      var target = resolve(sid, rec);
+      if (!target) { rest[sid] = rec; return; }
+      items.forEach(function (it) { moved += _legacyAdd(target.page, (rec && rec.label) || target.label, it); });
+    });
+    try { if (Object.keys(rest).length) localStorage.setItem(key, JSON.stringify(rest)); else localStorage.removeItem(key); } catch (e) {}
+    return moved;
+  }
+  function migrateLegacyLocal(kdsMap) {
+    var moved = 0;
+    function byFile(sid, rec) {
+      var f = String(sid).split('?')[0];
+      var d = KNOWN_DIRS[f];
+      return d ? { page: PREFIX + d + sid, label: (rec && rec.label) || sid } : null;
+    }
+    moved += _legacyTake('docsComments:v1', byFile);
+    moved += _legacyTake('vitComments:v1', byFile);
+    if (kdsMap) moved += _legacyTake('kdsComboComments:v1', function (sid) {
+      var rel = kdsMap[sid];
+      return rel ? { page: PREFIX + rel + '?state=' + encodeURIComponent(sid), label: rel + ' · ' + sid } : null;
+    });
+    return moved;
+  }
+  function loadKdsLayouts() {
+    var files = ['KDS/Combo/layouts.js', 'KDS/Grid order/layouts.js', 'KDS/StopList/layouts.js', 'KDS/StopList/v2/layouts.js', 'KDS/StopList/v3/layouts.js', 'KDS/TechCard/layouts.js'];
+    var map = {}, i = 0;
+    (function next() {
+      if (i >= files.length) return finish();
+      var url = files[i++];
+      var s = document.createElement('script');
+      s.src = url;
+      s.onload = function () {
+        try {
+          var steps = (window.dsLayouts && (window.dsLayouts['\u0448\u0430\u0433\u0438'] || window.dsLayouts.steps)) || [];
+          steps.forEach(function (st) { if (st && st.state && st.file && !map[st.state]) map[st.state] = url.replace(/layouts\.js$/, '') + st.file; });
+        } catch (e) {}
+        next();
+      };
+      s.onerror = next;
+      document.head.appendChild(s);
+    })();
+    function finish() {
+      try { if (migrateLegacyLocal(map) > 0) { render(); flushPending(); } } catch (e) {}
+    }
+  }
+
   function readOutbox() {
     try { var a = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   }
@@ -517,7 +591,7 @@
   function updatePendingBar(all) {
     var bar = document.querySelector('.c-pending');
     if (!bar) return;
-    var n = all.filter(function (r) { return !r.remote && r.c.synced !== true && API; }).length;
+    var n = all.filter(function (r) { return !r.remote && r.c.synced !== true && BUS; }).length;
     if (!n) { bar.setAttribute('hidden', ''); return; }
     bar.removeAttribute('hidden');
     bar.textContent = 'Не отправлено в облако: ' + n + ' — отправится само, когда облако станет доступно';
@@ -792,9 +866,11 @@
 
   BUS = DEFAULT_BUS;
   try { SNAPSHOT_URL = new URL('comments/data.json', location.href).href; } catch (e) {}
+  try { migrateLegacyLocal(); } catch (e) {}
   render();
   refresh(true).then(function () { subscribeLive(); });
   loadConfig();
+  loadKdsLayouts();
   setInterval(function () {
     if (busy || document.hidden) return;
     flushPending();
