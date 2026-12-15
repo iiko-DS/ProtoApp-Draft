@@ -237,6 +237,8 @@
   }
   function loadSnapshot() {
     if (snapFetching || !SNAPSHOT_URL) return Promise.resolve(false);
+    /* локальное открытие (file://): fetch соседнего data.json запрещён браузером — без консольных ошибок */
+    if (location.protocol === 'file:') return Promise.resolve(false);
     var cached = readCachedSnap();
     if (cached && cached.at && (Date.now() - cached.at) < 60000) return Promise.resolve(true);
     snapFetching = true;
@@ -321,13 +323,45 @@
       return ok;
     });
   }
-  function pushPending() {
-    var pending = items.filter(function (c) { return c.synced !== true; });
-    if (!pending.length) return Promise.resolve(false);
-    return pending.reduce(function (p, c) {
-      return p.then(function (any) { return push(c).then(function (ok) { return any || ok; }); });
-    }, Promise.resolve(false));
+  /* досылаем ВСЁ неотправленное из этого браузера — по всем страницам, а не только по открытой:
+     если человек оставлял комментарии на другой странице (и они тогда не ушли в облако),
+     они отправятся при открытии любой страницы прототипа в этом браузере */
+  function pushAllPending() {
+    var all = readStore();
+    var queue = [];
+    Object.keys(all).forEach(function (page) {
+      (Array.isArray(all[page]) ? all[page] : []).forEach(function (c) {
+        if (c && c.id && c.synced !== true) queue.push({ page: page, c: c });
+      });
+    });
+    if (!queue.length) return Promise.resolve(false);
+    return queue.reduce(function (p, rec) {
+      return p.then(function (any) {
+        var c = rec.c;
+        if (!c.updatedAt) c.updatedAt = c.createdAt || new Date().toISOString();
+        if (!c.page) c.page = rec.page;
+        var ev = { v: 1, op: 'put', c: payloadOf(c) };
+        return busPublish(ev).then(function (ok) {
+          if (ok) {
+            c.synced = true;
+            c.syncError = null;
+            cloud[c.id] = payloadOf(c);
+            setServer('ok');
+            var all2 = readStore();
+            (Array.isArray(all2[rec.page]) ? all2[rec.page] : []).forEach(function (x) {
+              if (x && x.id === c.id) { x.synced = true; x.syncError = null; }
+            });
+            writeStore(all2);
+          }
+          return any || ok;
+        });
+      });
+    }, Promise.resolve(false)).then(function (any) {
+      if (any) { items = loadItems(); renderList(); }
+      return any;
+    });
   }
+  function pushPending() { return pushAllPending(); }
   function removeRemote(id) {
     var ev = { v: 1, op: 'del', id: id, ts: new Date().toISOString() };
     tombstones[id] = ev.ts;
@@ -362,6 +396,9 @@
   }
   function loadConfig() {
     if (!CONFIG_URL) return;
+    /* локальное открытие (file://): config.json не читается fetch-ом — работают значения по умолчанию
+       (шина ntfy и снимок data.json), ошибок в консоли нет */
+    if (location.protocol === 'file:') return;
     fetchTimeout(CONFIG_URL + '?t=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
@@ -376,6 +413,15 @@
   }
 
   /* ── перенос старых локальных комментариев (docsComments / vitComments / kdsComboComments) ── */
+  /* файл → папка прототипа: по имени файла из старых локальных ключей восстанавливаем адрес страницы */
+  var KNOWN_DIRS = {
+    'documents-mass-post.html': 'Склад/Документы/',
+    'banner-new.html': 'VIT/Banners/', 'banner-new-v2.html': 'VIT/Banners/',
+    'banners-spisok.html': 'VIT/Banners/', 'banners-spisok-v2.html': 'VIT/Banners/', 'banners-spisok-v3.html': 'VIT/Banners/',
+    'groups.html': 'VIT/Banners/',
+    'external-menu.html': 'VIT/Stickers/', 'external-menu-all.html': 'VIT/Stickers/', 'external-menu-v2.html': 'VIT/Stickers/',
+    'sticker-card.html': 'VIT/Stickers/', 'sticker-card-chips.html': 'VIT/Stickers/', 'stickers.html': 'VIT/Stickers/'
+  };
   function migrateLegacy() {
     if (migrationDone) return;
     migrationDone = true;
@@ -425,16 +471,20 @@
       } catch (e) {}
     }
 
-    /* Документы: docsComments:v1 = { screenId: { label, items:[{id,text,ts}] } } */
-    takeMap('docsComments:v1', rel.indexOf('Склад/Документы/') === 0, function (sid, rec) {
-      if (String(sid).split('?')[0] !== file) return false;
-      addAll(PREFIX + dir + sid, (rec && rec.label) || sid, (rec && rec.items) || []);
+    /* Документы: docsComments:v1 = { screenId: { label, items:[{id,text,ts}] } } — переносим с любой страницы */
+    takeMap('docsComments:v1', true, function (sid, rec) {
+      var f = String(sid).split('?')[0];
+      var d = f === file ? dir : (KNOWN_DIRS[f] || '');
+      if (!d) return false;
+      addAll(PREFIX + d + sid, (rec && rec.label) || sid, (rec && rec.items) || []);
       return true;
     });
-    /* VIT: vitComments:v1 = { screenId: { label, items:[…] } } */
-    takeMap('vitComments:v1', rel.indexOf('VIT/') === 0, function (sid, rec) {
-      if (String(sid).split('?')[0] !== file) return false;
-      addAll(PREFIX + dir + sid, (rec && rec.label) || sid, (rec && rec.items) || []);
+    /* VIT: vitComments:v1 = { screenId: { label, items:[…] } } — переносим с любой страницы */
+    takeMap('vitComments:v1', true, function (sid, rec) {
+      var f = String(sid).split('?')[0];
+      var d = f === file ? dir : (KNOWN_DIRS[f] || '');
+      if (!d) return false;
+      addAll(PREFIX + d + sid, (rec && rec.label) || sid, (rec && rec.items) || []);
       return true;
     });
     /* КДС: kdsComboComments:v1 = { screenId: [{id,text,ts}] } — общий ключ у всех прототипов КДС,
