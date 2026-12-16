@@ -1,5 +1,6 @@
 /* Документы · массовое проведение черновиков — поведение прототипа.
-   Состояния: ?state=default|check|progress|summary|empty|norights и панель ревью (событие dsreview:state). */
+   Состояния: ?state=default|colfilter|check|panel|progress|progressbar|summary|empty|norights|story
+   и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 (function () {
   'use strict';
 
@@ -9,8 +10,11 @@
      тип, номер, дата, сумма, статус — из API; колонки Поставщик, Получатель (rec),
      Концепция (conc) и признак комментария (cmt) — как отрисовано в таблице демо.
      o — приоритет проведения: 1 складские движения, 2 акты услуг (правило постановки);
-     st: draft | posted; flags: edo — заблокирован в ЭДО, inv — инвентаризация,
-     noright — нет права проведения (сценарные условия постановки) */
+     st: draft | posted; flags: edo — заблокирован в ЭДО (в массовое проведение не входит и в проверке
+     не показывается), inv — инвентаризация,
+     noright — нет права проведения, block — не пройдена блокирующая проверка,
+     priceWarn — отклонение цены от прайс-листа (предупреждение, не блокирует) —
+     сценарные условия постановки (критерии 16–17) */
   var ORIGINAL = [
     { t: 'Приходная накладная', o: 1, n: '510007', sup: '—', rec: 'Склад Авроры_211', d: '30.12.2026 07:00', conc: 'Без концепции', s: 9982.91, st: 'draft', auto: 'Р', noVat: 8636.17, vat: 1346.74, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 9982.91, cmt: true, items: ["В Холодец из говядины гп", "В Суши бейк спайси гп", "В Рыба в кляре гп", "В Плов с говядиной гп", "В Печеночный торт гп", "В Оладьи печеночные гп", "В Мясо по-французски гп", "В Люля-кебаб гп", "В Курица по-португальски гп", "В Картофель Айдахо гп", "В Заливное Провансаль гп"] },
     { t: 'Инвентаризация', o: 0, n: '510057', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '10.11.2026 23:59', conc: 'Без концепции', s: 137921.96, st: 'posted', auto: 'Р', noVat: 0.0, vat: 137921.96, discount: null, cost: null, surplus: 137921.96, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 137921.96, items: ["Перец черный молотый.", "Соль.", "Сметана.", "Масло растительное.", "Томатная паста.", "Говядина 1 сорт охл", "Штрудель с вишней  п/ф", "Лук репчатый х/о (для кафе и ДЦ)", "Бефстроганов п/ф (кафе)"] },
@@ -19,7 +23,7 @@
     { t: 'Инвентаризация', o: 0, n: '510055', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '12.08.2026 23:59', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: 0, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, inv: true, items: ["Кальмар с/м", "ЗаготовкаТунца", "Камбала х/о"] },
     { t: 'Возврат от покупателя', o: 1, n: '510017', sup: '—', rec: 'Склад Авроры_211', d: '28.07.2026 13:17', conc: 'Без концепции', s: 240, st: 'posted', auto: 'Р', noVat: 240.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 240.0, cmt: true, items: ["Coca-cola"] },
     { t: 'Акт списания', o: 1, n: '510113', sup: 'Склад кухни', rec: '—', d: '06.07.2026 23:00', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 0.0, edo: true, items: ["1 Котлета Гамбургер п/ф"] },
-    { t: 'Приходная накладная', o: 1, n: '510287', sup: 'ИП Агеев Денис Александрович', rec: 'Склад Авроры_211', d: '06.07.2026 09:57', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, edo: true, items: ["1 Котлета Гамбургер п/ф"] },
+    { t: 'Приходная накладная', o: 1, n: '510287', sup: 'ИП Агеев Денис Александрович', rec: 'Склад Авроры_211', d: '06.07.2026 09:57', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, block: 'не пройдена проверка: не заполнено количество в строке «1 Котлета Гамбургер п/ф»', items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Акт списания', o: 1, n: '510112', sup: 'Склад Авроры_211', rec: '—', d: '26.06.2026 23:00', conc: 'Без концепции', s: 2078.89, st: 'posted', auto: 'АО', noVat: 0.0, vat: 2078.89, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 2078.89, items: ["Баклажаны х/о", "Булгур с овощами (ММ)", "Сыр Белеб тертый Т п/ф", "В Камбала гп", "Баклажаны по тайски", "Азу", "Пирожок капуста/грибы печ", "Курица по-португальски", "Пресервы из филе сельди 350г пф", "Помадка п/ф", "Американо", "Майонез.", "Торт Бенто-торт Красный бархат", "Кейк-попс (масса) п/ф", "Котлета куриная", "Гель горячего приготовления кларо (для ТТ) п/ф", "Азу п/ф (кафе)", "Багет пшеничный", "Coca-cola", "Посыпка п/ф"] },
     { t: 'Расходная накладная', o: 1, n: '510057', sup: 'Склад Авроры_211', rec: 'vp26', d: '01.06.2026 18:07', conc: 'Без концепции', s: 5, st: 'posted', auto: 'Р', noVat: 4.95, vat: 0.05, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 5.0, cmt: true, items: ["Американо"] },
     { t: 'Акт реализации', o: 1, n: '510081', sup: 'Склад Авроры_211', rec: '—', d: '26.05.2026 23:00', conc: 'Без концепции', s: 3325, st: 'draft', auto: 'АО', noVat: 3325.0, vat: 0.0, discount: 105, cost: 0, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "Торговая выручка", dataS: 3325.0, edo: true, cmt: true, items: ["Американо", "Coca-cola"] },
@@ -34,7 +38,7 @@
     { t: 'Расходная накладная', o: 1, n: '510044', sup: 'Склад Авроры_211', rec: 'Demka-revolution-2: Революционная_133', d: '04.05.2026 09:42', conc: 'Без концепции', s: 651, st: 'draft', auto: 'Р', noVat: 534.0, vat: 117.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 651.0, items: ["Goods_NoSize_145216", "Американо", "Буженина куриная п/ф", "Яблочный пирог 17"] },
     { t: 'Акт переработки', o: 1, n: '510023', sup: 'Склад кухни', rec: 'Склад кухни', d: '22.04.2026 08:00', conc: 'Без концепции', s: 95, st: 'posted', auto: 'Р', noVat: 0.0, vat: 95.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "Склад кухни", account: "", rev: "", dataS: 95.0, items: ["Т_Сахар_тросниковый"] },
     { t: 'Приходная накладная', o: 1, n: '510206', sup: 'Еда Века, ООО', rec: 'Новый склад Мишаня', d: '08.04.2026 08:00', conc: 'Без концепции', s: 950, st: 'draft', auto: 'Р', noVat: 950.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Новый склад Мишаня", account: "", rev: "", dataS: 950.0, items: ["Сахар", "Мука 2 сорт."] },
-    { t: 'Приходная накладная', o: 1, n: '510154', sup: 'Магнит', rec: 'Склад Авроры_211', d: '16.03.2026 14:16', conc: 'Без концепции', s: 500, st: 'draft', auto: 'Р', noVat: 485.44, vat: 14.56, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 500.0, items: ["Товар 5"] },
+    { t: 'Приходная накладная', o: 1, n: '510154', sup: 'Магнит', rec: 'Склад Авроры_211', d: '16.03.2026 14:16', conc: 'Без концепции', s: 500, st: 'draft', auto: 'Р', noVat: 485.44, vat: 14.56, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 500.0, priceWarn: { item: 'Товар 5', doc: 500, list: 420, tol: 5 }, items: ["Товар 5"] },
     { t: 'Акт оказания услуг', o: 2, n: '510004', sup: '—', rec: 'Mikki', d: '02.03.2026 23:00', conc: 'Без концепции', s: 0, st: 'posted', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "", account: "", rev: "", dataS: 0.0, items: ["mod1"] },
     { t: 'Возврат поставщику', o: 1, n: '510004', sup: 'Склад Авроры_211', rec: 'Test test 1', d: '20.02.2026 17:44', conc: 'Без концепции', s: 2, st: 'draft', auto: 'Р', noVat: 1.64, vat: 0.36, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 2.0, items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Приходная накладная', o: 1, n: '510090', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '09.02.2026 09:00', conc: 'Без концепции', s: 5000, st: 'draft', auto: 'Р', noVat: 5000.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 5000.0, cmt: true, items: ["Кость говядина"] }
@@ -75,7 +79,6 @@
     KINDS.forEach(function (k) { out[k] = []; });
     return out;
   }
-  var emptyState = false;
   var noRights = false;
   var willPost = [];
   var cannot = [];
@@ -172,15 +175,20 @@
       ok(filter.rec, d.rec) && ok(filter.conc, d.conc) && searchMatch(d);
   }
   function visible() { return docs.filter(matches); }
-  /* черновики под фильтром, кроме инвентаризаций — они в массовое проведение не входят */
+  /* черновики под фильтром, которые участвуют в массовом проведении:
+     инвентаризации и документы, заблокированные в ЭДО, в набор не входят и в проверке не показываются */
   function drafts() {
-    return visible().filter(function (d) { return d.st === 'draft' && !d.inv; });
+    return visible().filter(function (d) { return d.st === 'draft' && !d.inv && !d.edo; });
   }
-  /* то, что реально уйдёт в проведение: без блокировки в ЭДО и с правом проведения */
+  /* то, что реально уйдёт в проведение: с правом проведения и без блокирующих ошибок проверки */
   function postable() {
-    return drafts().filter(function (d) { return !d.edo && !d.noright; });
+    return drafts().filter(function (d) { return !d.noright && !d.block; });
   }
-  function counter() { return emptyState ? 0 : postable().length; }
+  /* черновики, которые не будут проведены до запуска: нет права, блокирующая проверка */
+  function blockedDrafts() {
+    return drafts().filter(function (d) { return d.noright || d.block; });
+  }
+  function counter() { return postable().length; }
 
   /* порядок проведения (постановка п.9): сначала складские движения, потом услуги; внутри — по дате */
   function dateKey(v) {
@@ -193,8 +201,18 @@
     return ka < kb ? -1 : (ka > kb ? 1 : 0);
   }
   function cannotWhy(d) {
-    return d.edo ? 'документ заблокирован в ЭДО' : 'нет права на проведение';
+    if (d.block) return d.block;
+    return 'нет права на проведение';
   }
+  /* предупреждение об отклонении цены от прайс-листа (не блокирует проведение) */
+  function priceWarnText(d) {
+    var w = d && d.priceWarn;
+    if (!w) return '';
+    var pct = w.list ? Math.round((w.doc - w.list) / w.list * 100) : 0;
+    return 'Отклонение цены от прайс-листа: «' + w.item + '» — ' + fmt(w.doc) + ' против ' + fmt(w.list) +
+      ' по прайс-листу (' + (pct > 0 ? '+' : '') + pct + ' %, допуск ' + w.tol + ' %)';
+  }
+  function priceWarnDocs(list) { return (list || []).filter(function (d) { return !!d.priceWarn; }); }
 
   function filterOptions(kind) {
     if (kind === 'status') {
@@ -525,6 +543,8 @@
     var st = d.st === 'posted' ? 'Проведён' : 'Черновик';
     var badge = el('span', 'ds-status ds-status--text ' + (d.st === 'posted' ? 'ds-status--positive' : (d.inv ? 'ds-status--neutral' : 'ds-status--warning')));
     if (d.inv && d.st !== 'posted') badge.setAttribute('title', 'Массово не проводится');
+    else if (d.block) badge.setAttribute('title', d.block);
+    else if (d.priceWarn) badge.setAttribute('title', priceWarnText(d));
     badge.appendChild(el('span', 'ds-status__label', st));
     var down = el('span', 'ds-text-ui__label-down');
     down.appendChild(badge);
@@ -645,12 +665,30 @@
     if (dot) dot.hidden = !anyFilterActive();
   }
 
+  /* причина, по которой кнопка «Провести черновики (N)» недоступна: различаем «черновиков нет»
+     и «черновики есть, но все недоступны» (нет права, блокирующая проверка, инвентаризации) */
+  function postDisabledReason() {
+    if (runActive) return 'Идёт проведение документов';
+    if (noRights) return 'Нет права проведения';
+    if (counter() > 0) return '';
+    var dr = drafts();
+    if (!dr.length) {
+      var inv = visible().filter(function (d) { return d.st === 'draft' && d.inv; });
+      return inv.length ? 'Черновики инвентаризаций массово не проводятся' : 'Нет черновиков под текущим фильтром';
+    }
+    var parts = [];
+    var nr = dr.filter(function (d) { return d.noright; }).length;
+    var blk = dr.filter(function (d) { return d.block; }).length;
+    if (nr) parts.push('нет права проведения — ' + nr);
+    if (blk) parts.push('не прошли проверку — ' + blk);
+    return 'Черновики недоступны для проведения: ' + parts.join(', ');
+  }
   function updateCounters(rows) {
     var n = counter();
     $('#nDrafts').textContent = n;
     var btn = $('#btnPost');
-    btn.disabled = n === 0 || noRights;
-    btn.title = noRights ? 'Нет права проведения' : (n === 0 ? 'Нет черновиков под текущим фильтром' : '');
+    btn.disabled = n === 0 || noRights || runActive;
+    btn.title = postDisabledReason();
     $('#tabActive').textContent = 'Активные (' + rows.length + ')';
     updateTotals(rows);
   }
@@ -1227,7 +1265,7 @@
   function shortDate(v) { return (v || '').split(' ')[0]; }
 
   /* ── строки таблицы в диалоге — родные ячейки ДС ──────────────────────── */
-  function textUi(text, fail) {
+  function textUi(text, fail, warn) {
     var ui = el('div', 'ds-text-ui');
     var content = el('div', 'ds-text-ui__content');
     content.appendChild(el('span', 'ds-text-ui__list-item', text));
@@ -1238,20 +1276,28 @@
       down.appendChild(st);
       content.appendChild(down);
     }
+    if (warn) {
+      /* предупреждение — Status Warning (не блокирует проведение) */
+      var wst = el('span', 'ds-status ds-status--warning ds-status--text');
+      wst.appendChild(el('span', 'ds-status__label', warn));
+      var wdown = el('span', 'ds-text-ui__label-down');
+      wdown.appendChild(wst);
+      content.appendChild(wdown);
+    }
     ui.appendChild(content);
     return ui;
   }
-  function dlgCell(col, text, fail) {
+  function dlgCell(col, text, fail, warn) {
     var c = el('div', 'ds-table-content-cell ' + col);
     var box = el('div', 'ds-table-content-cell__element');
-    box.appendChild(textUi(text, fail));
+    box.appendChild(textUi(text, fail, warn));
     c.appendChild(box);
     return c;
   }
-  function tRow(name, date, sum, fail, groupKey) {
+  function tRow(name, date, sum, fail, groupKey, warn) {
     var row = el('div', 'ds-table-content-row');
     if (groupKey) row.setAttribute('data-row-group', groupKey);
-    row.appendChild(dlgCell('mp-c-doc', name, fail));
+    row.appendChild(dlgCell('mp-c-doc', name, fail, warn));
     row.appendChild(dlgCell('mp-c-date', date));
     row.appendChild(dlgCell('mp-c-sum', sum));
     return row;
@@ -1270,10 +1316,14 @@
     caret.type = 'button';
     caret.setAttribute('aria-label', 'Свернуть группу');
     caret.setAttribute('tabindex', '-1');
+    var caretIcon = el('span', 'ds-btn-icon__icon');
+    var caretSize = el('span', 'ds-icon-size ds-icon-size--4x');
     var glyph = el('span', 'material-icons');
     glyph.setAttribute('aria-hidden', 'true');
     glyph.textContent = 'keyboard_arrow_right';
-    caret.appendChild(glyph);
+    caretSize.appendChild(glyph);
+    caretIcon.appendChild(caretSize);
+    caret.appendChild(caretIcon);
     box.appendChild(caret);
     box.appendChild(el('span', 'ds-table-content-cell__label', name + ': ' + count));
     first.appendChild(box);
@@ -1317,10 +1367,14 @@
     btn.type = 'button';
     btn.title = 'Свернуть все группы';
     btn.setAttribute('aria-label', 'Свернуть все группы');
+    var btnIcon = el('span', 'ds-btn-icon__icon');
+    var btnSize = el('span', 'ds-icon-size ds-icon-size--4x');
     var glyph = el('span', 'material-icons');
     glyph.setAttribute('aria-hidden', 'true');
     glyph.textContent = 'unfold_less';
-    btn.appendChild(glyph);
+    btnSize.appendChild(glyph);
+    btnIcon.appendChild(btnSize);
+    btn.appendChild(btnIcon);
     cell.insertBefore(btn, cell.firstChild);
   }
   function toggleAllGroups(btn) {
@@ -1363,7 +1417,7 @@
   /* подсказка в секции «Не будет проведено» (сразу под её заголовком) — Banners Warning ДС
      (сплошной фон Banners/Warning/Background, иконка Banners/Warning/Icon color, крестик справа —
      Icon/Primary, как в demo Banners); одно и то же в обоих вариантах проверки и в запасном диалоге */
-  function warnBanner() {
+  function warnBanner(text) {
     var note = el('div', 'ds-banner ds-banner--warning ds-banner--vertical');
     var noteRow = el('div', 'ds-banner__row');
     var noteIcon = el('span', 'ds-banner__icon');
@@ -1375,7 +1429,7 @@
     noteIcon.appendChild(noteIconBox);
     noteRow.appendChild(noteIcon);
     noteRow.appendChild(el('span', 'ds-banner__text',
-      'Эти документы останутся в статусе «Черновик» и попадут в итоговую сводку с причиной.'));
+      text || 'Эти документы останутся в статусе «Черновик» и попадут в итоговую сводку с причиной.'));
     var close = el('span', 'ds-banner__icon mp-banner-close');
     close.setAttribute('role', 'button');
     close.setAttribute('tabindex', '0');
@@ -1396,9 +1450,17 @@
     return note;
   }
 
+  /* баннеры-предупреждения (Banners Warning ДС) по документам с отклонением цены от прайс-листа:
+     показываются в проверке, проведение не блокируют */
+  function priceWarnBanners(list) {
+    return priceWarnDocs(list).map(function (d) {
+      return warnBanner('Предупреждение — ' + d.t + ' № ' + d.n + ': ' + priceWarnText(d) + '. Проведение не блокируется.');
+    });
+  }
+
   /* ── проверка в правой панели (страница-копия экрана без модального окна) ──
      Состав тот же, что в окне проверки, но разложен на Expansion panel ДС: один тип документа —
-     одна панель, «Не будет проведено» — своя панель с красным статусом причины. */
+     одна панель, «Не будет проведено» — своя панель: заголовки обычные, причина в строке — красная (Status). */
   function panelHost() { return document.querySelector('.app-rp[data-rp="check"]'); }
 
   function expansionPanel(id, title, open, titleClass) {
@@ -1430,9 +1492,9 @@
     exp.classList.toggle('ds-expansion--open', open);
     head.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  function panelRow(name, date, sum, fail) {
+  function panelRow(name, date, sum, fail, warn) {
     var row = el('div', 'ds-table-content-row');
-    row.appendChild(dlgCell('mp-c-doc', name, fail));
+    row.appendChild(dlgCell('mp-c-doc', name, fail, warn));
     row.appendChild(dlgCell('mp-c-date', date));
     row.appendChild(dlgCell('mp-c-sum', sum));
     return row;
@@ -1444,7 +1506,7 @@
   }
   function openPanelCheck() {
     willPost = postable().sort(byOrder);
-    cannot = drafts().filter(function (d) { return d.edo || d.noright; })
+    cannot = blockedDrafts()
       .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
     var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
 
@@ -1454,6 +1516,8 @@
     body.appendChild(el('p', 'mp-panel-desc ds-text-body-s-14-normal-regular',
       'Будет проведено ' + willPost.length + ' из ' + drafts().length + ' черновиков на ' + fmt(total) +
       '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.'));
+    /* предупреждения (не блокируют): отклонение цены от прайс-листа */
+    priceWarnBanners(willPost).forEach(function (b) { body.appendChild(b); });
 
     var groups = {};
     willPost.forEach(function (d) { (groups[d.t] = groups[d.t] || []).push(d); });
@@ -1471,7 +1535,7 @@
       var p = expansionPanel('pg' + gi, name + ': ' + rows.length + ' шт. · ' + (sum ? fmt(sum) : '—'), true);
       var tbl = el('div', 'mp-panel-tbl');
       rows.forEach(function (d) {
-        tbl.appendChild(panelRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s)));
+        tbl.appendChild(panelRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, priceWarnText(d)));
       });
       p.content.appendChild(tbl);
       host.appendChild(p.root);
@@ -1483,7 +1547,7 @@
 
     if (cannot.length) {
       /* «Не будет проведено» — в том же формате, что и «Будет проведено»: Expansion panel по типам
-         документов, заголовок панели красный (Status Text Negative), в строках — причина */
+         документов, заголовки обычного цвета, в строках — причина (нет права / блокирующая проверка) */
       var cgroups = {};
       cannot.forEach(function (d) { (cgroups[d.t] = cgroups[d.t] || []).push(d); });
       var cnames = Object.keys(cgroups).sort(function (a, b) {
@@ -1499,7 +1563,7 @@
         var ft = el('div', 'mp-panel-tbl');
         rows.forEach(function (d) {
           ft.appendChild(panelRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
-            'Не будет проведён: ' + cannotWhy(d)));
+            'Не будет проведён: ' + cannotWhy(d), priceWarnText(d)));
         });
         p.content.appendChild(ft);
         wrap.appendChild(p.root);
@@ -1520,7 +1584,7 @@
   /* ── проверка в правой панели — вариант 1: содержимое прежнего попапа (таблицы с группами) ── */
   function openPanelCheckV1() {
     willPost = postable().sort(byOrder);
-    cannot = drafts().filter(function (d) { return d.edo || d.noright; })
+    cannot = blockedDrafts()
       .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
     var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
 
@@ -1541,6 +1605,7 @@
 
     var mainSect = el('div', 'mp-dlg-sect');
     mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--accent ds-status--text', 'Будет проведено — ' + willPost.length));
+    priceWarnBanners(willPost).forEach(function (b) { mainSect.appendChild(b); });
     var tbl = el('div', 'mp-dlg-tbl');
     var mainHead = tableHead();
     addToggleAll(mainHead);
@@ -1551,7 +1616,7 @@
       var key = 'g' + gi;
       tbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
       rows.forEach(function (d) {
-        tbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, key));
+        tbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, key, priceWarnText(d)));
       });
     });
     mainSect.appendChild(tbl);
@@ -1580,7 +1645,7 @@
         failTbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
         rows.forEach(function (d) {
           failTbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
-            'Не будет проведён: ' + cannotWhy(d), key));
+            'Не будет проведён: ' + cannotWhy(d), key, priceWarnText(d)));
         });
       });
       failSect.appendChild(failTbl);
@@ -1670,7 +1735,7 @@
   /* ── окно проверки ─────────────────────────────────────────────────────── */
   function openCheck() {
     willPost = postable().sort(byOrder);
-    cannot = drafts().filter(function (d) { return d.edo || d.noright; })
+    cannot = blockedDrafts()
       .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
     var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
 
@@ -1692,6 +1757,7 @@
     /* блок «Будет проведено»: заголовок + своя таблица */
     var mainSect = el('div', 'mp-dlg-sect');
     mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--accent ds-status--text', 'Будет проведено — ' + willPost.length));
+    priceWarnBanners(willPost).forEach(function (b) { mainSect.appendChild(b); });
     var tbl = el('div', 'mp-dlg-tbl');
     var mainHead = tableHead();
     addToggleAll(mainHead);
@@ -1702,7 +1768,7 @@
       var key = 'g' + gi;
       tbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
       rows.forEach(function (d) {
-        tbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, key));
+        tbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, key, priceWarnText(d)));
       });
     });
     mainSect.appendChild(tbl);
@@ -1731,7 +1797,7 @@
         failTbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
         rows.forEach(function (d) {
           failTbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
-            'Не будет проведён: ' + cannotWhy(d), key));
+            'Не будет проведён: ' + cannotWhy(d), key, priceWarnText(d)));
         });
       });
       failSect.appendChild(failTbl);
@@ -1747,40 +1813,65 @@
   /* таймеры прогона — в модульных переменных: экран 10 (прогон сценария) снимает их при шагах */
   var runTimer = null;
   var runFinishTimer = null;
+  var runActive = false;
+  var runBatch = null;
+  function syncRunButtons() {
+    var btnPost = document.getElementById('btnPost');
+    if (btnPost) {
+      btnPost.disabled = runActive || noRights || counter() === 0;
+      btnPost.title = postDisabledReason();
+    }
+    ['btnConfirm', 'btnConfirmPanel'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) { b.disabled = runActive; b.setAttribute('aria-disabled', runActive ? 'true' : 'false'); }
+    });
+  }
   function run() {
+    if (runActive) return;                 /* повторное нажатие во время операции игнорируется */
     closePanelCheck();
     close('ovCheck');
-    var total = willPost.length;
+    /* состав пачки фиксируется на момент запуска: фильтры и повторные клики его не меняют */
+    var batch = willPost.slice();
+    var batchCannot = cannot.slice();
+    var total = batch.length;
     if (!total) return;
-    showSnackLoading(0, total);
+    runActive = true;
+    runBatch = batch;
+    syncRunButtons();
+    showSnackLoading(0, total, 0);
 
     if (runTimer) clearInterval(runTimer);
     if (runFinishTimer) { clearTimeout(runFinishTimer); runFinishTimer = null; }
-    var done = 0, failed = [];
+    var processed = 0, posted = 0, failed = [];
     runTimer = setInterval(function () {
-      var d = willPost[done];
-      done++;
-      if (done === total && d) {
+      var d = batch[processed];
+      processed++;
+      if (processed === total && d) {
         failed.push({ d: d, why: 'документ уже проведён другим пользователем' });
       } else if (d) {
         d.st = 'posted';
+        posted++;
       }
-      showSnackLoading(done, total);
-      if (done >= total) {
+      showSnackLoading(processed, total, posted);
+      if (processed >= total) {
         clearInterval(runTimer); runTimer = null;
-        runFinishTimer = setTimeout(function () { runFinishTimer = null; finish(failed); }, 400);
+        runFinishTimer = setTimeout(function () { runFinishTimer = null; finish(failed, undefined, batch, batchCannot); }, 400);
       }
     }, 320);
   }
 
-  function finish(failed, persist) {
+  function finish(failed, persist, batch, batchCannot) {
+    runActive = false;
+    runBatch = null;
+    batch = batch || willPost;
+    batchCannot = batchCannot || cannot;
     render();
-    var posted = willPost.length - failed.length;
-    var notDone = cannot.length + failed.length;
+    var posted = batch.length - failed.length;
+    var notDone = batchCannot.length + failed.length;
     $('#sumDesc').textContent = 'Проведено ' + posted + ', не проведено ' + notDone + '.';
     var body = $('#sumBody');
     body.innerHTML = '';
-    if (failed.length || cannot.length) {
+    if (failed.length || batchCannot.length) {
       /* как в окне проверки: заголовок раздела + своя таблица с шапкой колонок */
       if (failed.length) {
         var fsect = el('div', 'mp-dlg-sect');
@@ -1788,18 +1879,18 @@
         var ft = el('div', 'mp-dlg-tbl');
         ft.appendChild(tableHead());
         failed.forEach(function (f) {
-          ft.appendChild(tRow(f.d.t + ' № ' + f.d.n + ' · ' + f.d.rec, shortDate(f.d.d), fmt(f.d.s), 'Не проведён: ' + f.why));
+          ft.appendChild(tRow(f.d.t + ' № ' + f.d.n + ' · ' + f.d.rec, shortDate(f.d.d), fmt(f.d.s), 'Не проведён: ' + f.why, null, priceWarnText(f.d)));
         });
         fsect.appendChild(ft);
         body.appendChild(fsect);
       }
-      if (cannot.length) {
+      if (batchCannot.length) {
         var csect = el('div', 'mp-dlg-sect');
-        csect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не проведено до запуска — ' + cannot.length));
+        csect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не проведено до запуска — ' + batchCannot.length));
         var ct = el('div', 'mp-dlg-tbl');
         ct.appendChild(tableHead());
-        cannot.forEach(function (d) {
-          ct.appendChild(tRow(d.t + ' № ' + d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), 'Не будет проведён: ' + cannotWhy(d)));
+        batchCannot.forEach(function (d) {
+          ct.appendChild(tRow(d.t + ' № ' + d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), 'Не будет проведён: ' + cannotWhy(d), null, priceWarnText(d)));
         });
         csect.appendChild(ct);
         body.appendChild(csect);
@@ -1809,13 +1900,14 @@
     }
     open('ovSummary');
     /* на странице с полосой Angular Material снекбар не используется: полоса доходит до 100 % и уходит */
-    if (runProgressMode && setRunProgress(willPost.length, willPost.length)) {
+    if (runProgressMode && setRunProgress(batch.length, batch.length, posted)) {
       var runBox = document.getElementById('runProgress');
       setTimeout(function () { if (runBox) runBox.hidden = true; }, 900);
-      return;
+    } else {
+      showSnackResult('Проведено ' + posted + ' ' + plural(posted, ['документ', 'документа', 'документов'])
+        + (notDone ? ', не проведено ' + notDone : ''), persist);
     }
-    showSnackResult('Проведено ' + posted + ' ' + plural(posted, ['документ', 'документа', 'документов'])
-      + (notDone ? ', не проведено ' + notDone : ''), persist);
+    syncRunButtons();
   }
 
   /* ── снекбар: ход прогона (complex) и результат (single) ───────────────── */
@@ -1829,14 +1921,14 @@
     return b === 1 ? forms[0] : forms[2];
   }
   /* страница с Linear progress из Angular Material: показываем полосу вместо снекбара */
-  function setRunProgress(done, total) {
+  function setRunProgress(processed, total, posted) {
     var host = document.getElementById('runProgress');
     if (!host) return false;
-    var p = total ? Math.round(done / total * 100) : 0;
+    var p = total ? Math.round(processed / total * 100) : 0;
     var bar = document.getElementById('runBar');
     if (bar) bar.style.transform = 'scaleX(' + (p / 100) + ')';
     var count = document.getElementById('runCount');
-    if (count) count.textContent = 'Проведено ' + done + ' из ' + total;
+    if (count) count.textContent = 'Обработано ' + processed + ' из ' + total + ' · проведено ' + posted;
     var pct = document.getElementById('runPct');
     if (pct) pct.textContent = p + ' %';
     var pb = host.querySelector('[role="progressbar"]');
@@ -1844,12 +1936,12 @@
     host.hidden = false;
     return true;
   }
-  function showSnackLoading(done, total) {
-    if (runProgressMode && setRunProgress(done, total)) return;
+  function showSnackLoading(processed, total, posted) {
+    if (runProgressMode && setRunProgress(processed, total, posted)) return;
     var box = $('#snack');
     if (!box) return;
     clearTimeout(snackTimer);
-    var p = total ? Math.round(done / total * 100) : 0;
+    var p = total ? Math.round(processed / total * 100) : 0;
     $('#snackBox').classList.remove('ds-snackbar--single');
     $('#snackBox').classList.add('ds-snackbar--complex');
     var icon = $('#snackIcon');
@@ -1858,7 +1950,7 @@
     $('#snackTitle').textContent = 'Проведение документов';
     var desc = $('#snackDesc');
     desc.hidden = false;
-    desc.textContent = 'Проведено ' + done + ' из ' + total + ' · ' + p + ' %';
+    desc.textContent = 'Обработано ' + processed + ' из ' + total + ' · проведено ' + posted + ' · ' + p + ' %';
     var bar = $('#snackBar');
     bar.hidden = false;
     bar.style.width = p + '%';
@@ -1922,7 +2014,7 @@
   /* ── состояния экрана ──────────────────────────────────────────────────── */
   function prepareRun() {
     willPost = postable().sort(byOrder);
-    cannot = drafts().filter(function (d) { return d.edo || d.noright; });
+    cannot = blockedDrafts();
   }
 
   /* 10-й экран: кнопка «Провести черновики (N)» — в шапке страницы, в группе кнопок рядом с «Обновить»
@@ -1950,7 +2042,6 @@
     cloneData();
     searchQuery = '';
     if (searchUi) searchUi.reset();
-    emptyState = id === 'empty';
     noRights = id === 'norights';
     willPost = [];
     cannot = [];
@@ -1979,7 +2070,7 @@
       var shown = Math.max(1, Math.round(willPost.length * 0.44));
       willPost.slice(0, shown).forEach(function (d) { d.st = 'posted'; });
       render();
-      showSnackLoading(shown, willPost.length);
+      showSnackLoading(shown, willPost.length, shown);
     } else if (id === 'summary' && postable().length) {
       prepareRun();
       var failed = [];
@@ -2293,15 +2384,17 @@
         item.appendChild(left);
         item.appendChild(el('span', 'ds-menu-item__label', c.title));
         var right = el('span', 'ds-menu-item__element-right');
-        var dragBtn = el('button', 'mp-colmenu__drag');
+        var dragBtn = el('button', 'ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text');
         dragBtn.type = 'button';
         dragBtn.setAttribute('data-cdrag', key);
         dragBtn.setAttribute('title', 'Перетащить столбец');
         dragBtn.setAttribute('aria-label', 'Перетащить столбец «' + c.title + '»');
-        var di = el('span', 'ds-icon-size ds-icon-size--5x');
+        var di = el('span', 'ds-btn-icon__icon');
+        var diSize = el('span', 'ds-icon-size ds-icon-size--4x');
         var dm = el('span', 'material-icons', 'drag_indicator');
         dm.setAttribute('aria-hidden', 'true');
-        di.appendChild(dm);
+        diSize.appendChild(dm);
+        di.appendChild(diSize);
         dragBtn.appendChild(di);
         right.appendChild(dragBtn);
         item.appendChild(right);
@@ -2425,7 +2518,7 @@
     { ms: 3600,
       cue: 'Проверка состава пачки и сумм перед проведением',
       run: function () { storyClick('#btnPost'); } },
-    { ms: 3000,
+    { ms: 3400,
       cue: 'Запуск проведения и прогресс по документам',
       run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnConfirmPanel'); } },
     { ms: 3600,
@@ -2459,11 +2552,13 @@
   function storyCancelRun() {
     if (runTimer) { clearInterval(runTimer); runTimer = null; }
     if (runFinishTimer) { clearTimeout(runFinishTimer); runFinishTimer = null; }
+    runActive = false;
+    runBatch = null;
   }
   function storyReset() { storyCancelRun(); applyState('default', true); }
-  /* конечное состояние реального прогона — та же сводка «Проведено 7, не проведено 5» */
+  /* конечное состояние реального прогона — та же сводка «Проведено 7, не проведено 3» */
   function storySummary() { storyCancelRun(); applyState('summary', true); }
-  /* кадр хода проведения: снекбар «Проведение документов · Проведено N из 8» */
+  /* кадр хода проведения: снекбар «Проведение документов · Обработано N из 8 · проведено K · P %» */
   function storyProgress() { storyCancelRun(); applyState('progress', true); }
   function storyClick(sel) { var e = document.querySelector(sel); if (e) e.click(); }
   /* значение быстрого фильтра выбирается теми же кликами, что у пользователя:
@@ -2512,15 +2607,15 @@
         b.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text mp-railnav mp-railnav--' + (dir < 0 ? 'prev' : 'next');
         b.title = title;
         b.setAttribute('aria-label', title);
-        b.innerHTML = '<span class="ds-btn-icon__icon"><span class="material-icons" aria-hidden="true">' + icon + '</span></span>';
+        b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
         b.addEventListener('click', function () { railStep(dir); });
         return b;
       }
       wrap.appendChild(navBtn(-1, 'keyboard_arrow_left', 'Предыдущие этапы'));
       rail = document.createElement('div');
       rail.className = 'mp-rail';
-      rail.setAttribute('role', 'list');
-      rail.setAttribute('aria-label', 'Итог · прогон сценариев');
+      rail.setAttribute('role', 'group');
+      rail.setAttribute('aria-label', 'Сценарии экрана');
       rail.addEventListener('click', function (e) {
         var it = e.target.closest('[data-story-step]');
         if (it) seekStory(+it.getAttribute('data-story-step'));
@@ -2560,11 +2655,12 @@
       moved = true;
     }
     rail.innerHTML = STORY_STEPS.map(function (s, i) {
-      var cls = 'mp-rail__item' + (i < story.i ? ' is-done' : '') + (i === story.i ? ' is-on' : '');
-      return '<div class="' + cls + '" data-story-step="' + i + '" role="listitem">' +
-        '<span class="mp-rail__dot"></span>' +
+      var on = i === story.i;
+      var cls = 'mp-rail__item' + (i < story.i ? ' is-done' : '') + (on ? ' is-on' : '');
+      return '<button type="button" class="' + cls + '" data-story-step="' + i + '"' + (on ? ' aria-current="step"' : '') + '>' +
+        '<span class="mp-rail__dot" aria-hidden="true"></span>' +
         '<span class="mp-rail__num">' + (i + 1) + '</span>' +
-        '<span>' + s.cue + '</span></div>';
+        '<span>' + s.cue + '</span></button>';
     }).join('');
     syncRailNav();
     /* пересчитываем кадр и границы макета всегда: шапка ревью может перенестись на две строки
@@ -2594,25 +2690,33 @@
     var box = bar.querySelector('.mp-showbar');
     if (!box) {
       box = document.createElement('span');
-      box.className = 'mp-showbar';
+      box.className = 'ds-btn-icon-group mp-showbar';
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-show]');
         if (b) storyControl(b.getAttribute('data-show'));
       });
       bar.appendChild(box);
     }
+    box.className = 'ds-btn-icon-group mp-showbar';
     box.innerHTML = '';
     function mk(action, icon, title) {
       var b = document.createElement('button');
       b.type = 'button';
+      b.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text';
       b.setAttribute('data-show', action);
       b.setAttribute('title', title);
       b.setAttribute('aria-label', title);
+      var iconBox = document.createElement('span');
+      iconBox.className = 'ds-btn-icon__icon';
+      var iconSize = document.createElement('span');
+      iconSize.className = 'ds-icon-size ds-icon-size--5x';
       var m = document.createElement('span');
       m.className = 'material-icons';
       m.setAttribute('aria-hidden', 'true');
       m.textContent = icon;
-      b.appendChild(m);
+      iconSize.appendChild(m);
+      iconBox.appendChild(iconSize);
+      b.appendChild(iconBox);
       return b;
     }
     box.appendChild(mk('toggle', story.paused ? 'play_arrow' : 'pause', story.paused ? 'Продолжить' : 'Пауза'));
@@ -2766,9 +2870,11 @@
       toggleSort(e.target.getAttribute('data-col'));
       return;
     }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('mp-rail__item')) {
-      e.preventDefault();
-      seekStory(+e.target.getAttribute('data-story-step'));
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.classList && e.target.classList.contains('mp-rail__item')) {
+      var railItems = [].slice.call(document.querySelectorAll('.mp-rail__item'));
+      var ri = railItems.indexOf(e.target);
+      var rnext = railItems[ri + (e.key === 'ArrowRight' ? 1 : -1)];
+      if (rnext) { e.preventDefault(); rnext.focus(); }
       return;
     }
     if (e.key === 'Escape') {
@@ -2806,7 +2912,7 @@
   /* «Провести черновики (N)» открывает всплывающую правую панель проверки (организм ДС app-right-panel);
      если организма на странице нет — обычное модальное окно */
   $('#btnPost').addEventListener('click', function () {
-    if (!postable().length || noRights) return;
+    if (runActive || !postable().length || noRights) return;
     if (panelHost() && window.AppRightPanel) openPanelCheck(); else openCheck();
   });
   var btnConfirm = document.getElementById('btnConfirm');
