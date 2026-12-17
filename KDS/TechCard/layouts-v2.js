@@ -13,14 +13,15 @@ window.dsLayouts = {
   адаптив: false,
   шаги: [
     { file: 'kds-techcard-v2.html', state: 'base', title: '1. Вход · экран заказов, «Тех. карты» в подвале' },
-    { file: 'kds-techcard-v2.html', state: 'tc-search', title: '2. Поиск · пустой запрос (шапка и подвал как у стоп-листа)' },
-    { file: 'kds-techcard-v2.html', state: 'tc-attrs', title: '3. Поиск с запросом · «223»: одна строка, совпавшие реквизиты' },
-    { file: 'kds-techcard-v2.html', state: 'tc-size-many', title: '4. Поиск · много размеров: 3 популярных + «Ещё»' },
-    { file: 'kds-techcard-v2.html', state: 'tc-none', title: '5. Поиск · «Ничего не найдено»' },
-    { file: 'kds-techcard-v2.html', state: 'tc-card', title: '6. Карточка техкарты' },
-    { file: 'kds-techcard-v2.html', state: 'tc-card-tree', title: '7. Карточка · многоуровневый состав' },
-    { file: 'kds-techcard-v2.html', state: 'tc-card-order', title: '8. Карточка из заказа' },
-    { file: 'kds-techcard-v2.html', state: 'tc-card-small', title: '9. Малый формат · 1024×768, одна колонка' },
-    { file: 'kds-techcard-v2.html', state: 'story', title: '10. Прогон сценариев · 20 пунктов' }
+    { file: 'kds-techcard-v2.html', state: 'base-head', title: '2. Экран заказов · вход в шапке: «Тех. карты» и «Стоп-лист» (вариант Б)' },
+    { file: 'kds-techcard-v2.html', state: 'tc-search', title: '3. Поиск · пустой запрос (шапка и подвал как у стоп-листа)' },
+    { file: 'kds-techcard-v2.html', state: 'tc-attrs', title: '4. Поиск с запросом · «223»: одна строка, совпавшие реквизиты' },
+    { file: 'kds-techcard-v2.html', state: 'tc-size-many', title: '5. Поиск · много размеров: 3 популярных + «Ещё»' },
+    { file: 'kds-techcard-v2.html', state: 'tc-none', title: '6. Поиск · «Ничего не найдено»' },
+    { file: 'kds-techcard-v2.html', state: 'tc-card', title: '7. Карточка техкарты' },
+    { file: 'kds-techcard-v2.html', state: 'tc-card-tree', title: '8. Карточка · многоуровневый состав' },
+    { file: 'kds-techcard-v2.html', state: 'tc-card-order', title: '9. Карточка из заказа' },
+    { file: 'kds-techcard-v2.html', state: 'tc-card-small', title: '10. Малый формат · 1024×768, одна колонка' },
+    { file: 'kds-techcard-v2.html', state: 'story', title: '11. Прогон сценариев · 20 пунктов' }
   ]
 };
