@@ -459,12 +459,11 @@
   body.mp-copy .page > .mp-tbl { margin-top: 0; padding-top: 0; }
   body.mp-copy .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
 
-  /* описание экрана — на канве под макетом (#panel), как в KDS StopList: заголовок + 2 абзаца */
+  /* описание экрана — на канве под макетом (#panel): просто текст, без заголовка */
   .mp-screen-note {
     width: calc(100vw - 48px); max-width: 1280px; margin: 20px auto 32px; box-sizing: border-box;
     font-family: var(--ds-font-family, Roboto, sans-serif);
   }
-  .mp-screen-note__title { color: var(--ds-color-text-primary, #333333); margin: 0 0 var(--ds-space-2x, 8px); }
   .mp-screen-note__text { margin: 0 0 var(--ds-space-1x, 4px); color: var(--ds-color-text-primary, #333333); }
   .mp-screen-note__text b { font-weight: var(--ds-typography-font-weight-medium, 500); }
 
