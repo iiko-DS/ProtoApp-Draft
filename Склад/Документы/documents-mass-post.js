@@ -3409,7 +3409,8 @@
       updatePanelFields();
     });
   }
-  var initial = (location.search.match(/[?&]state=([a-z]+)/) || [])[1] || window.__mpDefaultState || 'default';
+  /* без ?state=… открывается экран 1 «Список дефолт плюс» (state=plus) — первый экран макета */
+  var initial = (location.search.match(/[?&]state=([a-z]+)/) || [])[1] || window.__mpDefaultState || 'plus';
   applyState(initial);
   var scrollHost = document.querySelector('#panel .frame') || document.querySelector('.frame');
   if (scrollHost) scrollHost.addEventListener('scroll', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
