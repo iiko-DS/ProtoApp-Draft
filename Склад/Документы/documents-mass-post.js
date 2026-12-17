@@ -129,7 +129,10 @@
       var data = SCREEN_NOTES[key] || SCREEN_NOTES['2'];
       note.innerHTML = '';
       note.setAttribute('data-screen', key);
-      note.appendChild(el('p', 'mp-screen-note__text ds-text-body-s-14-normal-regular', data.text));
+      /* каждое предложение — с новой строки: разные по смыслу предложения читаются отдельно */
+      data.text.split(/(?<=\.)\s+/).forEach(function (sentence) {
+        note.appendChild(el('p', 'mp-screen-note__text ds-text-body-s-14-normal-regular', sentence));
+      });
     }
     if (panel.nextElementSibling !== note) panel.parentNode.insertBefore(note, panel.nextSibling);
   }
@@ -913,7 +916,7 @@
     if (dotHeader) dotHeader.hidden = !anyFilterActive();
   }
 
-  /* причина, по которой кнопка «Провести N» недоступна: различаем «ничего не отмечено»,
+  /* причина, по которой кнопка «Провести: N» недоступна: различаем «ничего не отмечено»,
      «черновиков нет» и «только инвентаризации» */
   function postDisabledReason() {
     if (runActive) return 'Идёт проведение документов';
@@ -925,13 +928,14 @@
   }
   function updateCounters(rows) {
     var n = counter();
-    $('#nDrafts').textContent = n;
     var btn = $('#btnPost');
+    var btnLabel = btn.querySelector('.ds-btn__label');
+    if (btnLabel) btnLabel.textContent = 'Провести: ' + n;
     btn.disabled = n === 0 || noRights || runActive;
     btn.title = postDisabledReason();
     /* полоса table-header-actions — два варианта, как в организме: вариант 2 показывается ВМЕСТО варианта 1.
        N = 0 — подпись «Фильтры:» и фильтры; кнопки действия нет.
-       N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести N» */
+       N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести: N» */
     var hasSel = n > 0;
     var headerFilter = isHeaderFilter();
     var info = document.getElementById('selInfo');
@@ -1903,7 +1907,7 @@
 
      $('#panelTotal').textContent = totalText(willPost.length, total);
      var confirmBtn = $('#btnConfirmPanel');
-     confirmBtn.textContent = 'Провести ' + willPost.length;
+     confirmBtn.textContent = 'Провести: ' + willPost.length;
      confirmBtn.disabled = !willPost.length;
      confirmBtn.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
     openPanelNow(0);
@@ -1984,7 +1988,7 @@
 
     $('#panelTotal').textContent = totalText(willPost.length, total);
     var confirmBtn = $('#btnConfirmPanel');
-    confirmBtn.textContent = 'Провести ' + willPost.length;
+    confirmBtn.textContent = 'Провести: ' + willPost.length;
     confirmBtn.disabled = !willPost.length;
     confirmBtn.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
     openPanelNow(0);
@@ -2153,7 +2157,7 @@
 
     $('#checkTotal').textContent = totalText(willPost.length, total);
     var confirmDlg = $('#btnConfirm');
-    confirmDlg.textContent = 'Провести ' + willPost.length;
+    confirmDlg.textContent = 'Провести: ' + willPost.length;
     confirmDlg.disabled = !willPost.length;
     confirmDlg.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
     open('ovCheck');
@@ -2369,7 +2373,7 @@
     cannot = selectedBlocked();
   }
 
-  /* 10-й экран: кнопка «Провести N» — в шапке страницы, в группе кнопок рядом с «Обновить»
+  /* 10-й экран: кнопка «Провести: N» — в шапке страницы, в группе кнопок рядом с «Обновить»
      и «Создать» (основное действие «Создать» — крайнее справа, как в ДС); крестик очистки выбора
      («Очистить выбор») переносится туда же, а на остальных экранах живёт в группе .tha__sel полосы */
   function syncPostButton() {
@@ -2383,7 +2387,7 @@
       var create = document.getElementById('btnCreate');
       var anchor = create && create.parentNode === actions ? create : null;
       actions.insertBefore(btn, anchor);
-      /* крестик «Очистить выбор» — после кнопки «Провести N» */
+      /* крестик «Очистить выбор» — после кнопки «Провести: N» */
       if (clr) actions.insertBefore(clr, anchor);
     } else {
       if (btn.parentNode !== home) home.appendChild(btn);
@@ -2921,7 +2925,7 @@
       cue: 'Без права проведения кнопка недоступна',
       run: function () { applyState('norights', true); } },
     { ms: 3400,
-      cue: 'Выбор нескольких черновиков: 5 из 10 и «Провести 5»',
+      cue: 'Выбор нескольких черновиков: 5 из 10 и «Провести: 5»',
       run: function () { storySelectSome(); } }
   ];
 
@@ -2940,7 +2944,7 @@
   /* отметить все черновики списка — как клик по чекбоксу в шапке (сценарии 2 и 9) */
   function storySelectAll() { selectedIds = {}; selectAllDrafts(); render(); }
   /* выбор нескольких черновиков: отмечаем все 10 и снимаем 5 (2 заблокированных, 1 с предупреждением
-     и 2 проводимых) — остаются 5 проводимых, в шапке «минус», кнопка «Провести 5» */
+     и 2 проводимых) — остаются 5 проводимых, в шапке «минус», кнопка «Провести: 5» */
   function storySelectSome() {
     storyReset();
     storySelectAll();
@@ -3300,7 +3304,7 @@
     if (rz) hideResizeLine();
   });
 
-  /* «Провести N» открывает всплывающую правую панель проверки (организм ДС app-right-panel);
+  /* «Провести: N» открывает всплывающую правую панель проверки (организм ДС app-right-panel);
      по умолчанию — вариант с таблицами по типам документов (не Expansion panel);
      если организма на странице нет — обычное модальное окно */
   $('#btnPost').addEventListener('click', function () {

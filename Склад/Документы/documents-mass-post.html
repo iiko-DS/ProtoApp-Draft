@@ -468,6 +468,7 @@
     font-family: var(--ds-font-family, Roboto, sans-serif);
   }
   .mp-screen-note__text { margin: 0 0 var(--ds-space-1x, 4px); color: var(--ds-color-text-primary, #333333); }
+  .mp-screen-note__text:last-child { margin-bottom: 0; }
   .mp-screen-note__text b { font-weight: var(--ds-typography-font-weight-medium, 500); }
 
   /* ── паттерны гайда Table: сортировка, ширина, перетаскивание и настройки столбцов ── */
@@ -625,7 +626,7 @@
            граница, ширина по содержимому); у применённого — подпись «: N» и крестик сброса в поле;
            иконка «Все фильтры» появляется только когда селекты не помещаются в полосу (адаптив).
            Отмечены документы (N > 0) — фильтры скрыты, слева .tha__sel: «Выбрано: N» (.tha__title) и
-           крестик «Очистить выбор» (.tha__text-action, зазор 8), справа — кнопка «Провести N» -->
+           крестик «Очистить выбор» (.tha__text-action, зазор 8), справа — кнопка «Провести: N» -->
       <span class="tha__title" id="listTitle">Фильтры:</span>
       <div class="filter-fields" id="filterFields">
         <span class="filter-fields" id="quickFilters"></span>
@@ -652,7 +653,7 @@
     </div>
     <div class="tha__right">
       <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--outlined" id="btnPost" aria-haspopup="dialog" hidden>
-        <span class="ds-btn__label">Провести&nbsp;<span id="nDrafts">0</span></span>
+        <span class="ds-btn__label">Провести: 0</span>
       </button>
     </div>
   </div>
@@ -816,7 +817,7 @@
 </div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=100"></script>
+<script src="documents-mass-post.js?v=102"></script>
 <script src="../../comments/comments.js?v=8"></script>
 </body>
 </html>
