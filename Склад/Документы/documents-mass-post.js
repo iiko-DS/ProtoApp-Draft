@@ -102,7 +102,7 @@
       text: 'Список документов с применённым фильтром «Статус: Проведён»: черновиков нет, проводить нечего.'
     },
     '10': {
-      text: 'Документы отмечены, но права на проведение нет — кнопка «Провести выбранные» недоступна.'
+      text: 'Документы отмечены, но права на проведение нет — кнопка «Провести» недоступна.'
     },
     '11': {
       text: 'Автоматический прогон сценариев прототипа по шагам.'
@@ -913,7 +913,7 @@
     if (dotHeader) dotHeader.hidden = !anyFilterActive();
   }
 
-  /* причина, по которой кнопка «Провести выбранные (N)» недоступна: различаем «ничего не отмечено»,
+  /* причина, по которой кнопка «Провести N» недоступна: различаем «ничего не отмечено»,
      «черновиков нет» и «только инвентаризации» */
   function postDisabledReason() {
     if (runActive) return 'Идёт проведение документов';
@@ -931,7 +931,7 @@
     btn.title = postDisabledReason();
     /* полоса table-header-actions — два варианта, как в организме: вариант 2 показывается ВМЕСТО варианта 1.
        N = 0 — подпись «Фильтры:» и фильтры; кнопки действия нет.
-       N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести выбранные (N)» */
+       N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести N» */
     var hasSel = n > 0;
     var headerFilter = isHeaderFilter();
     var info = document.getElementById('selInfo');
@@ -2369,7 +2369,7 @@
     cannot = selectedBlocked();
   }
 
-  /* 10-й экран: кнопка «Провести выбранные (N)» — в шапке страницы, в группе кнопок рядом с «Обновить»
+  /* 10-й экран: кнопка «Провести N» — в шапке страницы, в группе кнопок рядом с «Обновить»
      и «Создать» (основное действие «Создать» — крайнее справа, как в ДС); крестик очистки выбора
      («Очистить выбор») переносится туда же, а на остальных экранах живёт в группе .tha__sel полосы */
   function syncPostButton() {
@@ -2383,7 +2383,7 @@
       var create = document.getElementById('btnCreate');
       var anchor = create && create.parentNode === actions ? create : null;
       actions.insertBefore(btn, anchor);
-      /* крестик «Очистить выбор» — после кнопки «Провести выбранные (N)» */
+      /* крестик «Очистить выбор» — после кнопки «Провести N» */
       if (clr) actions.insertBefore(clr, anchor);
     } else {
       if (btn.parentNode !== home) home.appendChild(btn);
@@ -2921,7 +2921,7 @@
       cue: 'Без права проведения кнопка недоступна',
       run: function () { applyState('norights', true); } },
     { ms: 3400,
-      cue: 'Выбор нескольких черновиков: 5 из 10 и «Провести выбранные (5)»',
+      cue: 'Выбор нескольких черновиков: 5 из 10 и «Провести 5»',
       run: function () { storySelectSome(); } }
   ];
 
@@ -2940,7 +2940,7 @@
   /* отметить все черновики списка — как клик по чекбоксу в шапке (сценарии 2 и 9) */
   function storySelectAll() { selectedIds = {}; selectAllDrafts(); render(); }
   /* выбор нескольких черновиков: отмечаем все 10 и снимаем 5 (2 заблокированных, 1 с предупреждением
-     и 2 проводимых) — остаются 5 проводимых, в шапке «минус», кнопка «Провести выбранные (5)» */
+     и 2 проводимых) — остаются 5 проводимых, в шапке «минус», кнопка «Провести 5» */
   function storySelectSome() {
     storyReset();
     storySelectAll();
@@ -3300,11 +3300,12 @@
     if (rz) hideResizeLine();
   });
 
-  /* «Провести выбранные (N)» открывает всплывающую правую панель проверки (организм ДС app-right-panel);
+  /* «Провести N» открывает всплывающую правую панель проверки (организм ДС app-right-panel);
+     по умолчанию — вариант с таблицами по типам документов (не Expansion panel);
      если организма на странице нет — обычное модальное окно */
   $('#btnPost').addEventListener('click', function () {
     if (runActive || !counter() || noRights) return;
-    if (panelHost() && window.AppRightPanel) openPanelCheck(); else openCheck();
+    if (panelHost() && window.AppRightPanel) openPanelCheckV1(); else openCheck();
   });
   var btnClearSel = document.getElementById('btnClearSel');
   if (btnClearSel) btnClearSel.addEventListener('click', function () {
