@@ -1,11 +1,13 @@
 /* Реестр панели ревью (ds-review.js) — KDS/TechCard · версия 1 (kds-techcard.html).
    Прототип по Jira PB-8520 «Дизайн: поиск и просмотр техкарт на кухонном экране WebKDS».
 
-   В панели — 9 шагов + прогон сценариев (state=story): номера сквозные 1..10 и совпадают
-   со счётчиком панели (N/10) и с цифрами в её шапке (заказчик 15.12.2026: «везде должна быть
+   В панели — 10 шагов + прогон сценариев (state=story): номера сквозные 1..11 и совпадают
+   со счётчиком панели (N/11) и с цифрами в её шапке (заказчик 15.12.2026: «везде должна быть
    подпись у экранов цифровая… что в выпадающем списке, что где подписано экраны — одно и то же»):
-   base → tc-search → tc-attrs → tc-size-many → tc-none → tc-card → tc-card-tree →
+   base → base-head → tc-search → tc-attrs → tc-size-many → tc-none → tc-card → tc-card-tree →
    tc-card-order → tc-card-small → story.
+   base-head (вход в шапке: «Тех. карты» и «Стоп-лист») — шаг 2 (заказчик 17.12.2026: «Нужно
+   вернуть экран, где у нас тех карта и стоп лист находится в шапке»).
    Версия 2 (kds-techcard-v2.html — экран как у стоп-листа v3) — отдельный файл со СВОИМ реестром
    layouts-v2.js: списки экранов версий не смешиваются, листание не уводит в другой файл
    (заказчик 15.12.2026: «почему я перемещаюсь на экране версии один, а попадаю на экран потом версии два»).
@@ -17,14 +19,15 @@ window.dsLayouts = {
   адаптив: false,
   шаги: [
     { file: 'kds-techcard.html', state: 'base', title: '1. Вход · экран заказов, «Тех. карты» в подвале' },
-    { file: 'kds-techcard.html', state: 'tc-search', title: '2. Поиск · пустой запрос (попап 1248×768)' },
-    { file: 'kds-techcard.html', state: 'tc-attrs', title: '3. Поиск с запросом · «223»: одна строка, совпавшие реквизиты' },
-    { file: 'kds-techcard.html', state: 'tc-size-many', title: '4. Поиск · много размеров: 3 популярных + «Ещё»' },
-    { file: 'kds-techcard.html', state: 'tc-none', title: '5. Поиск · «Ничего не найдено» (загрузка, ошибка, лимит — по ?state=)' },
-    { file: 'kds-techcard.html', state: 'tc-card', title: '6. Карточка техкарты' },
-    { file: 'kds-techcard.html', state: 'tc-card-tree', title: '7. Карточка · многоуровневый состав' },
-    { file: 'kds-techcard.html', state: 'tc-card-order', title: '8. Карточка из заказа' },
-    { file: 'kds-techcard.html', state: 'tc-card-small', title: '9. Малый формат · 1024×768, одна колонка' },
-    { file: 'kds-techcard.html', state: 'story', title: '10. Прогон сценариев · 20 пунктов' }
+    { file: 'kds-techcard.html', state: 'base-head', title: '2. Экран заказов · вход в шапке: «Тех. карты» и «Стоп-лист» (вариант Б)' },
+    { file: 'kds-techcard.html', state: 'tc-search', title: '3. Поиск · пустой запрос (попап 1248×768)' },
+    { file: 'kds-techcard.html', state: 'tc-attrs', title: '4. Поиск с запросом · «223»: одна строка, совпавшие реквизиты' },
+    { file: 'kds-techcard.html', state: 'tc-size-many', title: '5. Поиск · много размеров: 3 популярных + «Ещё»' },
+    { file: 'kds-techcard.html', state: 'tc-none', title: '6. Поиск · «Ничего не найдено» (загрузка, ошибка, лимит — по ?state=)' },
+    { file: 'kds-techcard.html', state: 'tc-card', title: '7. Карточка техкарты' },
+    { file: 'kds-techcard.html', state: 'tc-card-tree', title: '8. Карточка · многоуровневый состав' },
+    { file: 'kds-techcard.html', state: 'tc-card-order', title: '9. Карточка из заказа' },
+    { file: 'kds-techcard.html', state: 'tc-card-small', title: '10. Малый формат · 1024×768, одна колонка' },
+    { file: 'kds-techcard.html', state: 'story', title: '11. Прогон сценариев · 20 пунктов' }
   ]
 };
