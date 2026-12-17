@@ -31,10 +31,11 @@
   /* ── раскадка страницы (обвязка; всё оформление — классы ДС) ─────────────── */
   /* паддинги — у .page, а не у кадра: подвал страницы (организм app-page-footer) идёт
      во всю ширину рабочей области, свои отступы у него уже есть в компоненте (12/32);
-     снизу — место под фиксированный подвал (64 + 1 разделитель + 24 зазор) */
+     снизу — 24 по гайду «Принципы группировки контента»; место под фиксированный подвал
+     (64 + 1 разделитель + 24 зазор = 89) добавляется только когда подвал показан — body.mp-pf-on */
   .frame { padding: 0; }
   .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px);
-          padding: var(--ds-space-5x, 20px) 30px calc(64px + 1px + var(--ds-space-6x, 24px)); }
+          padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); }
   /* отступы по гайду «Принципы группировки контента»: заголовок → табы → полоса 16,
      полоса таблицы → таблица 8 */
   .page > .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); }
@@ -133,6 +134,8 @@
      ширину рабочей области (от правого края левого меню до правого края кадра), прижата к низу;
      при прокрутке списка итоги всегда видны; --app-pf-left/right считает syncPanelTop */
   #panel.panel > .frame > .pf { position: fixed; left: var(--app-pf-left, 0px); right: var(--app-pf-right, 0px); bottom: 24px; z-index: 3; }
+  /* подвал показан (один тип документа в списке — updateTotals ставит body.mp-pf-on): резервируем полосу 64 + 1 + 24 */
+  body.mp-pf-on .page { padding-bottom: calc(64px + 1px + var(--ds-space-6x, 24px)); }
   .pf[hidden] { display: none !important; }
   /* ячейка без подписи («Итого:») — по нижней линии, на уровне цифр-значений (в организме значение
      такой ячейки центрируется по вертикали и стоит выше значений на 10 px) */
@@ -431,6 +434,15 @@
   #panel.panel > .frame { flex: 1 1 auto; min-height: 0; height: auto; display: flex; flex-direction: column; overflow: hidden; }
   .page { flex: 1 1 auto; min-height: 0; overflow: hidden; }
   .page > .mp-tbl { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: auto; overscroll-behavior: contain; }
+  /* 17.12.2026: при прокрутке таблицы вниз шапка страницы (H1 + табы) сворачивается — таблице больше места;
+     при прокрутке вверх или у начала списка — разворачивается (класс body.mp-tbl-scrolled ставит syncTableHeader).
+     Полоса .tha (фильтры/«Выбрано: N») остаётся — она рабочая */
+  .page > .hc, .page > .ds-tabs { transition: max-height .2s ease, margin-bottom .2s ease, opacity .16s ease; }
+  .page > .hc { flex: 0 0 auto; max-height: 36px; overflow: hidden; }
+  .page > .ds-tabs { flex: 0 0 auto; max-height: 33px; overflow: hidden; }
+  body.mp-tbl-scrolled .page > .hc,
+  body.mp-tbl-scrolled .page > .ds-tabs { max-height: 0; margin-bottom: calc(-1 * var(--ds-space-4x, 16px)); opacity: 0; pointer-events: none; visibility: hidden; }
+  body.mp-tbl-scrolled .page > .ds-tabs { border-bottom-width: 0; }   /* линия табов не остаётся волоском 1 px */
   .mp-tbl .ds-table-header-row { position: sticky; top: 0; z-index: 3; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); }
   /* подвал страницы — фиксированная полоса во всю ширину рабочей области (от правого края левого
      меню до правого края кадра), прижата к низу: при прокрутке списка итоги всегда видны */
@@ -449,7 +461,7 @@
      страницы, как на экране 1; полосы с селектами нет, применённые фильтры — чипсы ДС под табами */
   .mp-filter-chips { flex-wrap: wrap; max-width: 100%; }
   body.mp-hdr-filters .page > .mp-tbl { margin-top: 0; padding-top: 0; }
-  body.mp-hdr-filters .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(-1 * var(--ds-space-4x, 16px)); padding-top: var(--ds-space-2x, 8px); }
+  body.mp-hdr-filters .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
   /* описание экрана — на канве под макетом (#panel), как в KDS StopList: заголовок + 2 абзаца */
   .mp-screen-note {
     width: calc(100vw - 48px); max-width: 1280px; margin: 20px auto 32px; box-sizing: border-box;
@@ -460,7 +472,9 @@
   .mp-screen-note__text b { font-weight: var(--ds-typography-font-weight-medium, 500); }
 
   /* ── паттерны гайда Table: сортировка, ширина, перетаскивание и настройки столбцов ── */
-  .page > .mp-tbl { margin-top: calc(-1 * var(--ds-space-4x, 16px)); padding-top: var(--ds-space-2x, 8px); }
+  /* 17.12.2026: зазор 8 до таблицы — margin'ом, а не padding-top у скролл-контейнера: строки при прокрутке
+     не выглядывают полосой 8 px над закреплённой шапкой (padding-top 8 + sticky top 0) */
+  .page > .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
   .mp-tbl { position: relative; }
   .mp-tbl .ds-table-header-row,
   .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
