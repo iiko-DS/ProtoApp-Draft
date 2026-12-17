@@ -1,5 +1,5 @@
 /* Документы · массовое проведение черновиков — поведение прототипа.
-   Состояния: ?state=default|colfilter|check|panel|progress|progressbar|summary|empty|norights|story
+   Состояния: ?state=plus|default|colfilter|check|panel|progress|progressbar|summary|empty|norights|story
    и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 (function () {
   'use strict';
@@ -44,17 +44,17 @@
     { t: 'Приходная накладная', o: 1, n: '510090', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '09.02.2026 09:00', conc: 'Без концепции', s: 5000, st: 'draft', auto: 'Р', noVat: 5000.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 5000.0, cmt: true, items: ["Кость говядина"] }
   ];
 
-  /* копия первого экрана «фильтры в шапке таблицы»: иконка фильтра у столбца → меню значений */
+  /* вариант с фильтрами в шапке таблицы: иконка фильтра у столбца → меню значений */
   function colVariant() { return !!(document.body && document.body.classList.contains('mp-colfilter')); }
-  /* только 2-й экран (documents-mass-post.html?state=default): пустые ячейки выбора у непроводимых
+  /* только 2-й экран (state=default): пустые ячейки выбора у непроводимых
      строк, закреплённая справа колонка действий и всегда видимая иконка «⋮» у всех строк */
-  function isScreen2() { return screenState === 'default' && !isCopyPage() && !colVariant(); }
-  /* фильтр в шапке страницы, как на 1-м экране: на копии (экран 1) и на всех экранах основного
-     файла, кроме 2-го (быстрые селекты) и 3-го (фильтры в шапке таблицы) */
-  function isHeaderFilter() { return isCopyPage() || (!colVariant() && screenState !== 'default'); }
-  /* первый экран (documents-mass-post-copy.html): полосы с селектами над таблицей нет,
-     применённые фильтры — чипсами под табами */
-  function isCopyPage() { return !!(document.body && document.body.classList.contains('mp-copy')); }
+  function isScreen2() { return screenState === 'default' && !colVariant(); }
+  /* фильтр в шапке страницы: на 1-м экране (state=plus) и на всех экранах, кроме 2-го (быстрые
+     селекты) и 3-го (фильтры в шапке таблицы) */
+  function isHeaderFilter() { return isScreen1() || (!colVariant() && screenState !== 'default'); }
+  /* 1-й экран «список дефолт плюс» — состояние state=plus в этом же макете (отдельного файла нет):
+     полосы с селектами над таблицей нет, применённые фильтры — чипсами под табами */
+  function isScreen1() { return screenState === 'plus'; }
   var CF_COLS = { type: ['type', 'status'], sup: ['sup'], rec: ['rec'], conc: ['conc'] };
   var KINDS = ['type', 'status', 'sup', 'rec', 'conc'];
   var QUICK = [
@@ -108,9 +108,9 @@
       text: 'Автоматический прогон 9 сценариев прототипа на живом интерфейсе: строка пунктов между шапкой ревью и макетом, кнопки ▶ / ■ / ↻ в панели ревью, 9-й пункт — выбор 5 из 10 черновиков. Это демонстрационный прогон сценариев, а не отдельное состояние списка; фильтр — в шапке страницы, как на экране 1.'
     }
   };
-  var SCREEN_BY_STATE = { default: '2', colfilter: '3', check: '4', panel: '5', progress: '6', progressbar: '7', summary: '8', empty: '9', norights: '10', story: '11' };
+  var SCREEN_BY_STATE = { plus: '1', default: '2', colfilter: '3', check: '4', panel: '5', progress: '6', progressbar: '7', summary: '8', empty: '9', norights: '10', story: '11' };
   function currentScreenKey() {
-    if (isCopyPage()) return '1';
+    if (isScreen1()) return '1';
     if (document.body && document.body.classList.contains('mp-story')) return '11';
     return SCREEN_BY_STATE[screenState] || '2';
   }
