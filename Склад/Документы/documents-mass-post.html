@@ -344,33 +344,27 @@
   /* ── всплывающая правая панель проверки ───────────────────────────────────
      каркас и поведение — организм ДС app-right-panel (Card shadow, затемнение Backdrop,
      крестик/Esc/клик по затемнению); ширина — как у диалога ДС (500) */
-  /* панель всплывает поверх страницы и прижата к правому краю окна: верх — от контентной области
-     (JS пишет --app-rp-top), низ — до низа окна, поэтому подвал с действиями всегда виден */
-  /* Панель выпадает из правого края самого макета экрана (организм позиционирует её absolute в .panel).
+  /* Панель выпадает из правого края самого макета экрана: JS переносит её внутрь #panel (position: relative),
+     поэтому она absolute внутри макета — прокручивается вместе с ним и обрезается его overflow: hidden.
      Ширина — под наш контент: замерено, при 680 подпись «Приходная накладная № 20210-011…» обрезается,
-     при 700 — нет. Высота — вся рабочая область, не ниже низа окна (верх и правый край макета пишет JS).
+     при 700 — нет. Высота — вся высота макета (от его верха до низа).
      Отступы — ровно из компонентов ДС: Card header 16/16/4 gap 8, title 20/28, content 16, footer action
      4/16/16 с линией Stroke/Default, тень Card (Shadows/01 dp Sl); своих паддингов и цветов нет. */
   .app-rp[data-rp="check"],
   .app-rp[data-rp="filters"] {
-    /* панель занимает всю высоту видимой части макета: верх — верх макета, низ — низ кадра,
-       правый край — правый край макета (значения считает syncPanelTop: --app-panel-top/right/bottom) */
-    position: fixed;
-    top: var(--app-panel-top, 0px);
-    right: var(--app-panel-right, 0px);
-    bottom: var(--app-panel-bottom, 24px);
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
     max-height: none;
   }
   .app-rp[data-rp="check"] { --app-rp-width: 700px; }
   .app-rp[data-rp="filters"] { --app-rp-width: 500px; }
   .app-rp-scrim[data-rp-scrim="check"],
   .app-rp-scrim[data-rp-scrim="filters"] {
-    /* затемнение — только по видимой части макета, не заходит на канву слева (было left: 0 → −24 px) */
-    position: fixed;
-    top: var(--app-panel-top, 0px);
-    left: var(--app-panel-left, 0px);
-    right: var(--app-panel-right, 0px);
-    bottom: var(--app-panel-bottom, 24px);
+    position: absolute;
+    inset: 0;
   }
   /* правая панель «Фильтры» (макет 15:2758): поля Select form M на всю ширину панели,
      ссылка «Сбросить фильтры» справа, подвал «Отмена» / «Применить» */
@@ -422,6 +416,7 @@
   body { min-height: 100%; overflow-x: clip; }
   body.mp-doc-scrolled #tblFooter { display: none !important; }   /* прокрутка к описанию: фиксированный подвал не перекрывает текст */
   #panel.panel {
+    position: relative;   /* якорь для правой панели и затемнения внутри макета */
     display: flex;
     flex-direction: column;
     height: calc(100vh - var(--app-rp-top, 0px) - 24px);
@@ -844,7 +839,7 @@
 </div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=107"></script>
+<script src="documents-mass-post.js?v=108"></script>
 <script src="../../comments/comments.js?v=8"></script>
 </body>
 </html>
