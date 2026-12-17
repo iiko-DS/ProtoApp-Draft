@@ -465,14 +465,26 @@
   .mp-filter-chips { flex-wrap: wrap; max-width: 100%; }
   body.mp-hdr-filters .page > .mp-tbl { margin-top: 0; padding-top: 0; }
   body.mp-hdr-filters .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
-  /* описание экрана — на канве под макетом (#panel): просто текст, без заголовка */
+  /* описание экрана — на канве под макетом (#panel): блок «Проблема / Решение», как в KDS UX-прототипе:
+     карточка с двумя строками и разделителем, подписи цветные (Negative / Positive), текст обычный */
   .mp-screen-note {
     width: calc(100vw - 48px); max-width: 1280px; margin: 20px auto 32px; box-sizing: border-box;
     font-family: var(--ds-font-family, Roboto, sans-serif);
   }
-  .mp-screen-note__text { margin: 0 0 var(--ds-space-1x, 4px); color: var(--ds-color-text-primary, #333333); }
-  .mp-screen-note__text:last-child { margin-bottom: 0; }
-  .mp-screen-note__text b { font-weight: var(--ds-typography-font-weight-medium, 500); }
+  .mp-screen-note__body {
+    padding: var(--ds-space-2x, 8px) var(--ds-space-4x, 16px);
+    border-radius: var(--ds-radius-3x, 12px);
+    background: var(--ds-color-surface-default-variant, #f8f9fc);
+  }
+  .mp-screen-note__row + .mp-screen-note__row {
+    margin-top: var(--ds-space-2x, 8px);
+    padding-top: var(--ds-space-2x, 8px);
+    border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+  }
+  .mp-screen-note__text { margin: 0; color: var(--ds-color-text-primary, #333333); }
+  .mp-screen-note__label { margin-right: var(--ds-space-2x, 8px); font-weight: var(--ds-typography-font-weight-medium, 500); }
+  .mp-screen-note__label--problem { color: var(--ds-color-text-negative, #ff5252); }
+  .mp-screen-note__label--solution { color: var(--ds-color-text-positive, #14b456); }
 
   /* ── паттерны гайда Table: сортировка, ширина, перетаскивание и настройки столбцов ── */
   /* 17.12.2026: зазор 8 до таблицы — margin'ом, а не padding-top у скролл-контейнера: строки при прокрутке
@@ -820,7 +832,7 @@
 </div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=103"></script>
+<script src="documents-mass-post.js?v=104"></script>
 <script src="../../comments/comments.js?v=8"></script>
 </body>
 </html>
