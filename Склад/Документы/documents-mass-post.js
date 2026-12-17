@@ -1866,7 +1866,7 @@
       host.appendChild(p.root);
     });
     var mainSect = el('div', 'mp-dlg-sect');
-    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--accent ds-status--text', 'Будет проведено — ' + willPost.length));
+    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Будет проведено — ' + willPost.length));
     mainSect.appendChild(host);
     if (willPost.length) body.appendChild(mainSect);
 
@@ -1934,7 +1934,7 @@
     });
 
     var mainSect = el('div', 'mp-dlg-sect');
-    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--accent ds-status--text', 'Будет проведено — ' + willPost.length));
+    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Будет проведено — ' + willPost.length));
     priceWarnBanners(willPost).forEach(function (b) { mainSect.appendChild(b); });
     var tbl = el('div', 'mp-dlg-tbl');
     var mainHead = tableHead();
@@ -2103,7 +2103,7 @@
 
     /* блок «Будет проведено»: заголовок + своя таблица */
     var mainSect = el('div', 'mp-dlg-sect');
-    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--accent ds-status--text', 'Будет проведено — ' + willPost.length));
+    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Будет проведено — ' + willPost.length));
     priceWarnBanners(willPost).forEach(function (b) { mainSect.appendChild(b); });
     var tbl = el('div', 'mp-dlg-tbl');
     var mainHead = tableHead();
