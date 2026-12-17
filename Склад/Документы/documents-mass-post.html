@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -437,14 +437,19 @@
   /* 17.12.2026: при прокрутке таблицы вниз шапка страницы (H1 + табы) сворачивается — таблице больше места;
      при прокрутке вверх или у начала списка — разворачивается (класс body.mp-tbl-scrolled ставит syncTableHeader).
      Полоса .tha (фильтры/«Выбрано: N») остаётся — она рабочая */
-  .page > .hc, .page > .ds-tabs { transition: max-height .2s ease, margin-bottom .2s ease, opacity .16s ease; }
+  .page > .hc, .page > .ds-tabs {
+    transition: max-height .2s ease, margin-bottom .2s ease, opacity .16s ease, visibility 0s linear 0s;
+  }
   /* overflow: hidden нужен для анимации сворачивания, но он же обрезал точку-бейдж фильтра
      (Badge point на кнопке «Все фильтры»: absolute top -2 px от кнопки). Сверху 2 px padding +
      margin -2 px: место под бейдж внутри clip-бокса, геометрия строки 36 не меняется (заказчик 17.12.2026) */
   .page > .hc { flex: 0 0 auto; max-height: 36px; overflow: hidden; padding-top: 2px; margin-top: -2px; }
   .page > .ds-tabs { flex: 0 0 auto; max-height: 33px; overflow: hidden; }
   body.mp-tbl-scrolled .page > .hc,
-  body.mp-tbl-scrolled .page > .ds-tabs { max-height: 0; margin-bottom: calc(-1 * var(--ds-space-4x, 16px)); opacity: 0; pointer-events: none; visibility: hidden; }
+  body.mp-tbl-scrolled .page > .ds-tabs {
+    max-height: 0; margin-bottom: calc(-1 * var(--ds-space-4x, 16px)); opacity: 0; pointer-events: none;
+    visibility: hidden; transition: max-height .2s ease, margin-bottom .2s ease, opacity .12s ease, visibility 0s linear .2s;
+  }
   body.mp-tbl-scrolled .page > .ds-tabs { border-bottom-width: 0; }   /* линия табов не остаётся волоском 1 px */
   .mp-tbl .ds-table-header-row { position: sticky; top: 0; z-index: 3; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); }
   /* подвал страницы — фиксированная полоса во всю ширину рабочей области (от правого края левого
@@ -534,6 +539,13 @@
   .th-filter-dot[hidden] { display: none; }
   .mp-cfmenu { position: fixed; z-index: 440; width: 240px; max-height: min(440px, calc(100vh - 24px)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .mp-cfmenu > .ds-menu-item, .mp-cfmenu > .ds-divider { flex: none; }   /* «Выбрать все» и Dividers не сжимаются в ограниченной высоте меню */
+  .mp-cfmenu [hidden] { display: none !important; }
+  /* поиск вверху выпадающей панели — Search S ДС в блоке .ds-menu-container__search (40 px: поле 36 + отступ 4) */
+  .mp-cfmenu__search { flex: none; }
+  .mp-cfmenu__search-box { width: 100%; }
+  .mp-cfmenu__search-box:focus-within { border-color: var(--ds-color-search-focus-border-color, #448aff); }
+  .mp-cfmenu__empty { cursor: default; }
+  .mp-cfmenu__empty .ds-menu-item__label { color: var(--ds-color-text-secondary, #616161); }
   /* список в Menu container + полоса компонента Scroll ДС (ds-scroll--v, 12 px) рядом в строке — как на стенде Menu_DS;
      родная полоса скрыта, горизонтального скролла нет */
   .mp-cfmenu__row { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: row; align-items: stretch; width: 100%; }
@@ -832,7 +844,7 @@
 </div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=104"></script>
+<script src="documents-mass-post.js?v=107"></script>
 <script src="../../comments/comments.js?v=8"></script>
 </body>
 </html>

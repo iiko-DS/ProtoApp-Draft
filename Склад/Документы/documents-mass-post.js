@@ -839,20 +839,29 @@
   }
 
   /* 17.12.2026: шапка страницы (H1 + табы) сворачивается при прокрутке таблицы вниз и возвращается при прокрутке
-     вверх или у начала списка (body.mp-tbl-scrolled → CSS .page > .hc / .ds-tabs схлопываются, таблица растёт) */
-  var tblLastTop = 0, tblHdrLock = 0;
+     вверх или у начала списка (body.mp-tbl-scrolled → CSS .page > .hc / .ds-tabs схлопываются, таблица растёт).
+     Порог 32 px с гистерезисом: микро-движения и смена направления на пару пикселей не переключают шапку;
+     при свёрнутой шапке якорь ползёт за максимумом вниз, при развёрнутой — за минимумом вверх */
+  var TBL_HDR_SHIFT = 32, tblHdrAnchor = 0, tblHdrLock = 0;
   function syncTableHeader() {
     var tbl = document.getElementById('tbl');
     if (!tbl) return;
-    var now = Date.now(), y = tbl.scrollTop, on = document.body.classList.contains('mp-tbl-scrolled');
-    if (now < tblHdrLock) { tblLastTop = y; return; }   /* анимация меняет высоту таблицы — подрезанный scrollTop не прокрутка */
-    if (y <= 4) on = false;
-    else if (y > tblLastTop + 2) on = true;
-    else if (y < tblLastTop - 2) on = false;
-    tblLastTop = y;
-    if (on !== document.body.classList.contains('mp-tbl-scrolled')) {
-      document.body.classList.toggle('mp-tbl-scrolled', on);
-      tblHdrLock = now + 300;
+    var now = Date.now(), y = Math.max(0, tbl.scrollTop);
+    var on = document.body.classList.contains('mp-tbl-scrolled');
+    if (now < tblHdrLock) { tblHdrAnchor = y; return; }   /* анимация меняет высоту таблицы — подрезанный scrollTop не прокрутка */
+    var next = on;
+    if (y <= 8) { next = false; tblHdrAnchor = y; }
+    else if (!on) {
+      if (y < tblHdrAnchor) tblHdrAnchor = y;
+      else if (y - tblHdrAnchor >= TBL_HDR_SHIFT) next = true;
+    } else {
+      if (y > tblHdrAnchor) tblHdrAnchor = y;
+      else if (tblHdrAnchor - y >= TBL_HDR_SHIFT) next = false;
+    }
+    if (next !== on) {
+      document.body.classList.toggle('mp-tbl-scrolled', next);
+      tblHdrAnchor = y;
+      tblHdrLock = now + 320;
     }
   }
 
@@ -2579,6 +2588,27 @@
     var col = colByKey(key);
     menu.setAttribute('aria-label', 'Фильтр: ' + (col ? col.title : key));
 
+    /* поиск вверху выпадающей панели — Search S ДС (Menu container, макет «В фильтрах»):
+       фильтрует пункты по подстроке без учёта регистра; на время поиска «Выбрать все» скрывается */
+    var searchWrap = el('div', 'ds-menu-container__search mp-cfmenu__search');
+    var searchBox = el('div', 'ds-search ds-search--s mp-cfmenu__search-box');
+    var searchIcon = el('span', 'ds-search__icon');
+    var searchIconSize = el('span', 'ds-icon-size ds-icon-size--5x');
+    var searchGlyph = el('span', 'material-icons', 'search');
+    searchGlyph.setAttribute('aria-hidden', 'true');
+    searchIconSize.appendChild(searchGlyph);
+    searchIcon.appendChild(searchIconSize);
+    searchBox.appendChild(searchIcon);
+    var searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.className = 'ds-search__label mp-cfmenu__search-input';
+    searchInput.setAttribute('placeholder', 'Поиск');
+    searchInput.setAttribute('aria-label', 'Поиск: ' + (col ? col.title : ''));
+    searchInput.setAttribute('autocomplete', 'off');
+    searchBox.appendChild(searchInput);
+    searchWrap.appendChild(searchBox);
+    menu.appendChild(searchWrap);
+
     var allItem = el('div', 'ds-menu-item mp-cfmenu__all');
     var allLab = el('label', 'ds-checkbox');
     var allInp = document.createElement('input');
@@ -2592,13 +2622,19 @@
     allItem.appendChild(allChk);
     allItem.appendChild(el('span', 'ds-menu-item__label', 'Выбрать все'));
     menu.appendChild(allItem);
-    menu.appendChild(el('div', 'ds-divider'));
+    var allDivider = el('div', 'ds-divider');
+    menu.appendChild(allDivider);
 
     var row = el('div', 'mp-cfmenu__row');
     var list = el('div', 'ds-menu-container__content mp-cfmenu__list');
     var boxes = [];
+    var groupDividers = [];
     kinds.forEach(function (kind, gi) {
-      if (gi > 0) list.appendChild(el('div', 'ds-divider'));
+      if (gi > 0) {
+        var gd = el('div', 'ds-divider');
+        list.appendChild(gd);
+        groupDividers.push({ el: gd, prev: kinds[gi - 1], next: kind });
+      }
       var active = filter[kind];
       filterOptions(kind).forEach(function (o) {
         var item = el('div', 'ds-menu-item mp-cfmenu__opt');
@@ -2628,6 +2664,10 @@
         });
       });
     });
+    var emptyRow = el('div', 'ds-menu-item mp-cfmenu__empty');
+    emptyRow.hidden = true;
+    emptyRow.appendChild(el('span', 'ds-menu-item__label', 'Ничего не найдено'));
+    list.appendChild(emptyRow);
     row.appendChild(list);
     /* полоса прокрутки — компонент Scroll ДС (ds-scroll--v), как в Menu container на стенде Menu_DS:
        ползунок и перетаскивание считает общий ds-patterns.js; родная полоса списка скрыта */
@@ -2673,6 +2713,25 @@
       allInp.checked = !allInp.checked;
       allInp.dispatchEvent(new Event('change'));
     });
+    var syncScroll = null;
+    function applyMenuSearch() {
+      var q = normSearch(searchInput.value || '').trim();
+      var shown = 0;
+      var seen = {};
+      boxes.forEach(function (b) {
+        var hit = !q || normSearch(chipText(b.kind, b.value)).indexOf(q) !== -1;
+        b.item.hidden = !hit;
+        if (hit) { shown++; seen[b.kind] = true; }
+      });
+      allItem.hidden = !!q;
+      allDivider.hidden = !!q;
+      groupDividers.forEach(function (g) { g.el.hidden = !(seen[g.prev] && seen[g.next]); });
+      emptyRow.hidden = !(q && shown === 0);
+      list.scrollTop = 0;
+      if (syncScroll) syncScroll();
+      sync();
+    }
+    searchInput.addEventListener('input', applyMenuSearch);
     menu.addEventListener('click', function (e) {
       e.stopPropagation();
       if (e.target.closest('[data-cfreset]')) {
@@ -2700,7 +2759,8 @@
     colFilterAnchor = anchor;
     document.body.appendChild(menu);
     anchor.setAttribute('aria-expanded', 'true');
-    sync();
+    if (window.DSPatterns && window.DSPatterns.initSearchClear) window.DSPatterns.initSearchClear(menu);
+    applyMenuSearch();
     var cell = anchor.closest('.ds-table-header-cell') || anchor;
     var cr = cell.getBoundingClientRect();
     var w = menu.offsetWidth || 240;
@@ -2710,7 +2770,8 @@
     if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
     menu.style.left = Math.round(left) + 'px';
     menu.style.top = Math.round(top) + 'px';
-    if (window.DSPatterns && window.DSPatterns.initScroll) window.DSPatterns.initScroll(list, scrollBar);
+    if (window.DSPatterns && window.DSPatterns.initScroll) syncScroll = window.DSPatterns.initScroll(list, scrollBar);
+    if (syncScroll) syncScroll();
   }
 
   /* меню кнопки «Создать»: список документов, которые можно создать (Menu container ДС) */
