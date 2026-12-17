@@ -1,6 +1,7 @@
 ﻿/* Реестр панели ревью (ds-review.js) — папка ProtoApp-Draft/Склад/Документы.
-   Один прототип «Документы · массовое проведение черновиков», 11 экранов-состояний (экран 1 — копия
-   списка documents-mass-post-copy.html, заказчик 16.12.2026: «сделай копию экрана номер один… поставь как первый экран»);
+   Один прототип «Документы · массовое проведение черновиков» — один файл documents-mass-post.html,
+   11 экранов-состояний (экран 1 — состояние state=plus, копия экрана, а не файла: заказчик 16.12.2026
+   «сделай копию экрана номер один… поставь как первый экран», 17.12.2026 «Копия экрана, а не файла»);
    переключаются панелью «Экраны» (без перезагрузки страницы) или параметром адреса state.
    В списке «Экраны» — только названия экранов, без длинных подсказок (заказчик 16.12.2026:
    «Почему там столько много информации, откуда она вообще там появилась? Непонятно»);
@@ -12,16 +13,16 @@ window.dsLayouts = {
   проект: 'Склад · Документы',
   адаптив: true,
   шаги: [
-    { file: 'documents-mass-post-copy.html', state: 'default', title: '1. Документы · список дефолт плюс' },
-    { file: 'documents-mass-post.html', state: 'default', title: '2. Документы · список' },
-    { file: 'documents-mass-post.html', state: 'colfilter', title: '3. Документы · фильтры в шапке таблицы' },
-    { file: 'documents-mass-post.html', state: 'check', title: '4. Документы · проверка — вариант 1' },
-    { file: 'documents-mass-post.html', state: 'panel', title: '5. Документы · проверка — вариант 2' },
-    { file: 'documents-mass-post.html', state: 'progress', title: '6. Документы · прогресс (снекбар)' },
-    { file: 'documents-mass-post.html', state: 'progressbar', title: '7. Документы · прогресс (progress bar)' },
-    { file: 'documents-mass-post.html', state: 'summary', title: '8. Документы · сводка' },
-    { file: 'documents-mass-post.html', state: 'empty', title: '9. Документы · нет черновиков под фильтром' },
-    { file: 'documents-mass-post.html', state: 'norights', title: '10. Документы · нет права проведения' },
+    { file: 'documents-mass-post.html', state: 'plus', title: '1. Список дефолт плюс' },
+    { file: 'documents-mass-post.html', state: 'default', title: '2. Список' },
+    { file: 'documents-mass-post.html', state: 'colfilter', title: '3. Фильтры в шапке таблицы' },
+    { file: 'documents-mass-post.html', state: 'check', title: '4. Проверка — вариант 1' },
+    { file: 'documents-mass-post.html', state: 'panel', title: '5. Проверка — вариант 2' },
+    { file: 'documents-mass-post.html', state: 'progress', title: '6. Прогресс (снекбар)' },
+    { file: 'documents-mass-post.html', state: 'progressbar', title: '7. Прогресс (progress bar)' },
+    { file: 'documents-mass-post.html', state: 'summary', title: '8. Сводка' },
+    { file: 'documents-mass-post.html', state: 'empty', title: '9. Нет черновиков под фильтром' },
+    { file: 'documents-mass-post.html', state: 'norights', title: '10. Нет права проведения' },
     { file: 'documents-mass-post.html', state: 'story', title: '11. Итог · прогон сценариев' },
   ],
   подсказки: [
