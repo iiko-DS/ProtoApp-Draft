@@ -46,11 +46,22 @@
 
   /* копия первого экрана «фильтры в шапке таблицы»: иконка фильтра у столбца → меню значений */
   function colVariant() { return !!(document.body && document.body.classList.contains('mp-colfilter')); }
+  /* только 2-й экран (documents-mass-post.html?state=default): пустые ячейки выбора у непроводимых
+     строк, закреплённая справа колонка действий и всегда видимая иконка «⋮» у всех строк */
+  function isScreen2() { return screenState === 'default' && !isCopyPage() && !colVariant(); }
+  /* фильтр в шапке страницы, как на 1-м экране: на копии (экран 1) и на всех экранах основного
+     файла, кроме 2-го (быстрые селекты) и 3-го (фильтры в шапке таблицы) */
+  function isHeaderFilter() { return isCopyPage() || (!colVariant() && screenState !== 'default'); }
+  /* первый экран (documents-mass-post-copy.html): полосы с селектами над таблицей нет,
+     применённые фильтры — чипсами под табами */
+  function isCopyPage() { return !!(document.body && document.body.classList.contains('mp-copy')); }
   var CF_COLS = { type: ['type', 'status'], sup: ['sup'], rec: ['rec'], conc: ['conc'] };
   var KINDS = ['type', 'status', 'sup', 'rec', 'conc'];
   var QUICK = [
     { kind: 'type', label: 'Тип документа' },
-    { kind: 'status', label: 'Статус документа' }
+    { kind: 'status', label: 'Статус документа' },
+    { kind: 'sup', label: 'Поставщик' },
+    { kind: 'rec', label: 'Получатель' }
   ];
   var PANEL_FILTERS = [
     { kind: 'type', label: 'Тип документа', placeholder: 'Выберите тип документа' },
@@ -60,6 +71,81 @@
   ];
   var STATUS_LABEL = { draft: 'Черновик', posted: 'Проведён' };
 
+  /* краткое описание каждого экрана — выводится на канве под макетом (#panel): просто текст,
+     что происходит на экране и чем он отличается от остальных */
+  var SCREEN_NOTES = {
+    '1': {
+      title: 'Экран 1 · Документы · список дефолт плюс',
+      text: 'Список документов склада с табами «Активные / Удалённые». Фильтр открывается иконкой в шапке страницы и находится в правой панели «Фильтры»; применённые фильтры показаны чипсами под табами. Полосы фильтров над таблицей нет, чекбоксы есть у всех строк (активные у проводимых черновиков, неактивные у проведённых, инвентаризаций и ЭДО), колонка действий не закреплена.'
+    },
+    '2': {
+      title: 'Экран 2 · Документы · список',
+      text: 'Тот же список документов, но фильтры — четыре селекта в полосе над таблицей: «Тип документа», «Статус документа», «Поставщик», «Получатель»; выбранные значения видны в самих селектах. Чекбоксы только у черновиков, которые можно провести (у остальных ячейка пустая); колонка действий закреплена справа, иконка «⋮» видна сразу у всех строк и выровнена по центру.'
+    },
+    '3': {
+      title: 'Экран 3 · Документы · фильтры в шапке таблицы',
+      text: 'Список документов с фильтрами в шапке таблицы: иконки фильтра у столбцов «Тип документа» (тип и статус), «Поставщик», «Получатель», «Концепция»; меню столбца — «Выбрать все», флажки, «Сбросить / Применить». Полосы над таблицей нет, «Провести выбранные (N)» и крестик «Очистить выбор» находятся в шапке страницы рядом с «Создать».'
+    },
+    '4': {
+      title: 'Экран 4 · Проверка — вариант 1',
+      text: 'Правая панель проверки выбранных черновиков перед проведением: описание, группы по типам документов, секции «Будет проведено — 8» / «Не будет проведено — 2», предупреждения, причина блокировки, итог и кнопки. Фильтр — в шапке страницы, как на экране 1; отличается от экрана 5 тем, что проверка показана одним прокручиваемым содержимым.'
+    },
+    '5': {
+      title: 'Экран 5 · Проверка — вариант 2',
+      text: 'Правая панель проверки выбранных черновиков: Expansion panel по типам документов, предупреждения, итог и кнопки. Состав проверки тот же, что на экране 4, но сгруппирован в раскрывающиеся панели; фильтр — в шапке страницы, как на экране 1.'
+    },
+    '6': {
+      title: 'Экран 6 · Прогресс (снекбар)',
+      text: 'Идёт проведение выбранных черновиков; прогресс показан снекбаром внизу: «Обработано 4 из 8 · проведено 4 · 50 %» с полосой. От экрана 7 отличается способом показа прогресса; фильтр — в шапке страницы, как на экране 1.'
+    },
+    '7': {
+      title: 'Экран 7 · Прогресс (progress bar)',
+      text: 'Идёт проведение выбранных черновиков; над таблицей карточка «Проведение документов» со счётчиком «Обработано 4 из 8 · проведено 4», 50 % и линейной полосой. Прогресс показан карточкой, без снекбара (в отличие от экрана 6); фильтр — в шапке страницы, как на экране 1.'
+    },
+    '8': {
+      title: 'Экран 8 · Сводка',
+      text: 'Диалог «Проведение завершено»: итог прогона «Проведено 7, не проведено 3» (один документ проведён другим пользователем, два — до запуска: нет права и блокирующая проверка). Вместо прогресса (экраны 6–7) показан результат; после закрытия отмечены 3 оставшихся черновика и доступно «Провести выбранные (3)».'
+    },
+    '9': {
+      title: 'Экран 9 · Нет черновиков под фильтром',
+      text: 'Список с применённым фильтром «Статус: Проведён»: 13 строк, активных чекбоксов нет, чекбокс шапки неактивен, «Провести выбранные (0)» недоступна с подсказкой «Нет черновиков под текущим фильтром». От экрана 2 отличается отфильтрованным списком без черновиков; фильтр — в шапке страницы, применённый фильтр — чипсом под табами.'
+    },
+    '10': {
+      title: 'Экран 10 · Нет права проведения',
+      text: 'Отмечены 10 черновиков; кнопка «Провести выбранные (10)» недоступна с подсказкой «Нет права проведения». От экрана 2 отличается отсутствием права проведения; фильтр — в шапке страницы, как на экране 1.'
+    },
+    '11': {
+      title: 'Экран 11 · Итог · прогон сценариев',
+      text: 'Автоматический прогон 9 сценариев прототипа на живом интерфейсе: строка пунктов между шапкой ревью и макетом, кнопки ▶ / ■ / ↻ в панели ревью, 9-й пункт — выбор 5 из 10 черновиков. Это демонстрационный прогон сценариев, а не отдельное состояние списка; фильтр — в шапке страницы, как на экране 1.'
+    }
+  };
+  var SCREEN_BY_STATE = { default: '2', colfilter: '3', check: '4', panel: '5', progress: '6', progressbar: '7', summary: '8', empty: '9', norights: '10', story: '11' };
+  function currentScreenKey() {
+    if (isCopyPage()) return '1';
+    if (document.body && document.body.classList.contains('mp-story')) return '11';
+    return SCREEN_BY_STATE[screenState] || '2';
+  }
+  /* описание экрана — на канве ревью под макетом (#panel), вне экрана: после #panel, до .dsr-nav */
+  function updateScreenNote() {
+    var panel = document.getElementById('panel') || document.querySelector('.panel');
+    if (!panel || panel.parentNode !== document.body) return;
+    var key = currentScreenKey();
+    var note = document.getElementById('mpScreenNote');
+    if (!note) {
+      note = el('section', 'mp-screen-note');
+      note.id = 'mpScreenNote';
+      note.setAttribute('aria-label', 'Описание экрана');
+    }
+    if (note.getAttribute('data-screen') !== key) {
+      var data = SCREEN_NOTES[key] || SCREEN_NOTES['2'];
+      note.innerHTML = '';
+      note.setAttribute('data-screen', key);
+      note.appendChild(el('div', 'mp-screen-note__title ds-text-header-s-20-normal-medium', data.title));
+      note.appendChild(el('p', 'mp-screen-note__text ds-text-body-s-14-normal-regular', data.text));
+    }
+    if (panel.nextElementSibling !== note) panel.parentNode.insertBefore(note, panel.nextSibling);
+  }
+
   var docs = [];
   var searchQuery = '';
   var filter = { type: [], status: [], sup: [], rec: [], conc: [] };
@@ -68,6 +154,7 @@
   var quickKind = null;
   var panelFields = {};
   var panelPop = null;
+  var panelPopKind = null;
   var panelPending = { type: [], status: [], sup: [], rec: [], conc: [] };
   function pendingFromFilter() {
     var out = {};
@@ -80,8 +167,11 @@
     return out;
   }
   var noRights = false;
+  var screenState = 'default';
   var willPost = [];
   var cannot = [];
+  /* выбранные чекбоксами документы: { номер: true } — только черновики текущего видимого списка */
+  var selectedIds = {};
 
   var $ = function (s) { return document.querySelector(s); };
 
@@ -175,20 +265,38 @@
       ok(filter.rec, d.rec) && ok(filter.conc, d.conc) && searchMatch(d);
   }
   function visible() { return docs.filter(matches); }
-  /* черновики под фильтром, которые участвуют в массовом проведении:
-     инвентаризации и документы, заблокированные в ЭДО, в набор не входят и в проверке не показываются */
-  function drafts() {
-    return visible().filter(function (d) { return d.st === 'draft' && !d.inv && !d.edo; });
+  /* черновик, у которого чекбокс выбора активен: черновики под фильтром, участвующие в массовом проведении.
+     Инвентаризации и документы, заблокированные в ЭДО, в набор не входят; у проведённых чекбокс неактивен */
+  function checkable(d) { return d.st === 'draft' && !d.inv && !d.edo; }
+  /* причина, по которой чекбокс строки неактивен (везде, кроме экрана 2) */
+  function checkDisabledReason(d) {
+    if (d.inv) return 'Инвентаризация массово не проводится';
+    if (d.edo) return 'Заблокирован в ЭДО';
+    if (d.st === 'posted') return 'Документ уже проведён';
+    return '';
   }
-  /* то, что реально уйдёт в проведение: с правом проведения и без блокирующих ошибок проверки */
-  function postable() {
-    return drafts().filter(function (d) { return !d.noright && !d.block; });
+  function drafts() { return visible().filter(checkable); }
+  /* выбранные чекбоксами документы (только черновики текущего видимого списка) */
+  function selectedDocs() {
+    return visible().filter(function (d) { return checkable(d) && !!selectedIds[d.n]; });
   }
-  /* черновики, которые не будут проведены до запуска: нет права, блокирующая проверка */
-  function blockedDrafts() {
-    return drafts().filter(function (d) { return d.noright || d.block; });
+  function selectedCount() { return selectedDocs().length; }
+  /* выбор — только ручной: фильтр, поиск и смена экрана строки лишь отбирают, чекбоксы сами ничего не
+     отмечают. Смена отбора, поиск, переключение экрана и конец прогона сбрасывают отметки */
+  function clearSelection() { selectedIds = {}; }
+  /* отметить все доступные черновики видимого списка — действие чекбокса в шапке */
+  function selectAllDrafts() {
+    visible().forEach(function (d) { if (checkable(d)) selectedIds[d.n] = true; });
   }
-  function counter() { return postable().length; }
+  /* выбранные черновики, которые реально уйдут в проведение: с правом и без блокирующих ошибок проверки */
+  function selectedPostable() {
+    return selectedDocs().filter(function (d) { return !d.noright && !d.block; }).sort(byOrder);
+  }
+  /* выбранные черновики, которые не будут проведены до запуска: нет права, блокирующая проверка */
+  function selectedBlocked() {
+    return selectedDocs().filter(function (d) { return d.noright || d.block; });
+  }
+  function counter() { return selectedCount(); }
 
   /* порядок проведения (постановка п.9): сначала складские движения, потом услуги; внутри — по дате */
   function dateKey(v) {
@@ -253,6 +361,9 @@
     cash: { title: 'Номер кассы', cls: 'c-cash', w: 150 },
     session: { title: 'Номер смены', cls: 'c-session', w: 162 }
   };
+  /* «Номер» и «Тип документа» в настройках столбцов не редактируются: видны всегда (чекбокс
+     отмечен и неактивен), без иконки перемещения; dragged-колонки нельзя ставить выше них */
+  var LOCKED_COLS = { num: true, type: true };
   var GENERAL_KEYS = ['num', 'type', 'date', 'sup', 'rec', 'sum', 'conc', 'edo'];
   var TYPE_KEYS = {
     'Приходная накладная': ['num', 'type', 'created', 'date', 'sup', 'to', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
@@ -435,16 +546,70 @@
     var growKey = growKeyFor(vis);
     vis.forEach(function (col) {
       var grow = col.key === growKey;
-      var nodes = document.querySelectorAll('#thead [data-col="' + col.key + '"], #tbody [data-col="' + col.key + '"], #tblTotalsRow [data-col="' + col.key + '"]');
+      var nodes = document.querySelectorAll('#thead [data-col="' + col.key + '"], #tbody [data-col="' + col.key + '"]');
       Array.prototype.forEach.call(nodes, function (n) { colWidthStyle(n, col, grow); });
     });
-    syncTotalsLayout();
+  }
+
+  /* ── выбор документов чекбоксами (гайд Table_DS, «Массовые действия над строками») ──
+     Колонка выбора — первая, 44 px, служебная: её нет в «Столбцах», она не сортируется и не меняет ширину.
+     На 2-м экране чекбокс показывается только у черновиков, которые можно провести (checkable): у проведённых,
+     инвентаризаций и документов ЭДО ячейка колонки остаётся пустой, место сохраняется. На остальных экранах —
+     как раньше: неактивный чекбокс с причиной. */
+  /* чекбокс в шапке: отмечает все черновики списка; при частичном выборе — «минус» (indeterminate) */
+  function checkAllCell() {
+    var cell = el('div', 'ds-table-header-cell c-check');
+    var dr = drafts();
+    var sel = selectedCount();
+    var all = dr.length > 0 && sel === dr.length;
+    var lab = el('label', 'ds-checkbox' + (dr.length ? '' : ' ds-checkbox--disabled'));
+    var inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.className = 'ds-checkbox__input';
+    inp.id = 'checkAll';
+    inp.disabled = !dr.length;
+    inp.checked = all;
+    inp.indeterminate = sel > 0 && sel < dr.length;
+    inp.setAttribute('aria-label', 'Отметить все черновики в списке');
+    lab.setAttribute('title', !dr.length ? 'Нет черновиков для проведения'
+      : (all ? 'Снять отметку со всех черновиков в списке' : 'Отметить все черновики в списке'));
+    inp.addEventListener('change', function () {
+      var on = inp.checked;
+      drafts().forEach(function (d) { if (on) selectedIds[d.n] = true; else delete selectedIds[d.n]; });
+      render();
+      var again = document.getElementById('checkAll');
+      if (again) again.focus();
+    });
+    lab.appendChild(inp);
+    lab.appendChild(el('span', 'ds-checkbox__box'));
+    cell.appendChild(lab);
+    return cell;
+  }
+  function checkCell(d, can, isSel) {
+    var td = el('div', 'ds-table-content-cell c-check');
+    if (isScreen2() && !can) return td;
+    var lab = el('label', 'ds-checkbox' + (can ? '' : ' ds-checkbox--disabled'));
+    var inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.className = 'ds-checkbox__input';
+    inp.setAttribute('data-check-id', d.n);
+    inp.setAttribute('aria-label', 'Выбрать документ № ' + d.n);
+    inp.disabled = !can;
+    inp.checked = isSel;
+    var tip = can ? (isSel ? 'Снять отметку' : 'Отметить для проведения') : checkDisabledReason(d);
+    lab.setAttribute('title', tip);
+    inp.setAttribute('title', tip);
+    lab.appendChild(inp);
+    lab.appendChild(el('span', 'ds-checkbox__box'));
+    td.appendChild(lab);
+    return td;
   }
 
   function buildHeader() {
     var head = $('#thead');
     if (!head) return;
     head.innerHTML = '';
+    head.appendChild(checkAllCell());
     var vis = visibleCols();
     var growKey = growKeyFor(vis);
     vis.forEach(function (col, idx) {
@@ -590,7 +755,11 @@
     var growKey = growKeyFor(vis);
 
     rows.forEach(function (d, i) {
-      var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : ''));
+      var can = checkable(d);
+      var isSel = can && !!selectedIds[d.n];
+      var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : '') +
+        (isSel ? ' ds-table-content-row--selected' : ''));
+      row.appendChild(checkCell(d, can, isSel));
       vis.forEach(function (col, idx) {
         var grow = col.key === growKey;
         var td;
@@ -650,10 +819,80 @@
     updateQuickFields();
     updatePanelFields();
     updateFilterDot();
+    updatePageChips();
+    syncTableSticky();
+    updateScreenNote();
+  }
+
+  /* закреплённая справа колонка действий (только 2-й экран): разделитель на границе виден, пока справа есть прокрутка (Table_DS) */
+  function syncTableSticky() {
+    var tbl = document.getElementById('tbl');
+    if (!tbl) return;
+    var on = isScreen2();
+    tbl.classList.toggle('is-sticky-actions', on);
+    var rest = tbl.scrollWidth - tbl.clientWidth - Math.max(0, Math.round(tbl.scrollLeft));
+    tbl.classList.toggle('is-xr', on && rest > 1);
   }
 
   function anyFilterActive() {
     return KINDS.some(function (k) { return filter[k].length > 0; });
+  }
+  function kindLabel(kind) {
+    var label = kind === 'conc' ? 'Концепция' : kind;
+    PANEL_FILTERS.forEach(function (q) { if (q.kind === kind) label = q.label; });
+    return label;
+  }
+  /* чип применённого фильтра — компонент Chips ДС (самый маленький размер S, Filled):
+     подпись — название фильтра, крестик снимает фильтр */
+  function filterChip(label, aria, onClear) {
+    var chip = el('span', 'ds-chips ds-chips--filled ds-chips--s');
+    var box = el('span', 'ds-chips__chip-container');
+    box.appendChild(el('span', 'ds-chips__chip-text', label));
+    chip.appendChild(box);
+    var close = el('span', 'ds-chips__close');
+    close.setAttribute('role', 'button');
+    close.setAttribute('tabindex', '0');
+    close.setAttribute('aria-label', aria);
+    var icon = el('span', 'ds-chips__icon');
+    var glyph = el('span', 'material-icons', 'close');
+    glyph.setAttribute('aria-hidden', 'true');
+    icon.appendChild(glyph);
+    close.appendChild(icon);
+    chip.appendChild(close);
+    function act(e) {
+      if (e) { e.stopPropagation(); if (e.type === 'keydown') e.preventDefault(); }
+      onClear();
+    }
+    close.addEventListener('click', act);
+    close.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') act(e);
+    });
+    return chip;
+  }
+  /* применённые фильтры под табами (первый экран): по чипсу на каждый активный фильтр;
+     в режиме выделения полоса показывает «Выбрано: N» вместо чипсов */
+  function updatePageChips() {
+    var host = document.getElementById('activeFilterChips');
+    if (!host) return;
+    host.innerHTML = '';
+    if (!isHeaderFilter()) { host.hidden = true; return; }
+    var any = false;
+    KINDS.forEach(function (kind) {
+      if (!filter[kind] || !filter[kind].length) return;
+      var label = kindLabel(kind);
+      var chipLabel = filter[kind].length > 1 ? label + ': ' + filter[kind].length : label;
+      var chip = filterChip(chipLabel, 'Снять фильтр «' + label + '»', function () {
+        var idx = Array.prototype.indexOf.call(host.children, chip);
+        filter[kind] = [];
+        clearSelection();
+        render();
+        var closers = host.querySelectorAll('.ds-chips__close');
+        if (closers.length) closers[Math.min(idx, closers.length - 1)].focus();
+      });
+      host.appendChild(chip);
+      any = true;
+    });
+    host.hidden = !any || counter() > 0;
   }
   function colFilterActive(key) {
     var kinds = CF_COLS[key] || [];
@@ -663,25 +902,19 @@
   function updateFilterDot() {
     var dot = document.getElementById('filterDot');
     if (dot) dot.hidden = !anyFilterActive();
+    var dotHeader = document.getElementById('filterDotHeader');
+    if (dotHeader) dotHeader.hidden = !anyFilterActive();
   }
 
-  /* причина, по которой кнопка «Провести черновики (N)» недоступна: различаем «черновиков нет»
-     и «черновики есть, но все недоступны» (нет права, блокирующая проверка, инвентаризации) */
+  /* причина, по которой кнопка «Провести выбранные (N)» недоступна: различаем «ничего не отмечено»,
+     «черновиков нет» и «только инвентаризации» */
   function postDisabledReason() {
     if (runActive) return 'Идёт проведение документов';
     if (noRights) return 'Нет права проведения';
     if (counter() > 0) return '';
-    var dr = drafts();
-    if (!dr.length) {
-      var inv = visible().filter(function (d) { return d.st === 'draft' && d.inv; });
-      return inv.length ? 'Черновики инвентаризаций массово не проводятся' : 'Нет черновиков под текущим фильтром';
-    }
-    var parts = [];
-    var nr = dr.filter(function (d) { return d.noright; }).length;
-    var blk = dr.filter(function (d) { return d.block; }).length;
-    if (nr) parts.push('нет права проведения — ' + nr);
-    if (blk) parts.push('не прошли проверку — ' + blk);
-    return 'Черновики недоступны для проведения: ' + parts.join(', ');
+    if (drafts().length) return 'Отметьте черновики для проведения';
+    var inv = visible().filter(function (d) { return d.st === 'draft' && d.inv; });
+    return inv.length ? 'Черновики инвентаризаций массово не проводятся' : 'Нет черновиков под текущим фильтром';
   }
   function updateCounters(rows) {
     var n = counter();
@@ -689,18 +922,52 @@
     var btn = $('#btnPost');
     btn.disabled = n === 0 || noRights || runActive;
     btn.title = postDisabledReason();
+    /* полоса table-header-actions — два варианта, как в организме: вариант 2 показывается ВМЕСТО варианта 1.
+       N = 0 — подпись «Фильтры:» и фильтры; кнопки действия нет.
+       N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести выбранные (N)» */
+    var hasSel = n > 0;
+    var headerFilter = isHeaderFilter();
+    var info = document.getElementById('selInfo');
+    if (info) info.hidden = !hasSel;
+    var ff = document.getElementById('filterFields');
+    var restoreFilters = false;
+    if (ff) {
+      var wasHidden = ff.hidden;
+      ff.hidden = hasSel || headerFilter;
+      /* вернулись из режима выделения к фильтрам — перемерить ширину полей (пока были скрыты, её не измерить);
+         мерим в конце: сначала прячем кнопку действия, иначе .tha__right ещё занимает ширину */
+      restoreFilters = wasHidden && !hasSel && !headerFilter;
+    }
+    var listTitle = document.getElementById('listTitle');
+    if (listTitle) listTitle.hidden = hasSel || headerFilter;
+    var hdrFilters = document.getElementById('btnHeaderFilters');
+    if (hdrFilters) hdrFilters.hidden = !headerFilter;
+    var tha = document.getElementById('tblBar') || document.querySelector('.tha');
+    if (tha) {
+      tha.classList.toggle('tha--selection', hasSel);
+      /* в режиме фильтра в шапке (как на 1-м экране) полоса появляется с применёнными фильтрами или
+         выделением; на 2-м и 3-м экранах остаётся как была */
+      if (headerFilter) tha.hidden = !hasSel && !anyFilterActive();
+      else tha.hidden = false;
+    }
+    var sc = document.getElementById('selCount');
+    if (sc) sc.textContent = n;
+    var clr = document.getElementById('btnClearSel');
+    if (clr) clr.hidden = !hasSel;
+    btn.hidden = !hasSel;
     $('#tabActive').textContent = 'Активные (' + rows.length + ')';
     updateTotals(rows);
+    if (restoreFilters) fitQuickFields();
   }
 
-  /* ── строка итогов внизу таблицы (PB-5217 / WEB-18114) ─────────────────────
-     Показывается, только если в текущем списке (после всех фильтров и поиска) ровно один
-     тип документа; «Итого: сумма» — вместе с первой суммируемой колонкой (по всем видимым
-     документам), остальные суммы — под своими колонками; скроллится синхронно с таблицей. */
+  /* ── итоги в подвале страницы (организм app-page-footer, «Table footer»; PB-5217 / WEB-18114) ──
+     Подвал показывается, только если в текущем списке (после всех фильтров и поиска) ровно один
+     тип документа и видна хотя бы одна суммируемая колонка; в ячейках организма — «Итого:» и суммы
+     по всем видимым документам списка: подпись колонки + значение (как в примерах организма). */
   function updateTotals(rows) {
-    var host = document.getElementById('tblTotals');
-    var rowEl = document.getElementById('tblTotalsRow');
-    if (!host || !rowEl) return;
+    var host = document.getElementById('tblFooter');
+    var totalsEl = document.getElementById('pfTotals');
+    if (!host || !totalsEl) return;
     var onlyType = null, mixed = false;
     for (var i = 0; i < rows.length; i++) {
       if (onlyType === null) onlyType = rows[i].t;
@@ -714,76 +981,27 @@
     var totalKeys = totalKeysAll.filter(function (k) { return !!visKeys[k]; });
     var show = rows.length > 0 && !mixed && !!onlyType && totalKeys.length > 0;
     host.hidden = !show;
-    rowEl.innerHTML = '';
+    totalsEl.innerHTML = '';
     if (!show) return;
-    var growKey = growKeyFor(vis);
     var totals = {};
     totalKeys.forEach(function (k) {
       totals[k] = rows.reduce(function (a, d) { return a + numVal(d, k); }, 0);
     });
-    var firstKey = totalKeys[0];
-    var firstIdx = -1;
-    for (var fi = 0; fi < vis.length; fi++) if (vis[fi].key === firstKey) { firstIdx = fi; break; }
-    var joinIdx = firstIdx > 0 ? firstIdx - 1 : -1;
-    var joinKey = joinIdx >= 0 ? vis[joinIdx].key : null;
-    vis.forEach(function (col, idx) {
-      if (idx === joinIdx) return; /* эта колонка входит в объединённую ячейку «Итого: сумма» */
-      if (idx === firstIdx) {
-        var keys = joinKey ? [joinKey, col.key] : [col.key];
-        var combo = el('div', 'ds-table-content-cell mp-total-cell mp-total-combo ' + (joinKey ? vis[joinIdx].cls + ' ' : '') + col.cls);
-        combo.setAttribute('data-col', col.key);
-        combo.setAttribute('data-combo', keys.join(' '));
-        var cbox = el('div', 'ds-table-content-cell__element');
-        cbox.appendChild(textUi('Итого: ' + fmt(totals[col.key])));
-        combo.appendChild(cbox);
-        rowEl.appendChild(combo);
-        return;
-      }
-      var td = el('div', 'ds-table-content-cell mp-total-cell ' + col.cls);
-      td.setAttribute('data-col', col.key);
-      var box = el('div', 'ds-table-content-cell__element');
-      if (totals[col.key] !== undefined && !col.money) { /* не бывает: суммы только у денежных колонок */ }
-      if (totals[col.key] !== undefined) {
-        td.classList.add('mp-total-val');
-        box.appendChild(textUi(fmt(totals[col.key])));
-      }
-      td.appendChild(box);
-      colWidthStyle(td, col, col.key === growKey);
-      rowEl.appendChild(td);
+    var head = el('div', 'pf__cell');
+    head.appendChild(el('span', 'pf__value', 'Итого:'));
+    totalsEl.appendChild(head);
+    totalKeys.forEach(function (k) {
+      var col = colByKey(k);
+      var cell = el('div', 'pf__cell');
+      cell.setAttribute('data-total-col', k);
+      cell.appendChild(el('span', 'pf__label', col ? col.title : k));
+      cell.appendChild(el('span', 'pf__value', fmt(totals[k])));
+      totalsEl.appendChild(cell);
     });
-    var spacer = el('div', 'ds-table-content-cell c-actions mp-total-actions');
-    spacer.style.flex = '0 0 52px';
-    spacer.style.width = '52px';
-    spacer.style.minWidth = '52px';
-    rowEl.appendChild(spacer);
-    syncTotalsLayout();
-  }
-  function syncTotalsLayout() {
-    var host = document.getElementById('tblTotals');
-    var rowEl = document.getElementById('tblTotalsRow');
-    var tbl = document.querySelector('.mp-tbl');
-    var thead = document.getElementById('thead');
-    if (!host || !rowEl || !tbl || !thead || host.hidden) return;
-    rowEl.style.width = Math.round(thead.getBoundingClientRect().width) + 'px';
-    var combos = rowEl.querySelectorAll('.mp-total-combo');
-    Array.prototype.forEach.call(combos, function (cell) {
-      var keys = (cell.getAttribute('data-combo') || '').split(' ');
-      var w = 0;
-      keys.forEach(function (k) {
-        var th = thead.querySelector('[data-col="' + k + '"]');
-        if (th) w += th.getBoundingClientRect().width;
-      });
-      if (w > 0) {
-        w = Math.round(w);
-        cell.style.flex = '0 0 ' + w + 'px';
-        cell.style.width = w + 'px';
-        cell.style.minWidth = w + 'px';
-      }
-    });
-    rowEl.style.transform = 'translateX(' + (-Math.round(tbl.scrollLeft)) + 'px)';
   }
 
-  /* ── быстрые фильтры в полосе над таблицей: Select form + Select container ── */
+  /* ── быстрые фильтры в полосе над таблицей: Select form XS + Select container ──
+     (заказчик 16.12.2026: вернуть Select XS, но с рамкой по кругу — рамка в CSS страницы: .fsel .ds-input__frame) */
   function buildQuickFilters() {
     var host = $('#quickFilters');
     if (!host) return;
@@ -840,7 +1058,7 @@
       anchor.appendChild(pop);
       host.appendChild(anchor);
 
-      quick[q.kind] = { cfg: q, form: form, input: input, value: value, clear: clear, pop: pop };
+      quick[q.kind] = { cfg: q, anchor: anchor, form: form, input: input, value: value, clear: clear, pop: pop };
 
       form.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -858,6 +1076,7 @@
         e.stopPropagation();
         filter[q.kind] = [];
         if (quickPop === pop) closeQuickPop();
+        clearSelection();
         render();
       }
       clear.addEventListener('click', clearQuick);
@@ -869,22 +1088,51 @@
     updateQuickFields();
   }
 
-  /* ширина поля — по названию самого селекта (подпись + счётчик «: N» + крестик сброса + стрелка),
-     а не по выбранному значению: значение в поле обрезается многоточием, крестик его не перекрывает.
-     Меряем временно: подпись со счётчиком и видимый крестик (до 2 цифр). */
+  /* ширина Select XS — по содержимому (hug): подпись + зазор 8 до иконок (стрелка; у применённого — ещё
+     и крестик сброса), как заложено в ДС (.ds-input__frame gap 8); искусственно растягивать поле до
+     «: 99» не нужно (заказчик 16.12.2026: «чтобы там был нормальный отступ, как он заложен в ДС»).
+     Функция остаётся точкой пересчёта раскладки полосы (загрузка шрифтов, возврат из выделения). */
   function fitQuickFields() {
+    layoutQuickFilters();
+  }
+
+  /* адаптив полосы: пока все четыре селекта быстрых фильтров (Тип, Статус, Поставщик, Получатель)
+     помещаются в ширину полосы — иконка «Все фильтры» НЕ показывается (все фильтры и так видны).
+     Как только хотя бы один селект не помещается — показывается иконка «Все фильтры» (вход в панель,
+     где доступны все четыре), а не поместившиеся селекты скрываются с конца; точка Badge горит при
+     активном фильтре. Пересчёт — при изменении ширины кадра/окна (syncPanelTop) и после возврата
+     из режима выделения */
+  function layoutQuickFilters() {
+    var ff = document.getElementById('filterFields');
+    var tha = ff ? ff.closest('.tha') : document.querySelector('.tha');
+    var title = document.getElementById('listTitle');
+    var all = document.getElementById('btnAllFilters');
+    if (!ff || !tha || !title || !all) return;
+    if (ff.hidden || tha.offsetParent === null) return;   /* полоса скрыта: режим выделения или экран 2 */
+    QUICK.forEach(function (q) { if (quick[q.kind]) quick[q.kind].anchor.hidden = false; });
+    var right = document.querySelector('.tha__right');
+    var rw = right ? Math.ceil(right.getBoundingClientRect().width) : 0;
+    var base = Math.floor(tha.clientWidth - title.getBoundingClientRect().width - 16 - (rw > 0 ? rw + 8 : 0));
+    /* примерка без иконки: помещаются все четыре — иконка не нужна */
+    var needAll = 0;
     QUICK.forEach(function (q) {
       var f = quick[q.kind];
       if (!f) return;
-      var prevText = f.value.textContent;
-      var prevHidden = f.clear.hidden;
-      f.value.textContent = q.label + ': 99';
-      f.clear.hidden = false;
-      f.form.style.width = '';
-      var w = Math.ceil(f.form.getBoundingClientRect().width);
-      f.form.style.width = w + 'px';
-      f.value.textContent = prevText;
-      f.clear.hidden = prevHidden;
+      needAll += Math.ceil(f.anchor.getBoundingClientRect().width) + (needAll > 0 ? 8 : 0);
+    });
+    if (needAll <= base) { all.hidden = true; return; }
+    /* не помещаются — показываем иконку «Все фильтры» и скрываем с конца то, что не влезло */
+    all.hidden = false;
+    var avail = base - Math.ceil(all.getBoundingClientRect().width) - 8;
+    var used = 0, stop = false;
+    QUICK.forEach(function (q) {
+      var f = quick[q.kind];
+      if (!f) return;
+      if (stop) { f.anchor.hidden = true; return; }   /* не влезла кнопка — скрываем её и всё, что правее */
+      var w = Math.ceil(f.anchor.getBoundingClientRect().width);
+      var need = w + (used > 0 ? 8 : 0);
+      if (used + need <= avail) { used += need; }
+      else { f.anchor.hidden = true; stop = true; }
     });
   }
 
@@ -903,17 +1151,12 @@
       f.input.classList.toggle('ds-input--populated', on);
       f.clear.hidden = !on;
     });
+    /* крестик сброса меняет ширину поля — пересчитываем, что помещается в полосу */
+    layoutQuickFilters();
   }
 
   function buildQuickList(pop, kind) {
-    var label = '';
-    QUICK.forEach(function (q) { if (q.kind === kind) label = q.label; });
     pop.innerHTML = '';
-    var title = el('div', 'ds-select-container__title');
-    title.appendChild(el('span', 'fpop__title', label));
-    pop.appendChild(title);
-    pop.appendChild(el('div', 'ds-divider'));
-
     var content = el('div', 'ds-select-container__content fpop__scroll');
     var options = filterOptions(kind);
 
@@ -950,6 +1193,7 @@
         if (it.querySelector('.ds-checkbox__input').checked) pickedNow.push(it.getAttribute('data-value'));
       });
       filter[kind] = pickedNow.length === items.length ? [] : pickedNow;
+      clearSelection();
       render();
     }
 
@@ -1041,12 +1285,31 @@
       content.appendChild(label);
       content.appendChild(value);
 
-      var icon = el('span', 'ds-input__icon');
+      /* иконки поля — группой (Icon group): крестик сброса значения слева от стрелки */
+      var icon = el('span', 'ds-input__icon ds-icon-group');
+      var clear = el('span', 'ds-icon-group__icon');
+      clear.setAttribute('role', 'button');
+      clear.setAttribute('tabindex', '0');
+      clear.setAttribute('aria-label', 'Сбросить фильтр «' + q.label + '»');
+      clear.hidden = true;
+      var clearBox = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state');
+      var clearGlyph = el('span', 'material-icons', 'close');
+      clearGlyph.setAttribute('aria-hidden', 'true');
+      clearBox.appendChild(clearGlyph);
+      clear.appendChild(clearBox);
+      icon.appendChild(clear);
+
+      var arrowBox = el('span', 'ds-icon-group__icon');
       var size = el('span', 'ds-icon-size ds-icon-size--5x');
-      var arrow = el('span', 'material-icons', 'arrow_drop_down');
-      arrow.setAttribute('aria-hidden', 'true');
-      size.appendChild(arrow);
-      icon.appendChild(size);
+      var arrowDown = el('span', 'material-icons', 'arrow_drop_down');
+      arrowDown.setAttribute('aria-hidden', 'true');
+      var arrowUp = el('span', 'material-icons', 'arrow_drop_up');
+      arrowUp.setAttribute('aria-hidden', 'true');
+      arrowUp.hidden = true;
+      size.appendChild(arrowDown);
+      size.appendChild(arrowUp);
+      arrowBox.appendChild(size);
+      icon.appendChild(arrowBox);
       frame.appendChild(content);
       frame.appendChild(icon);
       input.appendChild(frame);
@@ -1059,25 +1322,69 @@
       pop.setAttribute('aria-multiselectable', 'true');
       pop.setAttribute('aria-label', q.label);
       pop.hidden = true;
+      form.setAttribute('aria-controls', pop.id);
       anchor.appendChild(pop);
       host.appendChild(anchor);
 
-      panelFields[q.kind] = { cfg: q, form: form, input: input, label: label, value: value, pop: pop };
+      panelFields[q.kind] = {
+        cfg: q, form: form, input: input, label: label, value: value, pop: pop, clear: clear,
+        arrowDown: arrowDown, arrowUp: arrowUp
+      };
 
+      function clearPanelFilter(e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        panelPending[q.kind] = [];
+        if (panelPop === pop) closePanelPop();
+        focusPanelField(panelFields[q.kind]);
+      }
+      clear.addEventListener('click', clearPanelFilter);
+      clear.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') clearPanelFilter(e);
+      });
+
+      form.addEventListener('focus', function () {
+        form.classList.add('is-focused');
+        updatePanelFields();
+      });
+      form.addEventListener('blur', function () {
+        form.classList.remove('is-focused');
+        updatePanelFields();
+      });
       form.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (panelPop === pop && !pop.hidden) { closePanelPop(); return; }
+        if (panelPop === pop && !pop.hidden) { closePanelPop(); focusPanelField(panelFields[q.kind]); return; }
         openPanelPop(q.kind);
       });
       form.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+        if (e.key === 'Escape') {
+          if (panelPop === pop) { e.preventDefault(); e.stopPropagation(); closePanelPop(); }
+          focusPanelField(panelFields[q.kind]);
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
           e.stopPropagation();
-          openPanelPop(q.kind);
+          if (panelPop !== pop || pop.hidden) openPanelPop(q.kind);
         }
       });
       pop.addEventListener('click', function (e) { e.stopPropagation(); });
+      pop.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          closePanelPop();
+          focusPanelField(panelFields[q.kind]);
+        }
+      });
     });
+    updatePanelFields();
+  }
+
+  /* фокус на поле Select: класс is-focused дублирует :focus для состояний Focus/Focus+Value */
+  function focusPanelField(f) {
+    if (!f) return;
+    f.form.focus();
+    f.form.classList.add('is-focused');
     updatePanelFields();
   }
 
@@ -1087,7 +1394,9 @@
       if (!f) return;
       var list = panelPending[q.kind] || [];
       var on = list.length > 0;
-      f.label.hidden = !on;
+      var open = f.form.getAttribute('aria-expanded') === 'true';
+      var focused = f.form.classList.contains('is-focused');
+      f.label.hidden = !(on || open || focused);
       f.value.textContent = on
         ? (list.length === 1 ? chipText(q.kind, list[0]) : 'Выбрано: ' + list.length)
         : q.placeholder;
@@ -1095,6 +1404,9 @@
       f.form.classList.toggle('ds-select-form--populated', on);
       f.input.classList.toggle('ds-input--empty', !on);
       f.input.classList.toggle('ds-input--populated', on);
+      if (f.clear) f.clear.hidden = !on;
+      if (f.arrowDown) f.arrowDown.hidden = open;
+      if (f.arrowUp) f.arrowUp.hidden = !open;
     });
   }
 
@@ -1107,14 +1419,7 @@
   }
 
   function buildPanelList(pop, kind) {
-    var cfg = null;
-    PANEL_FILTERS.forEach(function (x) { if (x.kind === kind) cfg = x; });
     pop.innerHTML = '';
-    var title = el('div', 'ds-select-container__title');
-    title.appendChild(el('span', 'fpop__title', cfg ? cfg.label : ''));
-    pop.appendChild(title);
-    pop.appendChild(el('div', 'ds-divider'));
-
     var content = el('div', 'ds-select-container__content fpop__scroll');
     var options = filterOptions(kind);
     var picked = panelPending[kind] || [];
@@ -1143,6 +1448,7 @@
       });
       panelPending[kind] = pickedNow.length === options.length ? [] : pickedNow;
       updatePanelFields();
+      focusPanelField(panelFields[kind]);
     }
 
     options.forEach(function (o) {
@@ -1198,6 +1504,8 @@
     f.pop.hidden = false;
     f.form.setAttribute('aria-expanded', 'true');
     panelPop = f.pop;
+    panelPopKind = kind;
+    focusPanelField(f);
   }
 
   function closePanelPop() {
@@ -1206,6 +1514,8 @@
       panelFields[k].form.setAttribute('aria-expanded', 'false');
     });
     panelPop = null;
+    panelPopKind = null;
+    updatePanelFields();
   }
 
   function filtersPanel() { return document.querySelector('.app-rp[data-rp="filters"]'); }
@@ -1231,6 +1541,7 @@
 
   function closeFiltersPanel() {
     closePanelPop();
+    Object.keys(panelFields).forEach(function (k) { panelFields[k].form.classList.remove('is-focused'); });
     var p = filtersPanel();
     if (p && !p.hidden) {
       if (window.AppRightPanel) AppRightPanel.close('filters'); else p.hidden = true;
@@ -1241,6 +1552,7 @@
 
   function applyFiltersPanel() {
     KINDS.forEach(function (k) { filter[k] = (panelPending[k] || []).slice(); });
+    clearSelection();
     render();
     closeFiltersPanel();
   }
@@ -1250,6 +1562,7 @@
     panelPending = emptyPending();
     closeQuickPop();
     closePanelPop();
+    clearSelection();
     render();
     updatePanelFields();
   }
@@ -1259,6 +1572,7 @@
     panelPending = emptyPending();
     closeQuickPop();
     closePanelPop();
+    clearSelection();
     render();
   }
 
@@ -1505,8 +1819,9 @@
     if (window.AppRightPanel) AppRightPanel.close('check'); else p.hidden = true;
   }
   function openPanelCheck() {
-    willPost = postable().sort(byOrder);
-    cannot = blockedDrafts()
+    var sel = selectedDocs();
+    willPost = selectedPostable();
+    cannot = selectedBlocked()
       .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
     var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
 
@@ -1514,8 +1829,9 @@
     body.innerHTML = '';
     /* описание — первым блоком контента (в макете шапка popup только с заголовком) */
     body.appendChild(el('p', 'mp-panel-desc ds-text-body-s-14-normal-regular',
-      'Будет проведено ' + willPost.length + ' из ' + drafts().length + ' черновиков на ' + fmt(total) +
-      '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.'));
+      'Будет проведено ' + willPost.length + ' из ' + sel.length + ' ' +
+      plural(sel.length, ['выбранного черновика', 'выбранных черновиков', 'выбранных черновиков']) +
+      ' на ' + fmt(total) + '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.'));
     /* предупреждения (не блокируют): отклонение цены от прайс-листа */
     priceWarnBanners(willPost).forEach(function (b) { body.appendChild(b); });
 
@@ -1543,7 +1859,7 @@
     var mainSect = el('div', 'mp-dlg-sect');
     mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium ds-status--accent ds-status--text', 'Будет проведено — ' + willPost.length));
     mainSect.appendChild(host);
-    body.appendChild(mainSect);
+    if (willPost.length) body.appendChild(mainSect);
 
     if (cannot.length) {
       /* «Не будет проведено» — в том же формате, что и «Будет проведено»: Expansion panel по типам
@@ -1577,22 +1893,27 @@
     }
 
      $('#panelTotal').textContent = totalText(willPost.length, total);
-    $('#btnConfirmPanel').textContent = 'Провести ' + willPost.length;
+     var confirmBtn = $('#btnConfirmPanel');
+     confirmBtn.textContent = 'Провести ' + willPost.length;
+     confirmBtn.disabled = !willPost.length;
+     confirmBtn.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
     openPanelNow(0);
   }
 
   /* ── проверка в правой панели — вариант 1: содержимое прежнего попапа (таблицы с группами) ── */
   function openPanelCheckV1() {
-    willPost = postable().sort(byOrder);
-    cannot = blockedDrafts()
+     var sel = selectedDocs();
+     willPost = selectedPostable();
+     cannot = selectedBlocked()
       .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
     var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
 
     var body = $('#panelBody');
     body.innerHTML = '';
     body.appendChild(el('p', 'mp-panel-desc ds-text-body-s-14-normal-regular',
-      'Будет проведено ' + willPost.length + ' из ' + drafts().length + ' черновиков на ' + fmt(total) +
-      '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.'));
+       'Будет проведено ' + willPost.length + ' из ' + sel.length + ' ' +
+       plural(sel.length, ['выбранного черновика', 'выбранных черновиков', 'выбранных черновиков']) +
+       ' на ' + fmt(total) + '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.'));
 
     var groups = {};
     willPost.forEach(function (d) { (groups[d.t] = groups[d.t] || []).push(d); });
@@ -1620,7 +1941,7 @@
       });
     });
     mainSect.appendChild(tbl);
-    body.appendChild(mainSect);
+    if (willPost.length) body.appendChild(mainSect);
 
     if (cannot.length) {
       var failSect = el('div', 'mp-dlg-sect');
@@ -1652,8 +1973,11 @@
       body.appendChild(failSect);
     }
 
-     $('#panelTotal').textContent = totalText(willPost.length, total);
-    $('#btnConfirmPanel').textContent = 'Провести ' + willPost.length;
+    $('#panelTotal').textContent = totalText(willPost.length, total);
+    var confirmBtn = $('#btnConfirmPanel');
+    confirmBtn.textContent = 'Провести ' + willPost.length;
+    confirmBtn.disabled = !willPost.length;
+    confirmBtn.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
     openPanelNow(0);
   }  /* организм app-right-panel подключает connect.js: на первом кадре его может ещё не быть — ждём его,
      затем открываем панель и считаем верхнюю границу от контентной области (.frame) */
@@ -1689,7 +2013,8 @@
     var hostPanel = document.getElementById('panel') || document.querySelector('.panel');
     if (!hostPanel) return;
     var rect = hostPanel.getBoundingClientRect();
-    var top = Math.max(0, Math.round(rect.top));
+    var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var top = Math.max(0, Math.round(rect.top + scrollY));
     var overflowRight = Math.max(0, Math.round(rect.right - window.innerWidth));
     var panelLeft = Math.max(0, Math.round(rect.left));
     var panelRight = Math.max(0, Math.round(window.innerWidth - rect.right));
@@ -1707,9 +2032,19 @@
     /* высота кадра — ровно видимая область окна; ds-review пишет свой inline-height (814 от макета 1920),
        поэтому ставим размер сами и с !important — иначе кадр и подвал вылезают за окно */
     hostPanel.style.setProperty('height', Math.max(0, Math.round(window.innerHeight - top - 24)) + 'px', 'important');
-    /* строка итогов внизу таблицы следует за шириной кадра/таблицы при сворачивании/раскрытии меню */
+    /* подвал страницы (организм app-page-footer) — fixed по границам кадра: слева — правый край левого
+       меню (левая граница .frame), справа — расстояние до правого края кадра; пересчёт при смене ширины */
+    var frameEl0 = hostPanel.querySelector('.frame');
+    var frameLeft = frameEl0 ? Math.max(0, Math.round(frameEl0.getBoundingClientRect().left)) : panelLeft;
+    document.documentElement.style.setProperty('--app-pf-left', frameLeft + 'px');
+    document.documentElement.style.setProperty('--app-pf-right', panelRight + 'px');
     observeFrameWidth(hostPanel);
-    syncTotalsLayout();
+    /* адаптив полосы фильтров: при сужении кадра селекты, которые не умещаются, уходят в иконку «Все фильтры» */
+    layoutQuickFilters();
+    syncTableSticky();
+    updateScreenNote();
+    var docY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    document.body.classList.toggle('mp-doc-scrolled', docY > 2);
   }
 
   /* ширина кадра меняется при сворачивании/раскрытии левого меню, а шапка ревью/хром/строка пунктов —
@@ -1734,13 +2069,15 @@
 
   /* ── окно проверки ─────────────────────────────────────────────────────── */
   function openCheck() {
-    willPost = postable().sort(byOrder);
-    cannot = blockedDrafts()
+    var sel = selectedDocs();
+    willPost = selectedPostable();
+    cannot = selectedBlocked()
       .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
     var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
 
-    $('#checkDesc').textContent = 'Будет проведено ' + willPost.length + ' из ' + drafts().length +
-      ' черновиков на ' + fmt(total) + '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.';
+    $('#checkDesc').textContent = 'Будет проведено ' + willPost.length + ' из ' + sel.length + ' ' +
+      plural(sel.length, ['выбранного черновика', 'выбранных черновиков', 'выбранных черновиков']) +
+      ' на ' + fmt(total) + '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.';
 
     var body = $('#checkBody');
     body.innerHTML = '';
@@ -1772,7 +2109,7 @@
       });
     });
     mainSect.appendChild(tbl);
-    body.appendChild(mainSect);
+    if (willPost.length) body.appendChild(mainSect);
 
     if (cannot.length) {
       var failSect = el('div', 'mp-dlg-sect');
@@ -1805,7 +2142,10 @@
     }
 
     $('#checkTotal').textContent = totalText(willPost.length, total);
-    $('#btnConfirm').textContent = 'Провести ' + willPost.length;
+    var confirmDlg = $('#btnConfirm');
+    confirmDlg.textContent = 'Провести ' + willPost.length;
+    confirmDlg.disabled = !willPost.length;
+    confirmDlg.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
     open('ovCheck');
   }
 
@@ -1823,7 +2163,7 @@
     }
     ['btnConfirm', 'btnConfirmPanel'].forEach(function (id) {
       var b = document.getElementById(id);
-      if (b) { b.disabled = runActive; b.setAttribute('aria-disabled', runActive ? 'true' : 'false'); }
+      if (b) { b.disabled = runActive || !willPost.length; b.setAttribute('aria-disabled', (runActive || !willPost.length) ? 'true' : 'false'); }
     });
   }
   function run() {
@@ -1865,6 +2205,8 @@
     runBatch = null;
     batch = batch || willPost;
     batchCannot = batchCannot || cannot;
+    /* после прогона список изменился — выбор пересобираем по оставшимся черновикам */
+    clearSelection();
     render();
     var posted = batch.length - failed.length;
     var notDone = batchCannot.length + failed.length;
@@ -2013,29 +2355,38 @@
 
   /* ── состояния экрана ──────────────────────────────────────────────────── */
   function prepareRun() {
-    willPost = postable().sort(byOrder);
-    cannot = blockedDrafts();
+    willPost = selectedPostable();
+    cannot = selectedBlocked();
   }
 
-  /* 10-й экран: кнопка «Провести черновики (N)» — в шапке страницы, в группе кнопок рядом с «Обновить»
-     и «Создать» (основное действие «Создать» — крайнее справа, как в ДС) */
+  /* 10-й экран: кнопка «Провести выбранные (N)» — в шапке страницы, в группе кнопок рядом с «Обновить»
+     и «Создать» (основное действие «Создать» — крайнее справа, как в ДС); крестик очистки выбора
+     («Очистить выбор») переносится туда же, а на остальных экранах живёт в группе .tha__sel полосы */
   function syncPostButton() {
     var btn = document.getElementById('btnPost');
+    var clr = document.getElementById('btnClearSel');
     var home = document.querySelector('.tha__right');
+    var selAfter = document.getElementById('selAfter');
     var actions = document.querySelector('.hc__actions');
     if (!btn || !home || !actions) return;
     if (colVariant()) {
       var create = document.getElementById('btnCreate');
-      actions.insertBefore(btn, create && create.parentNode === actions ? create : null);
-    } else if (btn.parentNode !== home) {
-      home.appendChild(btn);
+      var anchor = create && create.parentNode === actions ? create : null;
+      actions.insertBefore(btn, anchor);
+      /* крестик «Очистить выбор» — после кнопки «Провести выбранные (N)» */
+      if (clr) actions.insertBefore(clr, anchor);
+    } else {
+      if (btn.parentNode !== home) home.appendChild(btn);
+      if (clr && selAfter && clr.parentNode !== selAfter) selAfter.appendChild(clr);
     }
   }
 
   function applyState(id, fromStory) {
     storyCancelRun();
     runProgressMode = id === 'progressbar';
+    screenState = id;
     document.body.classList.toggle('mp-colfilter', id === 'colfilter');
+    document.body.classList.toggle('mp-hdr-filters', isHeaderFilter());
     syncPostButton();
     if (!fromStory) stopStory();
     if (id === 'story') { startStory(); return; }
@@ -2048,6 +2399,10 @@
     clearFilters();
     /* экран 7 «нет черновиков под фильтром»: показываем список без черновиков — фильтр «Статус: Проведён» */
     if (id === 'empty') filter.status = ['posted'];
+    clearSelection();
+    /* демо-состояния проверки, прогона, сводки и «без права» показывают пачку из всех черновиков:
+       для них отмечаем доступные черновики программно (обычный список открывается без отметок) */
+    if (id === 'panel' || id === 'check' || id === 'progress' || id === 'progressbar' || id === 'summary' || id === 'norights') selectAllDrafts();
     closeColMenu();
     closeCreateMenu();
     closeColFilterMenu();
@@ -2060,18 +2415,18 @@
     if (runBox) runBox.hidden = true;
     render();
 
-    if (id === 'panel' && postable().length && panelHost()) {
+    if (id === 'panel' && counter() && panelHost()) {
       openPanelCheck();
-    } else if (id === 'check' && postable().length) {
+    } else if (id === 'check' && counter()) {
       if (panelHost()) openPanelCheckV1(); else openCheck();
-    } else if ((id === 'progress' || id === 'progressbar') && postable().length) {
+    } else if ((id === 'progress' || id === 'progressbar') && counter()) {
       /* кадр загрузки: снекбар ДС со счётчиком и полосой, без автозавершения */
       prepareRun();
       var shown = Math.max(1, Math.round(willPost.length * 0.44));
       willPost.slice(0, shown).forEach(function (d) { d.st = 'posted'; });
       render();
       showSnackLoading(shown, willPost.length, shown);
-    } else if (id === 'summary' && postable().length) {
+    } else if (id === 'summary' && counter()) {
       prepareRun();
       var failed = [];
       var last = willPost[willPost.length - 1];
@@ -2273,6 +2628,7 @@
       if (e.target.closest('[data-cfreset]')) {
         kinds.forEach(function (k) { filter[k] = []; });
         closeColFilterMenu();
+        clearSelection();
         render();
         return;
       }
@@ -2285,6 +2641,7 @@
           filter[k] = (picked.length === 0 || picked.length === opts.length) ? [] : picked;
         });
         closeColFilterMenu();
+        clearSelection();
         render();
       }
     });
@@ -2352,6 +2709,7 @@
       for (var i = 0; i < cols.length; i++) if (cols[i].key === key) return cols[i];
       return null;
     }
+    function isLocked(key) { return !!LOCKED_COLS[key]; }
     function anyVisible() { return order.some(function (k) { return vis[k]; }); }
 
     var menu = el('div', 'ds-menu-container mp-colmenu');
@@ -2365,17 +2723,20 @@
       order.forEach(function (key) {
         var c = getCol(key);
         if (!c) return;
-        var item = el('div', 'ds-menu-item');
+        var locked = isLocked(key);
+        var item = el('div', 'ds-menu-item' + (locked ? ' ds-menu-item--disabled' : ''));
         item.setAttribute('data-colrow', key);
         item.setAttribute('role', 'menuitemcheckbox');
-        item.setAttribute('aria-checked', vis[key] ? 'true' : 'false');
+        item.setAttribute('aria-checked', locked || vis[key] ? 'true' : 'false');
+        if (locked) item.setAttribute('aria-disabled', 'true');
         var left = el('span', 'ds-menu-item__element-left');
         var chk = el('span', 'ds-menu-item__checkbox');
-        var lab = el('label', 'ds-checkbox');
+        var lab = el('label', 'ds-checkbox' + (locked ? ' ds-checkbox--disabled' : ''));
         var inp = document.createElement('input');
         inp.type = 'checkbox';
         inp.className = 'ds-checkbox__input';
-        inp.checked = !!vis[key];
+        inp.checked = locked || !!vis[key];
+        inp.disabled = locked;
         inp.tabIndex = -1;
         lab.appendChild(inp);
         lab.appendChild(el('span', 'ds-checkbox__box'));
@@ -2383,21 +2744,23 @@
         left.appendChild(chk);
         item.appendChild(left);
         item.appendChild(el('span', 'ds-menu-item__label', c.title));
-        var right = el('span', 'ds-menu-item__element-right');
-        var dragBtn = el('button', 'ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text');
-        dragBtn.type = 'button';
-        dragBtn.setAttribute('data-cdrag', key);
-        dragBtn.setAttribute('title', 'Перетащить столбец');
-        dragBtn.setAttribute('aria-label', 'Перетащить столбец «' + c.title + '»');
-        var di = el('span', 'ds-btn-icon__icon');
-        var diSize = el('span', 'ds-icon-size ds-icon-size--4x');
-        var dm = el('span', 'material-icons', 'drag_indicator');
-        dm.setAttribute('aria-hidden', 'true');
-        diSize.appendChild(dm);
-        di.appendChild(diSize);
-        dragBtn.appendChild(di);
-        right.appendChild(dragBtn);
-        item.appendChild(right);
+        if (!locked) {
+          var right = el('span', 'ds-menu-item__element-right');
+          var dragBtn = el('button', 'ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text');
+          dragBtn.type = 'button';
+          dragBtn.setAttribute('data-cdrag', key);
+          dragBtn.setAttribute('title', 'Перетащить столбец');
+          dragBtn.setAttribute('aria-label', 'Перетащить столбец «' + c.title + '»');
+          var di = el('span', 'ds-btn-icon__icon');
+          var diSize = el('span', 'ds-icon-size ds-icon-size--4x');
+          var dm = el('span', 'material-icons', 'drag_indicator');
+          dm.setAttribute('aria-hidden', 'true');
+          diSize.appendChild(dm);
+          di.appendChild(diSize);
+          dragBtn.appendChild(di);
+          right.appendChild(dragBtn);
+          item.appendChild(right);
+        }
         list.appendChild(item);
       });
       menu.appendChild(list);
@@ -2425,7 +2788,7 @@
         order.forEach(function (key) {
           var c = getCol(key);
           if (!c) return;
-          c.visible = !!vis[key];
+          c.visible = isLocked(key) ? true : !!vis[key];
           newCols.push(c);
         });
         cols = newCols;
@@ -2445,6 +2808,7 @@
       var row = e.target.closest('.ds-menu-item[data-colrow]');
       if (row && !e.target.closest('[data-cdrag]')) {
         var key = row.getAttribute('data-colrow');
+        if (isLocked(key)) return;
         vis[key] = e.target.matches('input') ? e.target.checked : !vis[key];
         dirty = true;
         build();
@@ -2457,6 +2821,7 @@
       ev.preventDefault();
       ev.stopPropagation();
       var key = handle.getAttribute('data-cdrag');
+      if (isLocked(key)) return;
       var startRow = handle.closest('.ds-menu-item');
       if (startRow) startRow.classList.add('is-dragging');
       function clearMarks() {
@@ -2466,7 +2831,7 @@
         clearMarks();
         var elUnder = document.elementFromPoint(e2.clientX, e2.clientY);
         var item = elUnder && elUnder.closest ? elUnder.closest('.mp-colmenu .ds-menu-item[data-colrow]') : null;
-        if (item && item !== startRow) item.classList.add('is-drop');
+        if (item && item !== startRow && !isLocked(item.getAttribute('data-colrow'))) item.classList.add('is-drop');
       }
       function up(e2) {
         document.removeEventListener('pointermove', move);
@@ -2477,6 +2842,7 @@
         var item = elUnder && elUnder.closest ? elUnder.closest('.mp-colmenu .ds-menu-item[data-colrow]') : null;
         if (!item || item === startRow) return;
         var targetKey = item.getAttribute('data-colrow');
+        if (isLocked(targetKey)) return;
         var r = item.getBoundingClientRect();
         var before = e2.clientY < r.top + r.height / 2;
         var from = order.indexOf(key);
@@ -2516,8 +2882,8 @@
       cue: 'Документы: накопившиеся черновики в списке',
       run: function () { storyReset(); } },
     { ms: 3600,
-      cue: 'Проверка состава пачки и сумм перед проведением',
-      run: function () { storyClick('#btnPost'); } },
+      cue: 'Отметить черновики чекбоксом шапки и проверить состав пачки',
+      run: function () { storySelectAll(); storyClick('#btnPost'); } },
     { ms: 3400,
       cue: 'Запуск проведения и прогресс по документам',
       run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnConfirmPanel'); } },
@@ -2536,14 +2902,17 @@
         hideSnack();
       } },
     { ms: 3000,
-      cue: 'Отбор черновиков фильтром по типу документа',
+      cue: 'Отбор по типу документа — фильтр лишь отбирает строки, отметки сброшены',
       run: function () { storyQuickFilter('type', 'Приходная накладная'); } },
     { ms: 3000,
       cue: 'Пустой отбор — кнопка проведения неактивна',
       run: function () { storyQuickFilter('status', 'posted'); } },
     { ms: 2800,
       cue: 'Без права проведения кнопка недоступна',
-      run: function () { applyState('norights', true); } }
+      run: function () { applyState('norights', true); } },
+    { ms: 3400,
+      cue: 'Выбор нескольких черновиков: 5 из 10 и «Провести выбранные (5)»',
+      run: function () { storySelectSome(); } }
   ];
 
   function storyRail() { return document.querySelector('.mp-rail'); }
@@ -2558,6 +2927,16 @@
   function storyReset() { storyCancelRun(); applyState('default', true); }
   /* конечное состояние реального прогона — та же сводка «Проведено 7, не проведено 3» */
   function storySummary() { storyCancelRun(); applyState('summary', true); }
+  /* отметить все черновики списка — как клик по чекбоксу в шапке (сценарии 2 и 9) */
+  function storySelectAll() { selectedIds = {}; selectAllDrafts(); render(); }
+  /* выбор нескольких черновиков: отмечаем все 10 и снимаем 5 (2 заблокированных, 1 с предупреждением
+     и 2 проводимых) — остаются 5 проводимых, в шапке «минус», кнопка «Провести выбранные (5)» */
+  function storySelectSome() {
+    storyReset();
+    storySelectAll();
+    ['510154', '510206', '510259', '510287', '510271'].forEach(function (id) { delete selectedIds[id]; });
+    render();
+  }
   /* кадр хода проведения: снекбар «Проведение документов · Обработано N из 8 · проведено K · P %» */
   function storyProgress() { storyCancelRun(); applyState('progress', true); }
   function storyClick(sel) { var e = document.querySelector(sel); if (e) e.click(); }
@@ -2878,12 +3257,14 @@
       return;
     }
     if (e.key === 'Escape') {
+      var pk = panelPop ? panelPopKind : null;
       closeQuickPop();
       closePanelPop();
+      if (pk && panelFields[pk]) { e.stopImmediatePropagation(); focusPanelField(panelFields[pk]); return; }
       closeColMenu();
       closeCreateMenu();
       closeColFilterMenu();
-      if (searchUi && !searchUi.field.hidden) { searchUi.reset(); render(); }
+      if (searchUi && !searchUi.field.hidden) { searchUi.reset(); clearSelection(); render(); }
       ['ovCheck', 'ovSummary'].forEach(function (id) {
         var o = document.getElementById(id);
         if (o && o.classList.contains('is-open')) close(id);
@@ -2909,11 +3290,30 @@
     if (rz) hideResizeLine();
   });
 
-  /* «Провести черновики (N)» открывает всплывающую правую панель проверки (организм ДС app-right-panel);
+  /* «Провести выбранные (N)» открывает всплывающую правую панель проверки (организм ДС app-right-panel);
      если организма на странице нет — обычное модальное окно */
   $('#btnPost').addEventListener('click', function () {
-    if (runActive || !postable().length || noRights) return;
+    if (runActive || !counter() || noRights) return;
     if (panelHost() && window.AppRightPanel) openPanelCheck(); else openCheck();
+  });
+  var btnClearSel = document.getElementById('btnClearSel');
+  if (btnClearSel) btnClearSel.addEventListener('click', function () {
+    selectedIds = {};
+    render();
+    var ca = document.getElementById('checkAll');
+    if (ca && !ca.disabled) ca.focus();
+  });
+  /* чекбоксы строк: отметка/снятие ведёт в общий список выбранных и перерисовывает таблицу
+     (шапка, подсветка строки, счётчик, кнопка); фокус остаётся на том же чекбоксе — Tab и Пробел работают дальше */
+  var tbodyCheck = document.getElementById('tbody');
+  if (tbodyCheck) tbodyCheck.addEventListener('change', function (e) {
+    var t = e.target;
+    var id = t && t.getAttribute ? t.getAttribute('data-check-id') : null;
+    if (!id) return;
+    if (t.checked) selectedIds[id] = true; else delete selectedIds[id];
+    render();
+    var again = document.querySelector('#tbody input[data-check-id="' + id + '"]');
+    if (again) again.focus();
   });
   var btnConfirm = document.getElementById('btnConfirm');
   if (btnConfirm) btnConfirm.addEventListener('click', run);
@@ -2947,7 +3347,7 @@
     var closeBtn = field.querySelector('.hc-search__close');
     if (!input) return;
     function syncClear() { if (clear) clear.hidden = !input.value; }
-    function applySearch() { searchQuery = input.value || ''; syncClear(); render(); }
+    function applySearch() { searchQuery = input.value || ''; syncClear(); clearSelection(); render(); }
     function openSearch() { btn.hidden = true; field.hidden = false; input.focus(); }
     function closeSearch() {
       var had = !!input.value || !!searchQuery;
@@ -2956,7 +3356,7 @@
       syncClear();
       field.hidden = true;
       btn.hidden = false;
-      if (had) render();
+      if (had) { clearSelection(); render(); }
       btn.focus();
     }
     btn.addEventListener('click', openSearch);
@@ -2983,6 +3383,8 @@
   buildPanelFilters();
   var btnAllFilters = document.getElementById('btnAllFilters');
   if (btnAllFilters) btnAllFilters.addEventListener('click', function (e) { e.stopPropagation(); openFiltersPanel(); });
+  var btnHeaderFilters = document.getElementById('btnHeaderFilters');
+  if (btnHeaderFilters) btnHeaderFilters.addEventListener('click', function (e) { e.stopPropagation(); openFiltersPanel(); });
   var btnFiltersCancel = document.getElementById('btnFiltersCancel');
   if (btnFiltersCancel) btnFiltersCancel.addEventListener('click', closeFiltersPanel);
   var btnFiltersApply = document.getElementById('btnFiltersApply');
@@ -3001,9 +3403,15 @@
   applyState(initial);
   var scrollHost = document.querySelector('#panel .frame') || document.querySelector('.frame');
   if (scrollHost) scrollHost.addEventListener('scroll', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
+  var tblScrollHost = document.getElementById('tbl');
+  if (tblScrollHost) tblScrollHost.addEventListener('scroll', syncTableSticky);
   window.addEventListener('resize', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
-  var tblScroll = document.querySelector('.mp-tbl');
-  if (tblScroll) tblScroll.addEventListener('scroll', syncTotalsLayout);
+  /* прокрутка страницы к описанию под макетом: на время прокрутки прячем фиксированный подвал,
+     чтобы он не перекрывал текст */
+  window.addEventListener('scroll', function () {
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    document.body.classList.toggle('mp-doc-scrolled', y > 2);
+  }, { passive: true });
 
   /* каркас страницы: переменные CSS для кадра (верх / перелив вправо) нужны на любом экране,
      не только когда открыта правая панель — иначе кадр не знает, сколько ему высоты.
@@ -3015,4 +3423,5 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQuickFields);
   [0, 120, 400, 1000].forEach(function (t) { setTimeout(fitQuickFields, t); });
   window.addEventListener('resize', syncPanelTop);
+  window.addEventListener('resize', layoutQuickFilters);
 })();
