@@ -884,7 +884,7 @@
     return label;
   }
   /* чип применённого фильтра — компонент Chips ДС (самый маленький размер S, Filled):
-     подпись — название фильтра, крестик снимает фильтр */
+     подпись — «название фильтра: количество выбранных значений», крестик снимает фильтр */
   function filterChip(label, aria, onClear) {
     var chip = el('span', 'ds-chips ds-chips--filled ds-chips--s');
     var box = el('span', 'ds-chips__chip-container');
@@ -921,9 +921,7 @@
     KINDS.forEach(function (kind) {
       if (!filter[kind] || !filter[kind].length) return;
       var label = kindLabel(kind);
-      var chipLabel = filter[kind].length > 1
-        ? label + ': ' + filter[kind].length
-        : label + ': ' + chipText(kind, filter[kind][0]);
+      var chipLabel = label + ': ' + filter[kind].length;
       var chip = filterChip(chipLabel, 'Снять фильтр «' + label + '»', function () {
         var idx = Array.prototype.indexOf.call(host.children, chip);
         filter[kind] = [];
