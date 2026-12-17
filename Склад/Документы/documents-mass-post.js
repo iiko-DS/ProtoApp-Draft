@@ -821,7 +821,26 @@
     updateFilterDot();
     updatePageChips();
     syncTableSticky();
+    syncTableHeader();
     updateScreenNote();
+  }
+
+  /* 17.12.2026: шапка страницы (H1 + табы) сворачивается при прокрутке таблицы вниз и возвращается при прокрутке
+     вверх или у начала списка (body.mp-tbl-scrolled → CSS .page > .hc / .ds-tabs схлопываются, таблица растёт) */
+  var tblLastTop = 0, tblHdrLock = 0;
+  function syncTableHeader() {
+    var tbl = document.getElementById('tbl');
+    if (!tbl) return;
+    var now = Date.now(), y = tbl.scrollTop, on = document.body.classList.contains('mp-tbl-scrolled');
+    if (now < tblHdrLock) { tblLastTop = y; return; }   /* анимация меняет высоту таблицы — подрезанный scrollTop не прокрутка */
+    if (y <= 4) on = false;
+    else if (y > tblLastTop + 2) on = true;
+    else if (y < tblLastTop - 2) on = false;
+    tblLastTop = y;
+    if (on !== document.body.classList.contains('mp-tbl-scrolled')) {
+      document.body.classList.toggle('mp-tbl-scrolled', on);
+      tblHdrLock = now + 300;
+    }
   }
 
   /* закреплённая справа колонка действий (только 2-й экран): разделитель на границе виден, пока справа есть прокрутка (Table_DS) */
@@ -981,6 +1000,8 @@
     var totalKeys = totalKeysAll.filter(function (k) { return !!visKeys[k]; });
     var show = rows.length > 0 && !mixed && !!onlyType && totalKeys.length > 0;
     host.hidden = !show;
+    /* подвал показан → .page резервирует полосу под него (64 + 1 + 24); скрыт → отступ снизу 24 по гайду */
+    document.body.classList.toggle('mp-pf-on', show);
     totalsEl.innerHTML = '';
     if (!show) return;
     var totals = {};
@@ -2042,6 +2063,7 @@
     /* адаптив полосы фильтров: при сужении кадра селекты, которые не умещаются, уходят в иконку «Все фильтры» */
     layoutQuickFilters();
     syncTableSticky();
+    syncTableHeader();
     updateScreenNote();
     var docY = window.pageYOffset || document.documentElement.scrollTop || 0;
     document.body.classList.toggle('mp-doc-scrolled', docY > 2);
@@ -3404,7 +3426,7 @@
   var scrollHost = document.querySelector('#panel .frame') || document.querySelector('.frame');
   if (scrollHost) scrollHost.addEventListener('scroll', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
   var tblScrollHost = document.getElementById('tbl');
-  if (tblScrollHost) tblScrollHost.addEventListener('scroll', syncTableSticky);
+  if (tblScrollHost) tblScrollHost.addEventListener('scroll', function () { syncTableSticky(); syncTableHeader(); });
   window.addEventListener('resize', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
   /* прокрутка страницы к описанию под макетом: на время прокрутки прячем фиксированный подвал,
      чтобы он не перекрывал текст */
