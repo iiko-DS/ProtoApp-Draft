@@ -242,15 +242,20 @@
   .kds-footer__total { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; white-space: nowrap; position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; }
   .kds-footer__right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
   .kds-footer__label { font-size: 16px; line-height: 24px; color: var(--kds-text-2); }
+  /* Кнопки — КАПС, одна типографика на все кнопки обоих файлов техкарт (решение заказчика
+     15.12.2026: «По кнопкам сделай капс»; как кнопки стоп-листа v3 и базы): Roboto 500 14/20 ls .5,
+     uppercase, высота 48, padding 14 16, подпись не переносится (white-space: nowrap) */
   .kds-footer__btn {
     position: relative;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 14px 16px;
     border: 1px solid var(--kds-line); border-radius: 12px; background: transparent;
-    font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: .5px; text-transform: uppercase; color: #fff;
+    font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: .5px; text-transform: uppercase;
+    white-space: nowrap; color: #fff;
   }
   .kds-footer__btn:active { background: rgba(255, 255, 255, .08); }
-  /* Кнопка входа в техкарты — без капслока (правило заказчика 10.12.2026) */
-  .kds-footer__btn--plain { text-transform: none; font-size: 16px; letter-spacing: .15px; }
+  /* класс --plain оставлен в разметке кнопки входа «Тех. карты» и кнопок техкарт: от базовой
+     кнопки подвала не отличается — все кнопки с капсом */
+  .kds-footer__btn--plain { text-transform: uppercase; }
   .kds-footer__btn .material-icons { font-size: 20px; color: #fff; }
   /* кнопки прокрутки сетки — только иконки-стрелки, без подписей */
   .kds-footer__ico {
@@ -899,8 +904,10 @@
      Цвета — палитра базы КДС (--kds-*), новых цветов нет.
      ══════════════════════════════════════════════════════════════════════ */
 
-  /* ── Затемнение рабочего экрана: сквозь него видно очередь и её обновление ── */
-  .tc-backdrop { position: absolute; inset: 0; z-index: 20; background: rgba(255, 255, 255, .10); }
+  /* ── Слой под попапом: фон рабочего экрана НЕ меняется (заказчик 16.12.2026: «фон у самого
+     экрана меняться не должен если появился попап»), заливки нет — только блокировка кликов
+     и прокрутки в экран за ним, пока попап открыт. ── */
+  .tc-backdrop { position: absolute; inset: 0; z-index: 20; background: transparent; }
 
   /* ── Попап ── */
   .tc-pop {
@@ -914,8 +921,8 @@
   .tc-pop__head { position: relative; flex: 0 0 auto; padding: 12px 16px; }
   .tc-pop__titlerow { display: flex; align-items: center; gap: 12px; min-height: 36px; }
   .tc-pop__title { margin: 0; min-width: 0; font-size: 28px; font-weight: 500; line-height: 36px;
-    letter-spacing: .15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tc-pop__title small { font-size: 18px; line-height: 26px; font-weight: 400; letter-spacing: .15px; color: #9e9e9e; }
+    letter-spacing: .25px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tc-pop__title small { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .5px; color: #fff; }
   .tc-pop__spacer { flex: 1 1 auto; min-width: 8px; }
 
 
@@ -923,7 +930,7 @@
     width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #9e9e9e; }
   .tc-iconbtn::after { content: ''; position: absolute; inset: -8px; }
   .tc-iconbtn .material-icons { font-size: 24px; }
-  .tc-iconbtn:active { background: rgba(255, 255, 255, .08); }
+  .tc-iconbtn:active { background: rgba(255, 255, 255, .1); }
 
   /* ── Баннер «пока поиск открыт, пришёл заказ» ── */
   .tc-banner { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 0 12px; height: 40px;
@@ -979,7 +986,7 @@
   .tc-row { display: flex; align-items: center; gap: 12px; min-height: 64px; margin-bottom: 8px;
     padding: 8px 16px; border: 0; border-radius: 8px; background: #212121;
     text-align: left; color: #fff; cursor: pointer; }
-  .tc-row:active { background: #2a2a2a; }
+  .tc-row:active { background: rgba(255, 255, 255, .08); }
   .tc-row__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .tc-row__line { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .tc-row__name { min-width: 0; font-size: 20px; font-weight: 500; line-height: 24px; letter-spacing: .15px;
@@ -1004,7 +1011,7 @@
   .tc-state { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center;
     justify-content: center; text-align: center; }
   .tc-state > .material-icons { font-size: 48px; color: #616161; }
-  .tc-state__t { margin-top: 24px; font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .15px; color: #fff; }
+  .tc-state__t { margin-top: 24px; font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff; }
   .tc-state__d { margin-top: 8px; max-width: 720px; font: 400 20px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; }
   .tc-state__btn { margin-top: 24px; height: 48px; padding: 0 20px; border: 1px solid #ffab40;
     border-radius: 12px; background: transparent; color: #ffab40;
@@ -1022,7 +1029,9 @@
   .tc-col::-webkit-scrollbar-track { background: #616161; border: 2px solid transparent; background-clip: content-box; border-radius: 8px; }
   .tc-col::-webkit-scrollbar-thumb { background: #424242; border: 2px solid transparent; background-clip: content-box; border-radius: 8px; min-height: 24px; }
   .tc-col--left { flex: 0 0 400px; width: 400px; }
-  .tc-col--right { flex: 1 1 auto; min-width: 0; }
+  /* Скролл правой колонки не вплотную к таблице ингредиентов: как в Figma 8284:45642 —
+     между контентом и полосой прокрутки зазор 8 (панель 780 + 8 + скролл 12 = 800) */
+  .tc-col--right { flex: 1 1 auto; min-width: 0; padding-right: 8px; }
   .tc-photo { display: block; width: 380px; height: 286px; border-radius: 8px; object-fit: cover; background: #212121; }
   .tc-photo--none { display: flex; align-items: center; justify-content: center; color: #616161; }
   .tc-photo--none .material-icons { font-size: 48px; }
@@ -1032,7 +1041,7 @@
     border: 0; background: #212121; color: #ffab40; text-align: left;
     font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
   .tc-panel__head .material-icons { font-size: 24px; color: #ffab40; }
-  .tc-panel__head:active { background: #2a2a2a; }
+  .tc-panel__head:active { background: rgba(255, 255, 255, .08); }
   .tc-panel__body { padding: 8px 16px 16px; font-size: 16px; line-height: 24px; letter-spacing: .5px; color: #d6d6d6; }
   .tc-panel__body ol, .tc-panel__body ul { margin: 0; padding-left: 20px; }
   .tc-panel__body li { margin: 6px 0; }
@@ -1045,13 +1054,13 @@
     border: 0; background: #212121; color: #ffab40; text-align: left;
     font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
   .tc-ing__head .material-icons { font-size: 24px; color: #ffab40; }
-  .tc-ing__head:active { background: #2a2a2a; }
+  .tc-ing__head:active { background: rgba(255, 255, 255, .08); }
   .tc-tbl { width: 100%; border-collapse: collapse; }
   .tc-tbl th { height: 40px; padding: 0 8px; border-bottom: 1px solid #3b3b43; text-align: right;
     font-size: 14px; font-weight: 400; line-height: 20px; color: #9e9e9e; white-space: nowrap; }
   .tc-tbl th:first-child, .tc-tbl td:first-child { text-align: left; padding-left: 16px; }
   .tc-tbl th:last-child, .tc-tbl td:last-child { padding-right: 16px; }
-  .tc-tbl td { height: 40px; padding: 0 8px; border-bottom: 1px solid #2c2c2c; text-align: right;
+  .tc-tbl td { height: 40px; padding: 0 8px; border-bottom: 1px solid #424242; text-align: right;
     font-size: 16px; line-height: 24px; color: #fff; white-space: nowrap; }
   .tc-tbl tr:last-child td { border-bottom: 0; }
   .tc-tbl__name { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -1074,13 +1083,13 @@
     border: 0; background: #212121; color: #fff; text-align: left;
     font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .15px; }
   .tc-mod__head .material-icons { font-size: 24px; color: #9e9e9e; flex: 0 0 auto; }
-  .tc-mod__head:active { background: #2a2a2a; }
+  .tc-mod__head:active { background: rgba(255, 255, 255, .08); }
   .tc-mod__kov { flex: 0 0 24px; width: 24px; }
   .tc-mod__sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
   .tc-mod__sizes-l { font-size: 14px; line-height: 20px; color: #9e9e9e; margin-right: 4px; }
   .tc-mod__kids { padding: 0 16px 8px; }
   .tc-mod__kid { display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    min-height: 32px; border-top: 1px solid #2c2c2c; font-size: 16px; line-height: 24px; letter-spacing: .5px; color: #fff; }
+    min-height: 32px; border-top: 1px solid #424242; font-size: 16px; line-height: 24px; letter-spacing: .5px; color: #fff; }
   .tc-mod__kid span:last-child { color: #d6d6d6; }
 
   /* ── Размер в заголовке — тот же чип-селект, что и размеры в строке выдачи ──
@@ -1098,9 +1107,10 @@
   .tc-sizechip.is-on { border-color: #ffab40; color: #ffab40; }
   .tc-sizechip.is-on .material-icons { color: #ffab40; }
   .tc-sizechip:active { background: rgba(255, 255, 255, .08); }
-  .tc-sizemenu--head { position: absolute; top: calc(100% + 8px); left: 0; z-index: 40;
+  .tc-sizemenu--head { position: absolute; top: calc(100% + 8px); left: 0; right: auto; z-index: 40;
     margin: 0; min-width: 220px; }
-  .tc-size-cap { margin-left: 8px; font: 400 18px/26px 'Roboto', Arial, sans-serif; letter-spacing: .15px; color: #bdbdbd; }
+  /* Подпись размера «(размер: 220 г)» — по Figma 8284:45642: 12/16 500, ls .5, белая */
+  .tc-size-cap { margin-left: 8px; font: 500 12px/16px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #fff; }
 
   /* ── Пустая очередь: экрана «заказов нет» в задаче нет — не делаем ── */
 
@@ -1112,26 +1122,30 @@
   .tc-pop--smallcard .tc-pop__titlerow { position: relative; height: 36px; min-height: 36px; margin: 0 0 8px; }
   .tc-pop--smallcard .tc-thumb { position: absolute; top: 0; right: 48px; width: 96px; height: 72px; }
   .tc-pop--smallcard .tc-tabs { margin-top: 8px; padding: 4px 0; }
+  .tc-pop--smallcard .tc-sizebox { margin-left: 0; }
   .tc-thumb { flex: 0 0 auto; width: 96px; height: 64px; border-radius: 8px; object-fit: cover; background: #212121; }
   .tc-thumb--none { display: flex; align-items: center; justify-content: center; color: #616161; }
   .tc-thumb--none .material-icons { font-size: 28px; }
   .tc-tabs { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; margin-top: 8px; padding-bottom: 4px;
     scrollbar-width: none; }
   .tc-tabs::-webkit-scrollbar { height: 0; }
-  .tc-tab { flex: 0 0 auto; height: 36px; padding: 0 14px; border: 1px solid #616161; border-radius: 18px;
-    background: transparent; color: #fff; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .15px; }
-  .tc-tab.is-on { border-color: #fff; }
+  /* Вкладки малого формата — тот же чип, что на больших экранах (32, r16, 16/24 400 ls .5;
+     активный — контур и текст #ffab40, как активный чип), а не свой размер 36/r18 */
+  .tc-tab { flex: 0 0 auto; height: 32px; padding: 0 12px; border: 1px solid #616161; border-radius: 16px;
+    background: transparent; color: #fff; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
+  .tc-tab.is-on { border-color: #ffab40; color: #ffab40; }
   .tc-tab:active { background: rgba(255, 255, 255, .08); }
   .tc-smallbody { flex: 1 1 auto; min-height: 0; }
   .tc-smallbody .tc-ing { margin-top: 16px; }
-  .tc-smallbody .tc-tbl td { font-size: 17px; }
   .tc-smallcard-panel { margin-top: 16px; border: 1px solid #616161; border-radius: 8px; }
 
   /* ══════════ Анимации (прогон сценариев и живые переходы) ══════════ */
   @keyframes tcIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @keyframes tcPop { from { opacity: 0; transform: translateY(10px) scale(.995); } to { opacity: 1; transform: none; } }
   .tc-pop--fx { animation: tcPop .3s cubic-bezier(.2, .7, .3, 1) both; }
-  .tc-results .tc-row { animation: tcIn .28s both; }
+  /* без fill: после появления transform снят, иначе строка — stacking context и меню «Ещё»
+     (слой внутри строки) уходит под следующие строки */
+  .tc-results .tc-row { animation: tcIn .28s; }
   .tc-tbl tbody tr { animation: tcIn .22s both; }
   .tc-panel__body, .tc-mod, .tc-sizemenu, .tc-state, .tc-mod__sizes { animation: tcIn .24s both; }
   /* пока идёт посимвольный ввод — анимации выключены, чтобы список не мигал */
@@ -1143,38 +1157,34 @@
 
   /* ══════════════════════════════════════════════════════════════════════
      СЛОЙ ЗАДАЧИ PB-8520 — один согласованный набор значений.
-     Хром попапа — как у штатных попапов базы (.kds-menu: #333333, рамка 1px
-     #616161, радиус 12). Контент внутри — тёмные блоки #212121 на рамке
-     #616161, как строки базового экрана, стоп-листа и комбо.
+     Хром попапа — тёмный, цвета фона рабочего экрана (заказчик 15.12.2026:
+     «в первом варике сделай попап весь тёмный… тёмный фон и всё там остальное
+     тоже подстрой»): фон #121212, рамка 1px #616161, радиус 12, усиленная тень.
+     Контент внутри — тёмные блоки #212121 (светлее хрома), рамки #616161,
+     разделитель #424242, как строки базового экрана, стоп-листа и комбо.
      Сетка и типографика — общие для всех прототипов КДС:
      строка 52, название 22/28 500 ls .25, подпись 12/16 ls .4,
      заголовок блока — плашка #212121 r12: 500 16/24 ls .5 #ffab40.
      Выделение — оранжевое, без заливки (рамка + текст #ffab40).
      ══════════════════════════════════════════════════════════════════════ */
 
-  /* ── Хром попапа ── */
+  /* ── Хром попапа — весь тёмный, цвета фона рабочего экрана: от экрана попап отделяют
+     рамка 1px #616161 и усиленная тень; блоки внутри — как в базе на тёмном фоне: строки и поле
+     #212121 (светлее хрома), рамки #616161, разделитель #424242 (тише рамки, как в стоп-листе). ── */
   .tc-pop { position: absolute; left: 16px; right: 16px; top: 16px; bottom: 16px; z-index: 21;
     display: flex; flex-direction: column; overflow: hidden;
-    background: #333333; border: 1px solid #616161; border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
-  /* ── Вариант «попап цвета экрана» (вариант экрана 4, заказчик 15.12.2026): хром — как фон
-     рабочего экрана #121212, а не серый #333. От экрана попап отделяет рамка 1px #616161 и
-     усиленная тень; блоки внутри — как в базе на тёмном фоне: строки и поле #212121
-     (светлее хрома), рамки #616161, разделитель #424242 (тише рамки, как в стоп-листе). ── */
-  .tc-pop--black { background: #121212; border-color: #616161; box-shadow: 0 12px 32px rgba(0, 0, 0, .65); }
-  .tc-pop--black .tc-tdiv { background: #424242; }
-  .tc-pop--black .tc-row:active { background: #2a2a2a; }
+    background: #121212; border: 1px solid #616161; border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .65); }
   .tc-pop--full { left: 0; right: 0; top: 0; bottom: 0; border-radius: 0; border: 0; }
-  .tc-backdrop { background: rgba(255, 255, 255, .10) !important; }
 
   /* ── Шапка: заголовок и подпись столбиком ── */
   .tc-pop__head { padding: 16px 16px 0; }
   .tc-pop__titlerow { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0 0 16px; }
   .tc-pop__titles { display: flex; flex-direction: column; min-width: 0; }
   /* Заголовок попапа — 28/36 как в Figma «Тех карта» и в ТЗ §4 (заказчик 10.12.2026: «Что случилось с заголовком?») */
-  .tc-pop__title { margin: 0; font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .15px;
+  .tc-pop__title { margin: 0; font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .25px;
     color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tc-pop__title small { font: 400 18px/26px 'Roboto', Arial, sans-serif; letter-spacing: .15px; color: #bdbdbd; }
+  .tc-pop__title small { font: 500 12px/16px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #fff; }
   .tc-iconbtn { width: 32px; height: 32px; }
   .tc-iconbtn::after { inset: -8px; }
   .tc-iconbtn .material-icons { font-size: 24px; }
@@ -1249,9 +1259,9 @@
     font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #ffab40; }
   .tc-results .tc-cat:first-child { margin-top: 4px; }
   .tc-cat__n { font: inherit; color: #ffab40; }
-  .tc-row { display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0 0 8px;
+  .tc-row { position: relative; display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0 0 8px;
     padding: 4px 8px; border-radius: 8px; background: #212121; color: #fff; }
-  .tc-row:active { background: #2a2a2a; }
+  .tc-row:active { background: rgba(255, 255, 255, .08); }
   .tc-row__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; }
   .tc-row__line { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .tc-row__name { min-width: 0; font: 500 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px;
@@ -1268,9 +1278,14 @@
   .tc-row__sizes .tc-chip.is-on .tc-chip__n { color: #ffab40; }
   .tc-row__sizes .tc-chip--more .material-icons { font-size: 18px; color: #bdbdbd; }
   .tc-row__sizes .tc-chip--more.is-on .material-icons { color: #ffab40; }
-  .tc-sizemenu { display: flex; flex-direction: column; gap: 0; width: max-content; min-width: 200px;
-    margin: -4px 12px 8px auto; padding: 12px 4px 8px;
-    background: #212121; border: 1px solid #616161; border-radius: 12px; }
+  /* Меню «Ещё» — слой поверх списка (position:absolute от строки), строку и следующие позиции
+     не раздвигает (заказчик 15.12.2026: «выпадающий список — это слой поверх основного экрана,
+     он не может ничего раздвигать») */
+  .tc-sizemenu { position: absolute; top: calc(100% + 4px); right: 8px; z-index: 40;
+    display: flex; flex-direction: column; gap: 0; width: max-content; min-width: 200px;
+    margin: 0; padding: 12px 4px 8px;
+    background: #212121; border: 1px solid #616161; border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
   .tc-sizemenu__i { display: flex; align-items: center; min-height: 48px; padding: 12px; border: 0; border-radius: 8px;
     background: transparent; color: #fff; text-align: left;
     font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
@@ -1292,7 +1307,7 @@
   .tc-acc__head { display: flex; align-items: center; gap: 8px; width: 100%; height: 48px; padding: 0 16px;
     background: #212121; border: 0; border-radius: 12px; color: #ffab40; text-align: left;
     font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
-  .tc-acc__head:active { background: #2a2a2a; }
+  .tc-acc__head:active { background: rgba(255, 255, 255, .08); }
   .tc-acc__ico { flex: 0 0 auto; font-size: 20px; color: #ffab40; }
   .tc-acc__t { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tc-acc__n { flex: 0 0 auto; margin-right: auto; font: inherit; color: inherit; }
@@ -1332,8 +1347,8 @@
   .tc-mod__kid { border-top-color: #424242; }
 
   /* ── Информационные состояния: контурная кнопка ── */
-  .tc-state__btn { border: 1px solid #ffab40; background: transparent; color: #ffab40;
-    font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
+  .tc-state__btn { padding: 14px 16px; border: 1px solid #ffab40; background: transparent; color: #ffab40;
+    font: 500 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; }
   .tc-state__btn:active { background: rgba(255, 171, 64, .16); }
   .tc-state__d { color: #bdbdbd; }
   .tc-sk { background: #212121; }
@@ -1341,14 +1356,14 @@
   /* ── Пункт 20: тот же попап, другая шапка (назад, заголовок, поле 480, время) ── */
   .tc-pop--alt .tc-pop__head { padding: 24px 16px 0; }
   .tc-halt { display: flex; align-items: center; gap: 16px; min-height: 48px; }
-  .tc-back { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px;
+  .tc-back { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 14px 16px;
     border: 1px solid transparent; border-radius: 12px; background: #3b3b43; color: #fff;
-    font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; white-space: nowrap; }
+    font: 500 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
   .tc-back .material-icons { font-size: 20px; }
   .tc-title { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
   /* Заголовок в шапке варианта В — как во всех попапах: 28/36 500 ls .15
      (заказчик 11.12.2026: «Тут заголовок в двадцатом пункте сделай, как у всех») */
-  .tc-title__t { font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .15px; color: #fff;
+  .tc-title__t { font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* Заголовок в шапке варианта В не сжимается и не обрезается — место отдаёт поле
@@ -1362,7 +1377,7 @@
      (заказчик 12.12.2026: «отступ меньше от отчерточки линии до фильтров, а от фильтров до аккордионов побольше») */
   .tc-pop--alt .tc-pop__body .tc-chips { margin-top: 16px; }
   .tc-pop--alt .tc-pop__body .tc-results { margin-top: 24px; }
-  .tc-tdiv { height: 1px; margin: 16px 0 0; background: #616161; }
+  .tc-tdiv { height: 1px; margin: 16px 0 0; background: #424242; }
   .tc-pop--alt .tc-pop__body { padding: 0 16px 16px; }
 
 </style>
@@ -1392,7 +1407,7 @@
             KDS/Grid order без изменений поверх него — только точка входа в техкарты. */
       'base': { 
         nw: 1280, nh: 800, pill: 'Экран повара', stat: 'Заказов: 3', total: '34',
-        anno: 'Экран повара в обновлённой версии — 1:1 по Figma (узел 10497:3361): карточки 360 с полосой статуса 8 px, строки 52 с кнопкой 52×52, количество плашкой, группы с модификаторами, «Гость 3» с красным кантом, перенос чека пунктиром. Это база, поверх которой дальше применяется задача PB-8108. Экран рабочий (PB-7765): кнопка строки — bump блюда (Ожидает → Пора готовить → Готовится → Приготовлено → сброс), шапка карточки — bump заказа (Ожидает → Пора готовить → Готовится → Приготовлен → уходит), курс — bump курса, «Отменить» откатывает до 5 шагов.',
+        anno: 'Экран повара в обновлённой версии: карточки 360 с полосой статуса 8 px, строки 52 с кнопкой 52×52, количество плашкой, группы с модификаторами, «Гость 3» с красным кантом, перенос чека пунктиром. Это база, поверх которой дальше применяется задача PB-8108. Экран рабочий (PB-7765): кнопка строки — bump блюда (Ожидает → Пора готовить → Готовится → Приготовлено → сброс), шапка карточки — bump заказа (Ожидает → Пора готовить → Готовится → Приготовлен → уходит), курс — bump курса, «Отменить» откатывает до 5 шагов.',
         orders: [
           { num: '1028', timer: '12:35', st: 'waiting', ch: '#9753 Яндекс доставка', rest: 'Константинопольский', contentTint: true,
             meta: [['restaurant', 'Обычный заказ'], ['table_restaurant', 'Б12'], ['group', '3']],
@@ -1980,7 +1995,7 @@
     }
 
     var DOC = {
-      'base': { t: 'Экран как в Figma', s: 'база до задачи · 1:1 по Figma', q: 'Набор — не блюдо, не подача и не статус: у него нет количества, статуса, времени и действий. Всё исполняемое остаётся у блюд: количество, модификаторы, статус, время.', d: 'Сценарием не задан — это база 1:1 по Figma, на которой держатся остальные экраны: шапка карточки, строки блюд с кнопками статусов, перенос чека пунктиром, готовая карточка с блюдом и модификаторами, отменённый заказ.' },
+      'base': { t: 'Экран повара', s: 'база до задачи', q: 'Набор — не блюдо, не подача и не статус: у него нет количества, статуса, времени и действий. Всё исполняемое остаётся у блюд: количество, модификаторы, статус, время.', d: 'Сценарием не задан — это база, на которой держатся остальные экраны: шапка карточки, строки блюд с кнопками статусов, перенос чека пунктиром, готовая карточка с блюдом и модификаторами, отменённый заказ.' },
       'g-multi': { t: 'По заказам · блюда набора одним блоком', s: 'сценарий 2.1 · горячий цех', q: 'Режим «по заказам»: в пределах курса видимые компоненты одного набора — целостная группа с названием набора независимо от их числа, включая единственный видимый компонент; другие блюда внутрь не вклиниваются.', d: 'Сделано по сценарию 2.1 (горячий цех): в «Ланче» видны только блюда этого цеха — бургер и картофель, в строке названия справа — «2 из 3 блюд»; заголовок набора без кнопки и без статуса; отдельно купленный бургер стоит своей строкой и бургер из набора не заменяет.' },
       'g-single': { t: 'По заказам · блюда набора одним блоком', s: 'сценарий 2.1 · холодный цех', q: 'Частичная видимость: отсутствие строки блюда не означает, что оно готово или отсутствует в наборе, и экран не должен создавать такое впечатление. Один или несколько компонентов внутри группы не означают, что показан полный состав.', d: 'Сделано по сценарию 2.1 (холодный цех): тот же заказ №214, в «Ланче» только салат и справа в строке названия — «1 из 3 блюд» — группа из одного компонента остаётся той же группой набора и не выдаёт себя за полный состав.' },
       'g-kitchens': { t: 'По заказам · блюда набора одним блоком', s: 'сценарий 3.4 · оба цеха', q: 'Цех и фильтры: на цеховом экране видна только часть набора, и фильтр не должен переключать способ обозначения набора.', d: 'Сделано по сценарию 3.4 (оба цеха на одном экране): у каждого блюда справа рамка цвета цеха (PB-6800), «Ланч» виден целиком — бургер и картофель горячего цеха, салат холодного; отдельный бургер готов, но бургер из набора не заменяет.' },
@@ -1990,7 +2005,7 @@
       'g-instances': { t: 'По заказам · два набора, разный состав', s: 'сценарий 3.1', q: 'В одном заказе возможны одно и то же блюдо с разной принадлежностью (в наборе и отдельно), несколько экземпляров одного набора и разные наборы с одинаковым блюдом.', d: 'Сделано по сценарию 3.1: один гость заказал два «Ланча» из одного комбо-меню — у первого борщ, котлета, чай, у второго гаспачо, рыба, компот. Оба блока называются «Ланч»; экземпляры различены цифрой 1/2 рядом с названием — одна и та же у блюд одного экземпляра.' },
       'g-instances-same': { t: 'По заказам · два набора, одинаковый состав', s: 'сценарий 3.1', q: 'Экземпляры одного набора — это повторно заказанный набор с независимо выбранными блюдами: название у них общее и экземпляр оно не идентифицирует, поэтому различать их нужно всегда, в том числе при совпавшем выбранном составе, — и внутри одного курса, и между курсами. Количества и статусы отдельных порций нельзя смешивать.', d: 'Сделано по сценарию 3.1: повторно заказанный набор с совпавшим составом — оба блока подписаны «Ланч» и различены цифрой 1/2 рядом с названием; это два независимых комплекта, количества и статусы порций у них свои и не смешиваются.' },
       'g-modifier': { t: 'По заказам · модификатор готовится вместе', s: 'сценарий 3.6', q: 'Модификатор относится к блюду, а не к набору. Если модификатор готовится отдельной позицией — по существующим правилам, — он сохраняет две связи: с родительским блюдом и с конкретным экземпляром набора этого блюда. Отдельным компонентом набора он при этом не становится: компонент набора — блюдо вместе со своими модификаторами, поэтому состав набора не меняется. Обе связи должны читаться и тогда, когда родительского блюда на экране нет.', d: 'Сделано по сценарию 3.6: модификаторы готовятся отдельными задачами и стоят в «Ланч 2» вместе, после двух блюд, блоком с отступом в один уровень: «Сыр» с подписью «к Картофелю», «Соус» с подписью «к Бургеру»; в строке — только название мода, связь с экземпляром набора видна вложенностью (в заказе два «Ланча», они различены цифрой), без иконки. Звезды у строки нет; компонентом набора мод не становится и свои статус и кнопку сохраняет.' },
-      'g-modifier-sep': { t: 'По заказам · модификатор готовится отдельно', s: 'сценарий 3.6', q: 'Модификатор относится к блюду, а не к набору. Если модификатор готовится отдельной позицией — по существующим правилам, — он сохраняет две связи: с родительским блюдом и с конкретным экземпляром набора этого блюда. Отдельным компонентом набора он при этом не становится: компонент набора — блюдо вместе со своими модификаторами, поэтому состав набора не меняется. Обе связи должны читаться и тогда, когда родительского блюда на экране нет.', d: 'Вариант: моды готовятся отдельными задачами в другом цеху (условно) — родительских блюд на экране нет. Карточка №214 — блок-ряд по Figma (7664:13006): иконка fastfood 20 + «Ланч 2» 16/24 Regular, под ним моды. Карточка №215 — тот же блок, но как «Ланч 1»: шапка набора (гость, иконка, название 20/24, бейдж 2), под ней моды «Сыр» («к Картофелю»), «Соус» («к Бургеру»); иконки у строк нет.' },
+      'g-modifier-sep': { t: 'По заказам · модификатор готовится отдельно', s: 'сценарий 3.6', q: 'Модификатор относится к блюду, а не к набору. Если модификатор готовится отдельной позицией — по существующим правилам, — он сохраняет две связи: с родительским блюдом и с конкретным экземпляром набора этого блюда. Отдельным компонентом набора он при этом не становится: компонент набора — блюдо вместе со своими модификаторами, поэтому состав набора не меняется. Обе связи должны читаться и тогда, когда родительского блюда на экране нет.', d: 'Вариант: моды готовятся отдельными задачами в другом цеху (условно) — родительских блюд на экране нет. Карточка №214 — блок-ряд: иконка fastfood 20 + «Ланч 2» 16/24 Regular, под ним моды. Карточка №215 — тот же блок, но как «Ланч 1»: шапка набора (гость, иконка, название 20/24, бейдж 2), под ней моды «Сыр» («к Картофелю»), «Соус» («к Бургеру»); иконки у строк нет.' },
       'g-cancelled': { t: 'По заказам · отменённое блюдо из набора', s: 'требование задачи PB-8108 · отмена', q: 'Отмена и изменение блюд обрабатываются по обычным правилам изменения заказа: отменённое блюдо не показывается как необходимая часть комплекта.', d: 'Отдельного сценария в списке нет — сделано по требованию задачи. Три примера: №214 — отменено одно блюдо набора (бургер красный, без зачёркивания, справа крестик без кнопки; картофель готов; отдельный бургер вне группы готов как обычно); №215 — отменён весь набор целиком: все компоненты и заголовок набора красные; №216 — отменён модификатор у блюда, но не само блюдо: бургер готовится, отменённый модификатор — красной строкой под названием, без зачёркивания.' },
       'g-long': { t: 'По заказам · длинное название, узкий экран', s: 'сценарий 3.7', q: 'Название набора есть всегда. При нехватке места допускается сокращённое представление, но полное название должно оставаться доступным сотруднику. Производственные сведения о блюде — название и количество, статус, модификаторы, время — остаются первыми.', d: 'Сделано по сценарию 3.7: экран 720 px, два набора с похожими названиями, которые различаются в видимой части (напиток / суп); названия сокращаются с многоточием, полное имя открывается нажатием на строку заголовка (поповер, авто-скрытие 3 с, раскладка не сдвигается), состав не раскрывается.' },
       'd-list': { t: 'По блюдам · набор подписан текстом', s: 'сценарий 2.2', q: 'Режим «по блюдам»: компактное текстовое указание принадлежности у строки блюда, без показа остальных компонентов набора.', d: 'Сделано по сценарию 2.2 и требованию к экземплярам: строки-контейнера набора нет — каждая позиция набора идёт своей строкой с пометкой над названием «Ланч» 12/16 #D6D6D6 (как строка гостя), без иконки; если экземпляров набора несколько — рядом цифра-бейдж 1/2, одна и та же у блюд одного экземпляра. Показаны: одно и то же блюдо с набором и без (бургер дважды), два разных набора с одним блюдом (Ланч и Детский набор), два экземпляра одного набора, отменённый компонент набора (чай красный), длинное название набора (обрезается многоточием, полное — по тапу). Состав набора не раскрывается; количество, статус, время и кнопки остаются у блюд.' },
@@ -3998,8 +4013,10 @@
         bc: '4601234567890', cat: 'Горячие блюда', sizes: ['220 г', '320 г'], card: true },
       { id: 'teriyaki', n: 'Курица терияки', k: 'Кура терияки', type: 'dish', art: '2230', code: '223', num: '002230',
         bc: '', cat: 'Горячие блюда', sizes: ['Стандарт', 'Большая порция'], card: true },
+      /* Демо-позиция длинного названия: оно не помещается в строку (многоточие) и у блюда есть размеры
+         (заказчик 16.12.2026: «название не умещается в строчку… и плюс ещё есть размеры у блюда») */
       { id: 'salmonlong', n: 'Стейк из лосося с овощами на гриле и соусом голландским с молодым картофелем и свежей зеленью по-деревенски',
-        k: '', type: 'dish', art: '1190', code: '119', num: '001190', bc: '', cat: 'Горячие блюда', sizes: null, card: true },
+        k: '', type: 'dish', art: '1190', code: '119', num: '001190', bc: '', cat: 'Горячие блюда', sizes: ['220 г', '320 г'], card: true },
       { id: 'salad', n: 'Салат с морепродуктами', k: '', type: 'dish', art: '1500', code: '150', num: '001500',
         bc: '', cat: 'Холодные закуски', sizes: ['Порция', 'Большая порция'], card: true },
       { id: 'fries', n: 'Картофель фри', k: '', type: 'mod', art: '7300', code: '730', num: '007300',
@@ -4017,10 +4034,11 @@
         bc: '', cat: 'Соусы и заправки', sizes: null, card: true, empty: true },
       { id: 'broth', n: 'Заготовка для бульона', k: '', type: 'prep', art: '4460', code: '460', num: '004460',
         bc: '', cat: '', sizes: null, card: true },
-      /* Демо-позиция состояния tc-size-many: пять размеров (в обычных состояниях скрыта).
-         Порядок размеров в данных = порядок популярности: первые три показываются чипами. */
+      /* Позиция с пятью размерами — видна в общем списке с экрана 2 (заказчик 16.12.2026:
+         «На втором экране давай сразу покажем вариант, когда у нас есть много размеров»).
+         Порядок размеров в данных = порядок популярности: первые три показываются чипами, остальные — в «Ещё». */
       { id: 'pizza', n: 'Пицца «Маргарита»', k: '', type: 'dish', art: '3400', code: '340', num: '003400',
-        bc: '', cat: 'Горячие блюда', sizes: ['25 см', '30 см', '35 см', '40 см', '45 см'], card: false, demo: true }
+        bc: '', cat: 'Горячие блюда', sizes: ['25 см', '30 см', '35 см', '40 см', '45 см'], card: false }
     ];
 
     /* Строка состава: n — продукт, u — ед. изм., b — брутто, bw — вес брутто,
@@ -4158,13 +4176,25 @@
         }
       },
       salmonlong: {
-        default: {
-          norm: '24 мин', peak: '16 мин', out: '310 г (нетто)', photo: '',
+        '220 г': {
+          norm: '18 мин', peak: '12 мин', out: '220 г (нетто)', photo: '',
           ing: [
             tcI('Филе лосося', 'шт', '1,400', '1,400', '1,400', '1,400'),
             tcI('Картофель молодой', 'шт', '1,000', '1,000', '1,000', '1,000'),
             tcI('Соус голландский', 'шт', '1,000', '1,000', '1,000', '1,000', { card: true, kids: [
               { n: 'Желток яичный', o: '0,4 г' }, { n: 'Масло сливочное', o: '0,2 г' }
+            ] })
+          ],
+          mods: [], tech: ['Обжарить лосося, отварить картофель, подать с соусом голландским.'],
+          org: [], serve: [], kbju: [], alg: ['Рыба', 'Яйцо']
+        },
+        '320 г': {
+          norm: '24 мин', peak: '16 мин', out: '320 г (нетто)', photo: '',
+          ing: [
+            tcI('Филе лосося', 'шт', '1,900', '1,900', '1,900', '1,900'),
+            tcI('Картофель молодой', 'шт', '1,400', '1,400', '1,400', '1,400'),
+            tcI('Соус голландский', 'шт', '1,400', '1,400', '1,400', '1,400', { card: true, kids: [
+              { n: 'Желток яичный', o: '0,6 г' }, { n: 'Масло сливочное', o: '0,3 г' }
             ] })
           ],
           mods: [], tech: ['Обжарить лосося, отварить картофель, подать с соусом голландским.'],
@@ -4380,8 +4410,20 @@
             '<span class="material-icons">keyboard_arrow_down</span></button>' : '') +
           '</span>';
       }
-      var mark = (p.card === false && RT.tc.markNoCard) ? '<span class="tc-nocard">нет карты</span>' : '';
-      var out = '<div class="tc-row" role="button" tabindex="0" data-tc="open" data-id="' + p.id + '">' +
+      /* Метка «нет карты» — сразу в строке выдачи, до открытия карточки (заказчик 17.12.2026:
+         «нужно сразу метку поставить, что нет тех карты, чтобы люди не жали лишний раз») */
+      var mark = (p.card === false) ? '<span class="tc-nocard">нет карты</span>' : '';
+      /* Меню «Ещё» — внутри строки, слой поверх списка (position:absolute от .tc-row): строку
+         и следующие позиции не раздвигает; в меню — только остальные размеры (не чипами в строке) */
+      var more = (RT.tc.rowMenu === p.id && p.sizes && p.sizes.length > REST_FROM)
+        ? '<div class="tc-sizemenu" role="menu">' +
+            p.sizes.slice(REST_FROM).map(function (s, k) {
+              var i = k + REST_FROM;
+              return '<button class="tc-sizemenu__i' + (i === tcSizeOf(p) ? ' is-on' : '') + '" type="button" ' +
+                'role="menuitem" data-tc="rowsize" data-id="' + p.id + '" data-size="' + i + '">' + esc(s) + '</button>';
+            }).join('') + '</div>'
+        : '';
+      return '<div class="tc-row" role="button" tabindex="0" data-tc="open" data-id="' + p.id + '">' +
         '<span class="tc-row__main">' +
           '<span class="tc-row__line">' +
             '<span class="tc-row__name">' + esc(p.n) + '</span>' + mark + '</span>' +
@@ -4389,18 +4431,8 @@
             return '<span class="tc-row__sub' + (i === lines.length - 1 && p.sizes ? ' tc-row__sub--sizes' : '') + '">' +
               l + '</span>';
           }).join('') +
-        '</span>' + sizeBtn +
+        '</span>' + sizeBtn + more +
         '</div>';
-      if (RT.tc.rowMenu === p.id && p.sizes && p.sizes.length > REST_FROM) {
-        /* В списке — только остальные размеры: те, которых нет чипами в строке */
-        out += '<div class="tc-sizemenu" role="menu">' +
-          p.sizes.slice(REST_FROM).map(function (s, k) {
-            var i = k + REST_FROM;
-            return '<button class="tc-sizemenu__i' + (i === tcSizeOf(p) ? ' is-on' : '') + '" type="button" ' +
-              'role="menuitem" data-tc="rowsize" data-id="' + p.id + '" data-size="' + i + '">' + esc(s) + '</button>';
-          }).join('') + '</div>';
-      }
-      return out;
     }
 
     function tcSearchHtml() {
@@ -4410,7 +4442,7 @@
       var field = '<label class="ds-search tc-ssearch">' +
           '<span class="ds-search__icon"><span class="material-icons">search</span></span>' +
           '<input class="ds-search__label" type="text" data-tc="q" value="' + esc(t.q) + '" ' +
-            'placeholder="Название, кухонное название, артикул, код или штрихкод" ' +
+            'placeholder="Название, артикул, код или штрихкод" ' +
             'autocomplete="off" spellcheck="false" autocapitalize="none" enterkeyhint="search">' +
           '<span class="ds-search__right-icon">' +
             (t.q ? '<button class="tc-ssearch__btn" type="button" data-tc="clear" aria-label="Очистить поиск">' +
@@ -4492,7 +4524,7 @@
               '<label class="ds-search tc-ssearch">' +
                 '<span class="ds-search__icon"><span class="material-icons">search</span></span>' +
                 '<input class="ds-search__label" type="text" data-tc="q" value="' + esc(t.q) + '" ' +
-                  'placeholder="Название, кухонное название, артикул, код или штрихкод" ' +
+                  'placeholder="Название, артикул, код или штрихкод" ' +
                   'autocomplete="off" spellcheck="false" autocapitalize="none" enterkeyhint="search">' +
                 '<span class="ds-search__right-icon">' +
                   (t.q ? '<button class="tc-ssearch__btn" type="button" data-tc="clear" aria-label="Очистить поиск">' +
@@ -4509,7 +4541,7 @@
           (t.banner ? '<div class="tc-banner"><span class="material-icons">notifications_active</span><span>Новый заказ <b>№1029</b> · Горячий цех · 3 блюда</span></div>' : '') +
           chips + list + '</div></section>';
       }
-      return '<section class="tc-pop' + (t.full ? ' tc-pop--full' : '') + (t.dark ? ' tc-pop--black' : '') + (t.fx === 'pop' ? ' tc-pop--fx' : '') + '">' + head + body2 + '</section>';
+      return '<section class="tc-pop' + (t.full ? ' tc-pop--full' : '') + (t.fx === 'pop' ? ' tc-pop--fx' : '') + '">' + head + body2 + '</section>';
     }
     function tcPanelHtml(key, title, bodyHtml) {
       var open = !!RT.tc.panel[key];
@@ -4543,7 +4575,9 @@
     }
 
     /* Состав: уровни раскрываются внутри той же таблицы, иерархия исходного состава сохраняется.
-       Составляющая без действующей карты (card:false) не раскрывается; подмены нет. */
+       Составляющая без действующей карты (card:false) не раскрывается — строка без шеврона; подмены нет.
+       Статуса «нет карты» в таблице состава нет: он ставится только в выдаче поиска (заказчик 16.12.2026:
+       «когда мы в саму тех. карту блюда зашли… здесь, по-моему, мы не ставим статуса»). */
     function tcIngRows(items, depth, path) {
       var t = RT.tc, html = '';
       items.forEach(function (it, i) {
@@ -4556,9 +4590,8 @@
               'aria-label="Раскрыть состав">' +
               '<span class="material-icons">' + (opened ? 'keyboard_arrow_down' : 'keyboard_arrow_right') + '</span></button>'
           : '<span class="tc-tbl__kov"></span>';
-        var mark = (it.card === false && t.markNoCard) ? '<span class="tc-nocard">нет карты</span>' : '';
         html += '<tr class="l' + depth + '"><td><span class="tc-tbl__name">' + chev +
-          '<span>' + esc(it.n) + '</span>' + mark + '</span></td>' +
+          '<span>' + esc(it.n) + '</span></span></td>' +
           '<td>' + esc(it.u || '') + '</td><td>' + esc(it.b || '') + '</td><td>' + esc(it.bw || '') + '</td>' +
           '<td>' + esc(it.ne || '') + '</td><td>' + esc(it.o || '') + '</td></tr>';
         if (canOpen && opened) {
@@ -4620,6 +4653,27 @@
       return '<div class="tc-mods"><div class="tc-mods__title">Модификаторы</div>' + items + '</div>';
     }
 
+    /* Размер в шапке — тот же чип-селект, что в выдаче: рамка и текст сразу #ffab40
+       (заказчик 12.12.2026: «должен выглядеть также, как он выглядит на общей странице…
+       должен быть также в желтой рамке»); по клику — выпадающий список размеров.
+       Один и тот же на экране 6 (карточка) и экране 9 (малый формат). */
+    function tcSizeBoxHtml(p, sizeName) {
+      var t = RT.tc, sizeMenu = '';
+      if (t.menu) {
+        sizeMenu = '<div class="tc-sizemenu tc-sizemenu--head" role="menu">' + p.sizes.map(function (s, i) {
+          return '<button class="tc-sizemenu__i' + (i === tcSizeOf(p) ? ' is-on' : '') + '" type="button" ' +
+            'role="menuitem" data-tc="size" data-id="' + p.id + '" data-size="' + i + '">' + esc(s) + '</button>';
+        }).join('') + '</div>';
+      }
+      return '<span class="tc-sizebox">' +
+          '<button class="tc-sizechip is-on' + (t.menu ? ' is-open' : '') + '" type="button" data-tc="sizemenu" data-id="' + p.id + '" ' +
+          'aria-label="Сменить размер — ' + esc(sizeName) + '" aria-expanded="' + (t.menu ? 'true' : 'false') + '">' +
+          '<span>Размер: ' + esc(sizeName) + '</span>' +
+          '<span class="material-icons">keyboard_arrow_down</span></button>' +
+          sizeMenu +
+        '</span>';
+    }
+
     function tcCardHtml() {
       var t = RT.tc, p = tcPos(t.open);
       if (!p) return tcSearchHtml();
@@ -4633,25 +4687,9 @@
 
       var sizeTitle = '';
       if (sizeName && p.sizes) {
-        /* Размер в шапке — тот же чип-селект, что в выдаче: рамка и текст сразу #ffab40
-           (заказчик 12.12.2026: «должен выглядеть также, как он выглядит на общей странице…
-           должен быть также в желтой рамке»); по клику — выпадающий список размеров. */
-        var sizeMenu = '';
-        if (t.menu) {
-          sizeMenu = '<div class="tc-sizemenu tc-sizemenu--head" role="menu">' + p.sizes.map(function (s, i) {
-            return '<button class="tc-sizemenu__i' + (i === tcSizeOf(p) ? ' is-on' : '') + '" type="button" ' +
-              'role="menuitem" data-tc="size" data-id="' + p.id + '" data-size="' + i + '">' + esc(s) + '</button>';
-          }).join('') + '</div>';
-        }
         sizeTitle = t.fromOrder
           ? '<small class="tc-size-cap">(размер: ' + esc(sizeName) + ')</small>'
-          : '<span class="tc-sizebox">' +
-              '<button class="tc-sizechip is-on' + (t.menu ? ' is-open' : '') + '" type="button" data-tc="sizemenu" data-id="' + p.id + '" ' +
-              'aria-label="Сменить размер — ' + esc(sizeName) + '" aria-expanded="' + (t.menu ? 'true' : 'false') + '">' +
-              '<span>Размер: ' + esc(sizeName) + '</span>' +
-              '<span class="material-icons">keyboard_arrow_down</span></button>' +
-              sizeMenu +
-            '</span>';
+          : tcSizeBoxHtml(p, sizeName);
       }
 
       var chipsRow = '';
@@ -4719,8 +4757,8 @@
 
     function tcTabBody(card, tab) {
       if (!card) return '';
-      if (tab === 'tech') return '<ol class="tc-smallcard-panel" style="margin:0;padding:16px 16px 16px 36px">' +
-        (card.tech.length ? card.tech.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') : '<li>—</li>') + '</ol>';
+      if (tab === 'tech') return '<div class="tc-smallcard-panel"><div class="tc-panel__body"><ol>' +
+        (card.tech.length ? card.tech.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') : '<li>—</li>') + '</ol></div></div>';
       if (tab === 'org') return '<div class="tc-smallcard-panel"><div class="tc-panel__body">' +
         (card.org.length ? card.org.map(function (x) {
           return '<div class="tc-kv"><b>' + esc(x[0]) + ':</b> ' + esc(x[1]) + '</div>'; }).join('') : '—') + '</div></div>';
@@ -4740,7 +4778,7 @@
       var t = RT.tc, p = tcPos(t.open);
       if (!p) return tcSearchHtml();
       var card = p.card ? tcCardOf(p, tcSizeOf(p)) : null;
-      var st = t.st === 'ready' && !p.card ? 'none' : t.st;
+      var st = t.st === 'ready' && (!p.card || !card) ? 'none' : t.st;
       var sizeName = p.sizes ? p.sizes[tcSizeOf(p)] : '';
       var tab = t.tab || 'tech';
 
@@ -4748,7 +4786,11 @@
         '<div class="tc-pop__titlerow">' +
           '<button class="tc-back tc-back--head" type="button" data-tc="back" aria-label="К результатам поиска">' +
             '<span class="material-icons">arrow_back</span></button>' +
-          '<h1 class="tc-pop__title">' + esc(p.n) + (sizeName ? ' <small>(размер: ' + esc(sizeName) + ')</small>' : '') + '</h1>' +
+          '<h1 class="tc-pop__title">' + esc(p.n) + '</h1>' +
+          /* Размер — тот же чип-селект, что в карточке (экран 6): по тапу — список размеров
+             (заказчик 16.12.2026: «на экране девять, как поменять размер блюда, если там будет несколько размеров») */
+          (sizeName && p.sizes ? tcSizeBoxHtml(p, sizeName)
+            : (sizeName ? '<small class="tc-size-cap">(размер: ' + esc(sizeName) + ')</small>' : '')) +
           '<span class="tc-pop__spacer"></span>' +
           (card && card.photo ? '<img class="tc-thumb" src="' + card.photo + '" alt="Фото подачи">'
             : '<span class="tc-thumb tc-thumb--none"><span class="material-icons">photo</span></span>') +
@@ -4784,8 +4826,10 @@
       var t = RT.tc;
       if (t.off) return '';
       var pop = t.small ? tcSmallCardHtml() : (t.open ? tcCardHtml() : tcSearchHtml());
-      var dim = !t.full;
-      return (dim ? '<div class="tc-backdrop"></div>' : '') + pop;
+      /* Прозрачный блокировщик под попапом (без заливки — фон экрана не меняется); в full-режиме
+         попап занимает весь кадр и блокировать нечего. */
+      var lock = !t.full;
+      return (lock ? '<div class="tc-backdrop" aria-hidden="true"></div>' : '') + pop;
     }
 
     function tcPaint() {
@@ -4883,9 +4927,9 @@
         compSize: c.compSize ? JSON.parse(JSON.stringify(c.compSize)) : {},
         sz: c.sz ? JSON.parse(JSON.stringify(c.sz)) : {},
         menu: !!c.menu, limit: !!c.limit, fromOrder: !!c.fromOrder, banner: !!c.banner,
-        markNoCard: !!c.markNoCard, small: !!c.small, tab: c.tab || 'tech', full: !!c.full,
+        small: !!c.small, tab: c.tab || 'tech', full: !!c.full,
         ingOpen: c.ingOpen !== false, rowMenu: c.rowMenu || null,
-        demo: !!c.demo, dark: !!c.dark,
+        demo: !!c.demo,
         off: !!c.off, typing: false, fx: null
       };
     }
@@ -4902,12 +4946,7 @@
       /* поиск */
       'tc-search': tcScreen('Поиск · пустой запрос',
         { q: '', type: 'all' },
-        'Поиск открыт: пустой запрос и «все типы» дают список по категориям, а не пустой экран (сценарий, шаг 2). Шапка — название, подпись «вне заказа», закрытие; чипы фильтра со счётчиками; поле 52. На фоне виден рабочий экран — он не подменяется, заказы продолжают поступать.'),
-      /* Вариант экрана 4: попап цвета экрана (заказчик 15.12.2026: «как сам экран в цвет экрана…
-         поменять оттенки всех остальных элементов… с учётом тёмного фона»). */
-      'tc-search-black': tcScreen('Поиск · попап цвета экрана (вариант)',
-        { q: '', type: 'all', dark: true },
-        'Вариант экрана 4: хром попапа — цвет рабочего экрана #121212 (не серый #333). Попап отделён рамкой 1px #616161 и усиленной тенью; блоки внутри — как в базе на тёмном фоне: строки и поле #212121, рамки #616161, разделитель #424242 (тише рамки, как в стоп-листе).'),
+        'Поиск открыт: пустой запрос и «все типы» дают список по категориям, а не пустой экран (сценарий, шаг 2). Шапка — название, подпись «вне заказа», закрытие; чипы фильтра со счётчиками; поле 52. На фоне виден рабочий экран — он не подменяется, заказы продолжают поступать. Позиции без действующей техкарты («Соус томатный», «Пицца «Маргарита»») помечены в строке «нет карты» — предупреждение до открытия (заказчик 17.12.2026).'),
       'tc-name': tcScreen('Поиск · по названию',
         { q: 'курица', type: 'all' },
         'Совпадение по названию: подписи поля нет — сотрудник и так видит, что совпало имя; кухонное название идёт в той же подписи строки (чек-лист 3 и 9).'),
@@ -4937,10 +4976,10 @@
         'Блюдо с размерами — одна строка: сами размеры видны справа в строке и выбираются тапом, карточка при этом не открывается и отдельная строка не появляется (чек-лист 9). Если размеров больше трёх — три чипа и «Ещё» с выпадающим списком.'),
       'tc-size-many': tcScreen('Поиск · много размеров (5)',
         { q: '', type: 'all', demo: true },
-        'Размеров больше трёх: в строке — только три самых популярных (первые в списке) чипа, остальные — в «Ещё»; клик по «Ещё» раскрывает список остальных размеров, выбор из него показывает выбранный размер на чипе «Ещё».'),
-      'tc-nocard': tcScreen('Поиск · пометка «нет карты» (вариант)',
-        { q: 'соус', type: 'all', markNoCard: true },
-        'Вариант необязательной пометки «нет карты» в выдаче (открытый вопрос 3 задачи; данные о наличии карты даёт доработка API — DS-1784). Обязательное поведение и без пометки: сообщение при попытке открыть.'),
+        'Размеров больше трёх: в строке — только три самых популярных (первые в списке) чипа, остальные — в «Ещё»; клик по «Ещё» раскрывает список остальных размеров, выбор из него показывает выбранный размер на чипе «Ещё». С 16.12.2026 позиция «Пицца «Маргарита»» с пятью размерами видна сразу в общем списке (экран 2, tc-search) — этот экран её повторяет.'),
+      'tc-nocard': tcScreen('Поиск · метка «нет карты» в выдаче',
+        { q: 'соус', type: 'all' },
+        'Позиция без действующей техкарты помечена «нет карты» прямо в строке выдачи — до открытия карточки (заказчик 17.12.2026: «нужно сразу метку поставить, что нет тех карты, чтобы люди не жали лишний раз»). Метка — ДС Status (filled): 12/16 500, padding 4/6, r8, фон rgba(255,171,64,.16), текст #ffab40. Позиция остаётся в списке и открывается: в карточке — состояние «Техкарты нет».'),
       'tc-nocat': tcScreen('Поиск · позиция без категории',
         { q: 'бульон', type: 'all' },
         'Позиция без категории показывается отдельной группой «Без категории» и остаётся доступной для выбора — из выдачи не теряется (сценарий, §8).'),
@@ -4966,9 +5005,9 @@
         { q: 'терияки', type: 'prep' },
         'Возврат из карточки к выдаче: запрос «терияки» и фильтр «Заготовки» сохранены — выбирать заново не нужно (чек-лист 15).'),
       /* карточка */
-      'tc-card': tcScreen('Карточка · 1:1 по Figma',
+      'tc-card': tcScreen('Карточка техкарты',
         { open: 'salmon', panel: { serve: true } },
-        'Карточка техкарты 1:1 по Figma (узел 8029:4897): попап 1248×768, шапка 100 (название 28/36, «(размер: 220 г)», чипы «Норма / Пик / Выход»), левая колонка 400 (фото 380×286, панели 48), правая 800 («Ингредиенты»: 6 строк таблицы; «Модификаторы»).'),
+        'Карточка техкарты: попап 1248×768, шапка 100 (название 28/36, «(размер: 220 г)», чипы «Норма / Пик / Выход»), левая колонка 400 (фото 380×286, панели 48), правая 800 («Ингредиенты»: 6 строк таблицы; «Модификаторы»).'),
       'tc-card-size': tcScreen('Карточка · смена размера',
         { open: 'salmon', menu: true, panel: { serve: true } },
         'Смена размера прямо в карточке: тап по «(размер: 220 г)» раскрывает чипы размеров. Содержание и выход меняются на выбранный размер, к поиску возвращаться не нужно (чек-лист 10).'),
@@ -4985,8 +5024,8 @@
         { open: 'teriyaki', exp: { 'ing.1': true, 'ing.1.0': true } },
         'Сценарий, шаг 4: раскрыт «Соус терияки» (2-й уровень), в нём — «Соус чили базовый» (3-й уровень). Иерархия исходного состава сохранена, у каждого уровня свои количества и выход; это не цепочка окон (чек-лист 12, 13).'),
       'tc-card-nokarta': tcScreen('Карточка · составляющая без карты',
-        { open: 'teriyaki', exp: { 'ing.1': true }, markNoCard: true },
-        'Сценарий, шаг 5: «Кунжут» — товар без собственной карты, не раскрывается; пометка «нет карты» (вариант) отличает отсутствие карты от ошибки загрузки (чек-лист 14).'),
+        { open: 'teriyaki', exp: { 'ing.1': true } },
+        'Сценарий, шаг 5: «Кунжут» — товар без собственной карты: строка без шеврона, не раскрывается (чек-лист 14). Статуса «нет карты» в таблице состава нет — он в выдаче поиска: метка «нет карты» в строке списка теперь по умолчанию (заказчик 17.12.2026).'),
       'tc-card-size-none': tcScreen('Карточка · нет карты для размера',
         { open: 'salad', sz: { salad: 1 } },
         'Блюдо с размерами, карта есть только для одного размера: для «Большой порции» — сообщение по общим правилам, состав «Порции» не подставляется и размер не меняется «за сотрудника» (сценарий, ситуация «карта есть только для одного размера»).'),
@@ -5007,7 +5046,7 @@
         'Просмотр из позиции заказа: размер берётся из позиции заказа, смены размера нет; раскрытие состава и модификаторов — как в обычной карточке, стрелки на месте (заказчик 15.12.2026). В задаче добавляется только метрика (чек-лист 11, 20).'),
       'tc-card-small': tcScreen('Малый формат · одна колонка',
         { open: 'salmon', small: true, nw: 1024, nh: 768, tab: 'tech' },
-        'Малый формат (1024×768): карточка в одну колонку с вкладками — вариант Figma «Экран с рецептом на маленьких экранах». Вкладки: Технология, Органолептика, Подача, Ингредиенты, Кбжу, Аллергены.'),
+        'Малый формат (1024×768): карточка в одну колонку с вкладками — вариант «Экран с рецептом на маленьких экранах». Вкладки: Технология, Органолептика, Подача, Ингредиенты, Кбжу, Аллергены.'),
       'tc-search-small': tcScreen('Малый формат · поиск',
         { q: '', type: 'all', nw: 1024, nh: 768 },
         'Малый формат (1024×768): та же выдача поиска без потери строки — название, тип, реквизиты и кнопка размера остаются; элементы не сжимаются ниже тач-минимума (44).')
@@ -5061,7 +5100,7 @@
       t.exp = o.exp ? JSON.parse(JSON.stringify(o.exp)) : {};
       t.modSize = o.modSize ? JSON.parse(JSON.stringify(o.modSize)) : {};
       t.compSize = {}; t.sz = o.sz ? JSON.parse(JSON.stringify(o.sz)) : {};
-      t.rowMenu = o.rowMenu || null; t.markNoCard = !!o.markNoCard;
+      t.rowMenu = o.rowMenu || null;
       t.menu = !!o.menu; t.banner = !!o.banner; t.limit = !!o.limit;
       t.panel = o.panel ? JSON.parse(JSON.stringify(o.panel)) : {};
       t.fx = o.fx || null; t.small = false; t.fromOrder = false; t.ingOpen = true; t.tab = 'tech';
@@ -5151,11 +5190,11 @@
         } },
 
       { t: 'Составляющая без карты',
-        cue: '«Кунжут» — товар без собственной карты: не раскрывается. Пометка отличает отсутствие карты от ошибки загрузки.',
+        cue: '«Кунжут» — товар без собственной карты: строка без шеврона, не раскрывается. В карточке статуса «нет карты» нет — он только в выдаче поиска.',
         ms: 3200,
         run: function () {
           tcStoryState({ q: '223', type: 'dish', sz: { teriyaki: 1 }, open: 'teriyaki',
-            exp: { 'ing.1': true, 'ing.1.0': true }, markNoCard: true });
+            exp: { 'ing.1': true, 'ing.1.0': true } });
         } },
 
       { t: 'Смена размера в карточке',
@@ -5185,10 +5224,10 @@
         ms: 3200,
         run: function () { tcStoryBoard(true); RT.tc.off = true; tcPaint(); } },
 
-      /* Пункт 20 — другой шапки отдельным экраном нет, она живёт здесь
-         (заказчик 11.12.2026: «Экран двадцатый не нужен… в двадцатом пункте прогона»). */
-      { t: 'Другая шапка поиска',
-        cue: 'Тот же поиск с шапкой как у всех: «Тех. карты», поле во всю ширину, крестик справа, линия; группы выдачи — аккордеоном.',
+      /* Пункт 20 — экспаншн-панели (аккордеоны), как панели в правой части стоп-листа v3.
+         (заказчик 16.12.2026: «двадцатый пункт нужно переназвать: не „другая шапка поиска“, а сделать экспаншн-панели-аккордеоны»). */
+      { t: 'Экспаншн-панели — аккордеоны',
+        cue: 'Группы выдачи свёрнуты в экспаншн-панели-аккордеоны — как панели стоп-листа: шапка 48 с шевроном и счётчиком, внутри строки-плашки #212121.',
         ms: 3600,
         run: function () { tcStoryState({ q: '', type: 'all', full: true, fx: 'pop' }); } }
     ];
