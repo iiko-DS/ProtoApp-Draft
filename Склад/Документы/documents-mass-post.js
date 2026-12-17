@@ -189,7 +189,7 @@
     return 'документов';
   }
   function totalText(n, total) {
-    return 'К проведению: ' + n + ' ' + docsWord(n) + ' на ' + fmt(total);
+    return n + ' док. · ' + fmt(total);
   }
   function unique(list) {
     var out = [];
@@ -890,7 +890,9 @@
     KINDS.forEach(function (kind) {
       if (!filter[kind] || !filter[kind].length) return;
       var label = kindLabel(kind);
-      var chipLabel = filter[kind].length > 1 ? label + ': ' + filter[kind].length : label;
+      var chipLabel = filter[kind].length > 1
+        ? label + ': ' + filter[kind].length
+        : label + ': ' + chipText(kind, filter[kind][0]);
       var chip = filterChip(chipLabel, 'Снять фильтр «' + label + '»', function () {
         var idx = Array.prototype.indexOf.call(host.children, chip);
         filter[kind] = [];
@@ -965,7 +967,10 @@
     if (sc) sc.textContent = n;
     var clr = document.getElementById('btnClearSel');
     if (clr) clr.hidden = !hasSel;
-    btn.hidden = !hasSel;
+    /* пустой отбор (под фильтром нет черновиков): кнопка «Провести: 0» видна, но недоступна,
+       чтобы подсказка причины читалась на самой кнопке */
+    var zeroReason = headerFilter && anyFilterActive() && !drafts().length && rows.length > 0;
+    btn.hidden = !hasSel && !zeroReason;
     $('#tabActive').textContent = 'Активные (' + rows.length + ')';
     updateTotals(rows);
     if (restoreFilters) fitQuickFields();
@@ -2362,9 +2367,16 @@
     }
     if (dlg) dlg.focus();
   }
-  function close(id) {
+  function close(id, silent) {
     var o = document.getElementById(id);
+    var wasOpen = !!(o && o.classList.contains('is-open'));
     if (o) o.classList.remove('is-open');
+    /* после закрытия итога проведения оставшиеся черновики снова отмечены */
+    if (wasOpen && !silent && id === 'ovSummary') {
+      selectedIds = {};
+      selectAllDrafts();
+      render();
+    }
   }
 
   /* ── состояния экрана ──────────────────────────────────────────────────── */
@@ -2420,10 +2432,10 @@
     closeColMenu();
     closeCreateMenu();
     closeColFilterMenu();
-    close('ovCheck');
+    close('ovCheck', true);
     closePanelCheck();
     closeFiltersPanel();
-    close('ovSummary');
+    close('ovSummary', true);
     hideSnack();
     var runBox = document.getElementById('runProgress');
     if (runBox) runBox.hidden = true;
@@ -2434,8 +2446,10 @@
     } else if (id === 'check' && counter()) {
       if (panelHost()) openPanelCheckV1(); else openCheck();
     } else if ((id === 'progress' || id === 'progressbar') && counter()) {
-      /* кадр загрузки: снекбар ДС со счётчиком и полосой, без автозавершения */
+      /* кадр загрузки: снекбар ДС со счётчиком и полосой, без автозавершения; на время показа
+         проведение считается активным — кнопка «Провести: N» недоступна */
       prepareRun();
+      runActive = true;
       var shown = Math.max(1, Math.round(willPost.length * 0.44));
       willPost.slice(0, shown).forEach(function (d) { d.st = 'posted'; });
       render();
