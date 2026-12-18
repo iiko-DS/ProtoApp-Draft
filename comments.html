@@ -203,12 +203,16 @@
   var lastEventTime = 0;
   var seenEvents = {};
   var es = null;
+  var busBlockUntil = 0;
+  var liveBlockUntil = 0;
+  var liveDelay = 30000;
+  var liveTimer = null;
   var serverState = 'подключение…';
   var filter = 'open';
   var query = '';
   var facet = { project: '' };
   var selected = {};     /* id → true: выбранные комментарии для массовых действий */
-  var REALTIME_MS = 15000;
+  var REALTIME_MS = 30000;
 
   var listEl = document.getElementById('list');
 
@@ -383,13 +387,21 @@
     });
     return out;
   }
-  function busPublish(ev) {
+  function busPublish(ev, force) {
     if (!BUS) return Promise.resolve(false);
+    if (!force && Date.now() < busBlockUntil) return Promise.resolve(false);
     return fetchTimeout(BUS, {
       method: 'POST',
       headers: { 'content-type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify(ev)
-    }, 20000).then(function (r) { return r.ok; }).catch(function () { return false; });
+    }, 20000).then(function (r) {
+      if (r.ok) { busBlockUntil = 0; return true; }
+      busBlockUntil = Date.now() + (r.status === 429 ? 60000 : r.status >= 500 ? 20000 : 30000);
+      return false;
+    }, function () {
+      busBlockUntil = Date.now() + 15000;
+      return false;
+    });
   }
   function queueEvent(ev) {
     var a = readOutbox();
@@ -397,13 +409,14 @@
     if (a.length > 200) a = a.slice(-200);
     writeOutbox(a);
   }
-  function flushQueue() {
+  function flushQueue(force) {
     var list = readOutbox();
     if (!list.length || !BUS) return Promise.resolve(false);
+    if (!force && Date.now() < busBlockUntil) return Promise.resolve(false);
     var changed = false;
     return list.reduce(function (p, ev) {
       return p.then(function () {
-        return busPublish(ev).then(function (ok) {
+        return busPublish(ev, force).then(function (ok) {
           if (!ok) return;
           changed = true;
           var rest = readOutbox();
@@ -414,12 +427,12 @@
       });
     }, Promise.resolve()).then(function () { return changed; });
   }
-  function pushOne(c, page) {
+  function pushOne(c, page, force) {
     if (!c) return Promise.resolve(false);
     if (page && !c.page) c.page = page;
     if (!c.updatedAt) c.updatedAt = c.createdAt || new Date().toISOString();
     var payload = payloadOf(c);
-    return busPublish({ v: 1, op: 'put', c: payload }).then(function (ok) {
+    return busPublish({ v: 1, op: 'put', c: payload }, force).then(function (ok) {
       if (ok) {
         cloud[c.id] = payload;
         serverState = 'подключён';
@@ -497,6 +510,7 @@
   function loadConfig() {
     var q = new URLSearchParams(location.search).get('api');
     if (q) { BUS = q.trim(); return Promise.resolve(); }
+    if (location.protocol === 'file:') return Promise.resolve();
     return fetchTimeout('comments/config.json?t=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
@@ -542,26 +556,44 @@
       })
       .catch(function () { serverState = 'недоступен'; return false; });
   }
+  function scheduleLive(delay) {
+    if (liveTimer) clearTimeout(liveTimer);
+    liveTimer = setTimeout(function () {
+      liveTimer = null;
+      if (document.hidden) { scheduleLive(30000); return; }
+      subscribeLive();
+    }, Math.max(1000, delay));
+  }
   function subscribeLive() {
     if (!BUS || typeof EventSource === 'undefined') return;
-    if (es) { try { es.close(); } catch (e) {} es = null; }
+    if (es) return;
+    if (Date.now() < liveBlockUntil) { scheduleLive(liveBlockUntil - Date.now()); return; }
     var since = lastEventTime ? String(lastEventTime) : '12h';
-    try { es = new EventSource(BUS + '/sse?since=' + encodeURIComponent(since)); } catch (e) { es = null; return; }
-    es.onopen = function () { serverState = 'подключён'; render(); };
+    try { es = new EventSource(BUS + '/sse?since=' + encodeURIComponent(since)); } catch (e) { es = null; liveBlockUntil = Date.now() + liveDelay; scheduleLive(liveDelay); return; }
+    es.onopen = function () { serverState = 'подключён'; liveDelay = 30000; render(); };
     es.onmessage = function (e) {
       var msg = null;
       try { msg = JSON.parse(e.data); } catch (err) { return; }
       handleBusMessage(msg);
     };
-    es.onerror = function () { serverState = 'недоступен'; render(); };
+    es.onerror = function () {
+      try { es.close(); } catch (err) {}
+      es = null;
+      serverState = 'недоступен';
+      liveBlockUntil = Date.now() + liveDelay;
+      scheduleLive(liveDelay);
+      liveDelay = Math.min(liveDelay * 2, 300000);
+      render();
+    };
   }
   /* локальные неотправленные (оффлайн / другой браузер) досылаем сами, как только шина доступна */
-  function flushPending() {
+  function flushPending(force) {
+    if (!force && Date.now() < busBlockUntil) return Promise.resolve(false);
     var pend = readLocal().filter(function (r) { return r.c.synced !== true; });
     if (!pend.length) return Promise.resolve(false);
     return pend.reduce(function (p, rec) {
       return p.then(function (any) {
-        return pushOne(rec.c, rec.page).then(function (ok) {
+        return pushOne(rec.c, rec.page, force).then(function (ok) {
           if (!ok) return any;
           var arr = readPage(rec.page);
           arr.forEach(function (x) { if (x.id === rec.c.id) { x.synced = true; delete x.syncError; } });
@@ -788,7 +820,7 @@
     }
 
     var groups = {};
-    visible.forEach(function (r) { (groups[r.page] = groups[r.page] || []).push(r); });
+    visible.forEach(function (r) { var g = String(r.page || '').split('?')[0]; (groups[g] = groups[g] || []).push(r); });
     Object.keys(groups).sort().forEach(function (page) {
       var items = groups[page].sort(function (a, b) { return String(b.c.createdAt).localeCompare(String(a.c.createdAt)); });
       var box = document.createElement('section');
@@ -1122,7 +1154,7 @@
       out.push({
         id: c.id || ('imp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7)),
         page: pg,
-        anchor: c.anchor && c.anchor.quote ? c.anchor : { quote: pageTitle(pg) },
+        anchor: c.anchor && (c.anchor.quote || c.anchor.scope === 'page') ? c.anchor : { quote: pageTitle(pg) },
         author: c.author || 'импорт',
         body: String(c.body != null ? c.body : c.text),
         createdAt: c.createdAt || (c.ts ? new Date(c.ts).toISOString() : new Date().toISOString()),
@@ -1166,7 +1198,6 @@
     if (busy) return Promise.resolve();
     busy = true;
     return loadRemote(forceSnap)
-      .then(function () { return pollEvents(); })
       .then(function () { return flushPending(); })
       .then(function () { return flushQueue(); })
       .then(function () { busy = false; render(); }, function () { busy = false; render(); });
@@ -1236,7 +1267,7 @@
     allRecords().filter(matches).forEach(function (r) { if (on) selected[r.c.id] = true; else delete selected[r.c.id]; });
     render();
   });
-  document.querySelector('[data-act=refresh]').addEventListener('click', function () { refresh(true).then(function () { toast('Обновлено'); }); });
+  document.querySelector('[data-act=refresh]').addEventListener('click', function () { busBlockUntil = 0; liveBlockUntil = 0; refresh(true).then(function () { toast('Обновлено'); }); });
   document.querySelector('[data-act=export]').addEventListener('click', exportAll);
   var file = document.querySelector('.c-head input[type=file]');
   document.querySelector('[data-act=import]').addEventListener('click', function () { file.click(); });
@@ -1254,19 +1285,22 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
   window.addEventListener('scroll', closeMenu, true);
   window.addEventListener('resize', closeMenu);
-  window.addEventListener('online', function () { refresh(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && (!es || es.readyState !== 1)) refresh(); });
+  window.addEventListener('online', function () { busBlockUntil = 0; liveBlockUntil = 0; refresh(); if (!es) subscribeLive(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      loadRemote(false).then(render);
+      if (!es && Date.now() >= liveBlockUntil) subscribeLive();
+    }
+  });
 
-  var LOCAL_ONLY = location.protocol === 'file:';
+  var LOCAL_ONLY = false;
   BUS = DEFAULT_BUS;
-  try { SNAPSHOT_URL = new URL('comments/data.json', location.href).href; } catch (e) {}
+  try {
+    SNAPSHOT_URL = location.protocol === 'file:'
+      ? 'https://iiko-ds.github.io/ProtoApp-Draft/comments/data.json'
+      : new URL('comments/data.json', location.href).href;
+  } catch (e) {}
   try { migrateLegacyLocal(); } catch (e) {}
-  if (LOCAL_ONLY) {
-    BUS = '';
-    serverState = 'локальный файл (без облака)';
-    render();
-    return;
-  }
   render();
   refresh(true).then(function () { subscribeLive(); });
   loadConfig();
@@ -1275,7 +1309,8 @@
     if (busy || document.hidden) return;
     flushPending();
     flushQueue();
-    if (!es || es.readyState !== 1) refresh();
+    loadRemote(false).then(render);
+    if (!es && Date.now() >= liveBlockUntil) subscribeLive();
   }, REALTIME_MS);
 })();
 </script>
