@@ -55,10 +55,16 @@ let port;
 const errorsLog = [];
 let errSink = [];
 let externalIgnored = 0;
+const requestUrls = new Map();
+const isExternalFont = (url) => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(String(url || ''));
 
 function collectErrors() {
   const out = [];
   for (const e of b.cdp.events) {
+    if (e.method === 'Network.requestWillBeSent' && e.params.request) {
+      requestUrls.set(e.params.requestId, e.params.request.url);
+      continue;
+    }
     if (e.method === 'Runtime.exceptionThrown') {
       const d = e.params.exceptionDetails;
       const desc = (d.exception && (d.exception.description || d.exception.value)) || d.text || 'exception';
@@ -70,15 +76,20 @@ function collectErrors() {
       const en = e.params.entry;
       if ((en.url && /ntfy\.envs\.net/.test(en.url)) || /Failed to load resource.*\b429\b/.test(en.text || '')) { externalIgnored++; continue; }
       if (/favicon\.ico/.test(en.url || '') || /favicon\.ico/.test(en.text || '')) continue;
+      if (isExternalFont(en.url) || /fonts\.(googleapis|gstatic)\.com/.test(en.text || '')) { externalIgnored++; continue; }
       out.push('log: ' + en.text + (en.url ? ' @ ' + en.url : ''));
     } else if (e.method === 'Network.responseReceived' && e.params.response.status >= 400) {
       const r = e.params.response;
       if (/ntfy\.envs\.net/.test(r.url || '')) { externalIgnored++; continue; }
       if (/\/favicon\.ico(\?|$)/.test(r.url || '')) continue;
+      if (isExternalFont(r.url)) { externalIgnored++; continue; }
       out.push('http ' + r.status + ': ' + r.url);
     } else if (e.method === 'Network.loadingFailed' && !e.params.canceled &&
                !/ERR_ABORTED/.test(e.params.errorText || '')) {
-      out.push('network: ' + (e.params.errorText || 'failed'));
+      const url = requestUrls.get(e.params.requestId) || '';
+      requestUrls.delete(e.params.requestId);
+      if (isExternalFont(url)) { externalIgnored++; continue; }
+      out.push('network: ' + (e.params.errorText || 'failed') + (url ? ' @ ' + url : ''));
     }
   }
   b.cdp.events.length = 0;
@@ -146,14 +157,16 @@ async function main() {
       layoutSteps: ${JSON.stringify(planStates)} };
   })()`);
   facts.registry = { layouts: registry.layoutSteps.length, screens: registry.screens.length, order: registry.order.length, docs: registry.docs.length };
-  check('registry', 'Количество состояний layouts.js = SCREENS = SCREEN_ORDER = DOC',
-    registry.layoutSteps.length === registry.screens.length &&
+  const hiddenStates = ['story-context'];
+  const visibleScreens = sorted(registry.screens.filter((s) => !hiddenStates.includes(s)));
+  check('registry', 'Количество состояний: layouts.js + скрытые = SCREENS = SCREEN_ORDER = DOC',
+    registry.layoutSteps.length + hiddenStates.length === registry.screens.length &&
     registry.screens.length === registry.order.length &&
     registry.screens.length === registry.docs.length &&
     new Set(registry.screens).size === registry.screens.length,
-    `layouts=${registry.layoutSteps.length}, screens=${registry.screens.length}, order=${registry.order.length}, docs=${registry.docs.length}`);
-  check('registry', 'Набор состояний layouts.js совпадает со SCREENS',
-    eq(sorted(registry.layoutSteps), sorted(registry.screens)), 'diff=' + JSON.stringify(registry.layoutSteps.filter((s) => !registry.screens.includes(s))));
+    `layouts=${registry.layoutSteps.length}, hidden=${hiddenStates.length}, screens=${registry.screens.length}, order=${registry.order.length}, docs=${registry.docs.length}`);
+  check('registry', 'Набор состояний layouts.js совпадает с видимыми SCREENS (скрытые доступны по ?state=)',
+    eq(sorted(registry.layoutSteps), visibleScreens), 'diff=' + JSON.stringify(registry.layoutSteps.filter((s) => !registry.screens.includes(s))));
   check('registry', 'Набор состояний SCREEN_ORDER совпадает со SCREENS',
     eq(sorted(registry.order), sorted(registry.screens)));
   check('registry', 'Каждое состояние имеет описание в DOC',
@@ -538,7 +551,7 @@ async function main() {
 
   // ── 7.5. Прогон сценариев: общий рельс базы и кнопки в шапке панели ревью (как в других KDS-прототипах) ──
   await goto(`${baseUrl}?state=story`, 300);
-  let story0 = await evalJson(`(() => { const rail = document.getElementById('planStoryRail'); const boards = rail && rail.parentElement; const fit = boards && boards.querySelector(':scope > .kds-fit'); const bar = document.querySelector('.dsr-bar .kds-show-bar'); const items = [...document.querySelectorAll('.kds-rail__item')]; const on = items.find(x => x.classList.contains('is-on')); const css = items[0] ? getComputedStyle(items[0]) : null; const rcs = rail ? getComputedStyle(rail) : null; return { view: !!document.querySelector('.kds-view'), show: document.body.classList.contains('show-mode'), rail: !!rail, sibling: !!(rail && fit && rail.parentElement === fit.parentElement), steps: items.length, on: items.filter(x => x.classList.contains('is-on')).length, title: on ? on.textContent.replace(/\\s+/g, ' ').trim() : '', barBtns: bar ? bar.querySelectorAll('button').length : 0, darkRail: !!document.querySelector('.plan-story-rail'), itemColor: css ? css.color : null, itemBg: on ? getComputedStyle(on).backgroundColor : null, railBg: rcs ? rcs.backgroundColor : null }; })()`);
+  let story0 = await evalJson(`(() => { const rail = document.getElementById('planStoryRail'); const boards = rail && rail.parentElement; const fit = boards && boards.querySelector(':scope > .kds-fit'); const bar = document.querySelector('.dsr-bar .kds-show-bar'); const items = [...document.querySelectorAll('.kds-rail__item')]; const on = items.find(x => x.classList.contains('is-on')); const css = items[1] ? getComputedStyle(items[1]) : null; const rcs = rail ? getComputedStyle(rail) : null; return { view: !!document.querySelector('.kds-view'), show: document.body.classList.contains('show-mode'), rail: !!rail, sibling: !!(rail && fit && rail.parentElement === fit.parentElement), steps: items.length, on: items.filter(x => x.classList.contains('is-on')).length, title: on ? on.textContent.replace(/\\s+/g, ' ').trim() : '', barBtns: bar ? bar.querySelectorAll('button').length : 0, darkRail: !!document.querySelector('.plan-story-rail'), itemColor: css ? css.color : null, itemBg: on ? getComputedStyle(on).backgroundColor : null, railBg: rcs ? rcs.backgroundColor : null }; })()`);
   check('interactions', 'story: общий рельс базы kds-rail справа от кадра, кнопки пауза/стоп/заново в .dsr-bar, без отдельного тёмного рельса',
     story0.view && story0.show && story0.rail && story0.sibling && story0.steps === 12 && story0.on === 1 && story0.barBtns === 3 && !story0.darkRail &&
     story0.itemColor === 'rgb(51, 51, 51)' && story0.itemBg === 'rgb(235, 235, 235)' && story0.railBg === 'rgba(0, 0, 0, 0)',
