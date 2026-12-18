@@ -1,8 +1,8 @@
 /* Реестр панели ревью (ds-review.js) — папка _prototype.
    Прототип «КДС · План по заблаговременным заказам» (Jira PB-8536 «Дизайн: план по
    заблаговременным заказам на кухонном экране WebKDS», ТЗ — KDS/Plan/pb8536-plan-tz.md).
-   Один файл kds-plan.html: 17 состояний, переключаются панелью «Экраны» (?state=<id>);
-   в контенте ссылок-переключателей нет. */
+   Один файл kds-plan.html: 16 состояний в панели «Экраны» (?state=<id>); story-context скрыт
+   из списка (открывается по ?state=story-context); в контенте ссылок-переключателей нет. */
 window.dsLayouts = {
   проект: 'КДС · План по заблаговременным заказам',
   задача: {
@@ -27,7 +27,6 @@ window.dsLayouts = {
     { file: 'kds-plan.html', state: 'plan-snapshot', title: '13. План · снимок времени (на согласование)' },
     { file: 'kds-plan.html', state: 'plan-columns', title: '14. План · разделители колонок, вариант Б (на согласование)' },
     { file: 'kds-plan.html', state: 'story', title: '15. Прогон сценариев · основной (общий рельс kds-rail)' },
-    { file: 'kds-plan.html', state: 'story-hour', title: '16. Прогон · смена часа и границы окна' },
-    { file: 'kds-plan.html', state: 'story-context', title: '17. Прогон · сохранение контекста' }
+    { file: 'kds-plan.html', state: 'story-hour', title: '16. Прогон · смена часа и границы окна' }
   ]
 };
