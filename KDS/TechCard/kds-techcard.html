@@ -32,6 +32,7 @@
   техкарты (по Figma и по сценарию) → состояния карточки → карта из заказа → малый формат.
 -->
 <script src="../../../Design-System/connect.js?v=3" data-no-header data-no-sidenav defer></script>
+<link rel="stylesheet" href="../_shared/kds-topbar.css">
 <style>
     /* Тач-курсор ДС (как в мобильных макетах): внутри панели планшета системный курсор
        скрыт, вместо него живой полупрозрачный синий кружок 44×44, следует за мышью;
@@ -148,73 +149,6 @@
   [disabled], [aria-disabled="true"] { cursor: default; }
   .kds-board, .kds-posters { touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 
-  /* ── Шапка экрана: Figma «Header» 1280×44, pad 12/16/8/16, внешний зазор 32,
-        списки 24, иконка→текст 8, счётчики 14 (внутри 6), текст Medium 16/24 ls .5 ── */
-  .kds-topbar { position: absolute; top: 0; left: 0; right: 0; height: 44px; padding: 12px 16px 8px; display: flex; align-items: center; gap: 32px; z-index: 6; }
-  .kds-tb-lists { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 24px; }
-  .kds-tb-list { display: flex; align-items: center; gap: 8px; height: 24px; flex: 0 0 auto; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; color: #fff; white-space: nowrap; }
-  .kds-tb-list .material-icons { font-size: 20px; width: 24px; text-align: center; color: var(--kds-text-2); flex: 0 0 auto; }
-  /* Адаптив (как Figma «Header»): название ресторана — сжимаемый слот, обрезается с эллипсисом
-     и не наезжает на счётчики; остальные элементы списка не сжимаются */
-  .kds-tb-rest { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-  .kds-tb-pick { min-width: 0; }
-  .kds-tb-pick [data-val] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .kds-tb-chev { font-size: 20px !important; width: 24px !important; margin-left: 0; flex: 0 0 auto; }
-  .kds-tb-states { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; margin-left: auto; }
-  /* Иконка «Тех. карты» в шапке — обычная кнопка списка шапки (как «Стоп-лист»), только без текста;
-     цвет — жёлтый акцент КДС (заказчик 10.12.2026: «иконку тех карты сделай желтой»);
-     отступ справа — как у «Стоп-листа» до синего счётчика (20 + gap 12 = 32) */
-  .kds-tb-mode { padding: 0; margin-right: 20px; }
-  .kds-tb-mode .material-icons { color: var(--kds-ic-warning); }
-  /* Отступ «Стоп-листа» до счётчиков — как в стоп-листе v3 (`.kds-tb-states > [data-stopbtn]`) */
-  .kds-tb-states > [data-stopbtn] { margin-right: 20px; }
-  .kds-tb-state { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; white-space: nowrap; }
-  .kds-tb-state b { font-variant-numeric: tabular-nums; }
-  .kds-tb-state .material-icons { font-size: 20px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; }
-  .kds-tb-ico { flex: 0 0 24px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; }
-  .kds-svg-ico { width: 20px; height: 20px; flex: 0 0 auto; display: block; }
-  .kds-tb-state--clock .kds-svg-ico { color: #616161; }
-  .kds-tb-state--accent { color: var(--kds-ic-accent); }
-  .kds-tb-state--negative { color: var(--kds-ic-negative); }
-  .kds-tb-state--positive { color: var(--kds-ic-positive); }
-  .kds-tb-state--clock { color: #fff; }
-  .kds-tb-state--clock .material-icons { color: var(--kds-text-2); }
-  .kds-tb-icons { flex: 0 0 auto; display: flex; align-items: center; gap: 16px; }
-  /* ── Шапка мобильного кадра (Figma «Header» 375×56): одна строка — две группы,
-        внутри групп 8, между группами свободное место. Текст, часы и счётчики скрыты,
-        вместо счётчиков — одна кнопка метрик ── */
-  .kds-view--mob .kds-topbar { height: 44px; padding: 12px 12px 8px; gap: 16px; }
-  .kds-view--mob .kds-tb-lists,
-  .kds-view--mob .kds-tb-states,
-  .kds-view--mob .kds-tb-icons { display: contents; }
-  .kds-view--mob .kds-tb-list { width: auto; flex: 0 0 auto; height: 40px; padding: 0; gap: 8px;
-    font-size: 0; letter-spacing: 0; background: transparent; }
-  .kds-view--mob .kds-tb-list[data-clock] { display: none; }
-  .kds-view--mob .kds-tb-list [data-val] { display: none; }
-  .kds-view--mob .kds-tb-list.kds-tb-pick { background: transparent; }
-  .kds-view--mob .kds-tb-list.kds-tb-rest { width: auto; flex: 0 0 auto; padding: 0; gap: 8px; }
-  .kds-topbar .material-icons { width: 24px; height: 24px; font-size: 24px; }
-  .kds-topbar .kds-tb-state .material-icons,
-  .kds-topbar .kds-iconbtn .material-icons { width: 24px; height: 24px; font-size: 24px; }
-  .kds-topbar .kds-tb-chev { width: 24px !important; height: 24px; font-size: 24px !important; }
-  .kds-topbar .kds-svg-ico { width: 24px !important; height: 24px !important; }
-  .kds-topbar .kds-tb-ico { flex: 0 0 24px; width: 24px; height: 24px; }
-  .kds-view--mob .kds-tb-chev { display: none; }
-  .kds-view--mob .kds-tb-states [data-filter] { display: none; }
-  .kds-view--mob .kds-tb-states .kds-tb-state--clock { width: auto; height: 40px; margin-left: auto;
-    justify-content: center; gap: 0; padding: 0; background: transparent; }
-  .kds-view--mob .kds-tb-states .kds-tb-state--clock b { display: none; }
-  .kds-view--mob .kds-tb-icons .kds-iconbtn { width: 24px; height: 40px; padding: 0; background: transparent; }
-  .kds-iconbtn {
-    position: relative;
-    flex: 0 0 auto; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 0;
-    background: transparent; color: var(--kds-text-2); display: flex; align-items: center; justify-content: center;
-  }
-  .kds-iconbtn::after { content: ''; position: absolute; inset: -10px; }
-  .kds-iconbtn:active { background: rgba(255, 255, 255, .1); border-radius: 8px; }
-  .kds-iconbtn .material-icons { font-size: 20px; flex: 0 0 auto; }
-  .kds-iconbtn--power .material-icons { font-size: 18px; }
-  .kds-iconbtn--power { color: var(--kds-ic-accent); }
 
   .kds-board {
     position: absolute; top: 48px; left: var(--ds-space-4x, 16px); right: var(--ds-space-4x, 16px); bottom: 74px;
@@ -1383,6 +1317,7 @@
   .tc-pop--alt .tc-pop__body { padding: 0 16px 16px; }
 
 </style>
+<script src="../_shared/kds-topbar.js"></script>
 </head>
 <body>
   <div id="kdsHost" class="kds-host"></div>
@@ -2836,29 +2771,7 @@
       var mob = w <= 480;
       return '<div class="kds-view' + (w <= 760 ? ' kds-view--narrow' : '') + (mob ? ' kds-view--mob' : '') + '" style="width:' + w + 'px;height:' + h + 'px">' +
         '<div class="kds-zoom">' +
-        '<div class="kds-topbar">' +
-          '<div class="kds-tb-lists">' +
-            '<span class="kds-tb-list" data-clock>' + nowHHMM() + '</span>' +
-            '<button class="kds-tb-list kds-tb-pick" type="button" data-select="term"><span class="material-icons">monitor</span><span data-val>Имя терминала</span></button>' +
-            '<button class="kds-tb-list kds-tb-pick kds-tb-rest" type="button" data-select="rest"><span class="material-icons">person</span><span data-val>Константинопольский</span><span class="kds-tb-chev material-icons">keyboard_arrow_down</span></button>' +
-            /* Шапка — дословно как в стоп-листе v3 (`?state=base`, ordersTopbarHtml): та же разметка
-               и те же иконки счётчиков; входы «Тех. карты» (иконка) и «Стоп-лист» — первыми в группе. */
-            '<span class="kds-tb-states">' +
-              (cfg.tcEntry === 'head'
-                ? '<button class="kds-tb-list kds-tb-pick kds-tb-mode" type="button" data-tc="mode" aria-label="Поиск техкарт"><span class="material-icons">chef_hat</span></button>' +
-                  '<button class="kds-tb-list kds-tb-pick" type="button" data-stopbtn data-act="stoplist"><span class="material-icons">block</span><span data-val>Стоп-лист</span></button>'
-                : '') +
-              (cfg.stat ? '<button class="kds-tb-state kds-tb-state--accent" type="button" data-filter="run"><span class="kds-tb-ico">' + svgIco('clock_loader_40', 24, 2) + '</span><b data-cnt="run">12</b></button>' +
-                '<button class="kds-tb-state kds-tb-state--negative" type="button" data-filter="over"><span class="kds-tb-ico"><span class="material-icons">info</span></span><b data-cnt="over">2</b></button>' +
-                '<button class="kds-tb-state kds-tb-state--positive" type="button" data-filter="done"><span class="kds-tb-ico"><span class="material-icons">check_circle</span></span><b data-cnt="done">8</b></button>' : '') +
-              '<button class="kds-tb-state kds-tb-state--clock" type="button" data-pop="metrics"><span class="kds-tb-ico">' + svgIco('schedule_time', 24, 2) + '</span><b data-cnt="avg">14:32</b></button>' +
-            '</span>' +
-          '</div>' +
-          '<div class="kds-tb-icons">' +
-            '<button class="kds-iconbtn kds-iconbtn--power" type="button" data-act="power"><span class="material-icons">power_settings_new</span></button>' +
-            '<button class="kds-iconbtn" type="button" data-pop="settings"><span class="material-icons">settings</span></button>' +
-          '</div>' +
-        '</div>' +
+        KDSTopbar.base({ time: nowHHMM(), stat: cfg.stat, extra: (cfg.tcEntry === 'head' ? '<button class="kds-tb-list kds-tb-pick kds-tb-mode" type="button" data-tc="mode" aria-label="Поиск техкарт">' + KDSTopbar.ico('chef_hat') + '</button>' + '<button class="kds-tb-list kds-tb-pick" type="button" data-stopbtn data-act="stoplist">' + KDSTopbar.ico('block') + '<span data-val>Стоп-лист</span></button>' : '') }) +
         body +
         '<div class="kds-scrollstrip"><div class="kds-scrollstrip__thumb"></div></div>' +
         '<div class="kds-vscroll"><div class="kds-vscroll__track"><div class="kds-vscroll__knob"></div></div></div>' +
@@ -5385,6 +5298,6 @@
   })();
   </script>
   <script src="../../_prototype/measure.js"></script>
-  <script src="../../../Design-System/components-web/guide/comments.js?v=4" data-page="proto/KDS/TechCard/kds-techcard.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
+  <script src="../../../Design-System/components-web/guide/comments.js?v=5" data-page="proto/KDS/TechCard/kds-techcard.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>
