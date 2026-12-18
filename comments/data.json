@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updatedAt": "2026-12-16T23:31:46.619Z",
- "lastEventTime": 1797434336,
+ "updatedAt": "2026-12-18T08:52:03.030Z",
+ "lastEventTime": 1797583879,
  "comments": [
   {
    "id": "leg-c17972578428814iqr",
@@ -105,6 +105,23 @@
    "done": true,
    "updatedAt": "2026-12-16T15:18:43.746Z",
    "doneAt": "2026-12-16T15:18:43.746Z"
+  },
+  {
+   "id": "c-mxspazz3-f7yko",
+   "page": "proto/Склад/Документы/documents-mass-post.html",
+   "anchor": {
+    "blockId": "#frame",
+    "quote": "менты",
+    "prefix": "\n\n  \n    \n      \n        \n          Доку",
+    "suffix": "\n        \n      \n    \n    \n      \n      ",
+    "startOffset": 40
+   },
+   "author": "без имени",
+   "createdAt": "2026-12-18T08:03:03.710Z",
+   "updatedAt": "2026-12-18T08:08:34.194Z",
+   "body": "Тест",
+   "done": false,
+   "doneAt": null
   }
  ],
  "deleted": {
