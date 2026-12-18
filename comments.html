@@ -820,7 +820,7 @@
     }
 
     var groups = {};
-    visible.forEach(function (r) { (groups[r.page] = groups[r.page] || []).push(r); });
+    visible.forEach(function (r) { var g = String(r.page || '').split('?')[0]; (groups[g] = groups[g] || []).push(r); });
     Object.keys(groups).sort().forEach(function (page) {
       var items = groups[page].sort(function (a, b) { return String(b.c.createdAt).localeCompare(String(a.c.createdAt)); });
       var box = document.createElement('section');
