@@ -211,6 +211,11 @@
     .sv-comments { margin: 4px 0 0; font-size: 12px; line-height: 18px; color: var(--sv-text-2); }
     .sv-analytics-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
     .sv-empty { padding: 24px; text-align: center; color: var(--sv-text-2); font-size: 14px; }
+    .sv-fix-cell { text-align: center; vertical-align: middle; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--sv-text-2); }
+    .sv-fix-mark { font-weight: 700; font-size: 14px; }
+    .sv-fix-mark--done { color: #2e7d32; }
+    .sv-fix-mark--ok { color: #9e9e9e; }
+    .sv-legend { margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--sv-text-2); background: #f5f9ff; border: 1px solid var(--sv-border); border-radius: 8px; padding: 8px 12px; }
     .sv-note { margin-top: 24px; font-size: 12px; line-height: 16px; color: #9e9e9e; }
   </style>
 </head>
@@ -243,6 +248,12 @@
     <section id="view-analytics" hidden>
       <div id="sv-analytics"><p class="sv-empty">Загружаем ответы из GitHub…</p></div>
       <p class="sv-summary" id="sv-summary"></p>
+      <p class="sv-legend">
+        <b>Как читать «Исправлено»:</b>
+        <span class="sv-fix-mark sv-fix-mark--done">✔</span> — за этот ответ проголосовали <b>2 и более</b> человека, правка внесена в компоненты (дата — когда);
+        <span class="sv-fix-mark sv-fix-mark--ok">✓</span> — за этот ответ <b>2 и более</b> голоса, проверено и оставлено как сейчас (дата — когда проверено);
+        <b>пусто</b> — за один ответ 2 голосов нет, решения нет.
+      </p>
       <div class="sv-files" id="sv-files-list"></div>
       <div class="sv-analytics-actions">
         <button type="button" class="sv-btn sv-btn--outlined" id="sv-gh-load">Обновить из GitHub</button>
@@ -328,6 +339,34 @@
         desc: 'Badge на мобиле не меняется: Counter 19×18, точка 8×8. Status: на мобиле Filled 32 (паддинги 6/8, иконка 20) и подпись 14/20; на десктопе — 24 и 12/16. Шаг Stepper: на десктопе 24, на мобиле 48.',
         options: ['Меняется на мобиле — как сейчас', 'Остаётся как на десктопе'] }
     ];
+
+    /* ── Что исправлено по итогам анкеты (04.12.2026) ──────────
+       Галочка ставится в строке того варианта, который выбрали 2+ человека:
+       mark — ✔ правка внесена / ✓ проверено, оставлено как сейчас;
+       date — дата правки. */
+    var FIXES = {
+      q1:    { mark: '✔', decide: '44 px — как сейчас', date: '04.12.2026' },
+      q5:    { mark: '✔', decide: '24 px — все иконки одинаковые', date: '04.12.2026' },
+      q12:   { mark: '✔', decide: '12 px — единое', date: '04.12.2026' },
+      q10:   { mark: '✓', decide: '8', date: '04.12.2026' },
+      q14:   { mark: '✓', decide: '1 строка с многоточием', date: '04.12.2026' },
+      q11:   { mark: '✓', decide: '100 % ширины контейнера', date: '04.12.2026' },
+      q7:    { mark: '✓', decide: 'Как сейчас: от 8 до 16', date: '04.12.2026' },
+      q18:   { mark: '✓', decide: 'Как сейчас: полосы скрыты', date: '04.12.2026' },
+      q21:   { mark: '✓', decide: 'На всю ширину, высота — по содержимому', date: '04.12.2026' },
+      q20:   { mark: '✓', decide: 'Шторка снизу — как сейчас', date: '04.12.2026' },
+      q4:    { mark: '✔', decide: '48 px — как на десктопе', date: '04.12.2026' },
+      q3:    { mark: '✓', decide: 'Как в компонентах: List 72', date: '04.12.2026' },
+      btnh:  { mark: '✓', decide: '44 px — как сейчас', date: '04.12.2026' },
+      btnw:  { mark: '✓', decide: 'Full-width — как сейчас', date: '04.12.2026' },
+      btntgl:{ mark: '✔', decide: '2–5 сегментов', date: '04.12.2026' },
+      q9:    { mark: '✔', decide: '44 px — общая тач-цель', date: '04.12.2026' },
+      q4b:   { mark: '✓', decide: '32 px — как сейчас', date: '04.12.2026' },
+      q6:    { mark: '✔', decide: '16 px везде', date: '04.12.2026' },
+      q2:    { mark: '✓', decide: '44 px', date: '04.12.2026' },
+      qbadge:{ mark: '✔', decide: 'Остаётся как на десктопе', date: '04.12.2026' }
+    };
+
     var DEMO_BY_ID = {
       q1: 'tap', q5: 'icons', q12: 'radius', q10: 'gap', q14: 'trunc',
       q11: 'width', q7: 'rowpad', q18: 'scroll', q21: 'fullscreen',
@@ -1472,6 +1511,10 @@
     var participants = [];
     var PARTICIPANTS_KEY = 'dsMobileSurvey.participants.v1';
 
+    /* Ответы Павла: issue #41 с пустым телом, данные из файла answers-павел.json (02.12.2026).
+       Встроены в страницу, чтобы «Аналитика» всегда показывала три ответа. */
+    var BUILTIN_PARTICIPANTS = [{ author: "павел", date: "2026-12-02T16:37:51.215Z", answers: {"q1":{"choice":"44 px — как сейчас","custom":"можно сделать 44, но в разработку отдать с увеличенной областью нажатия кнопки","comment":""},"q5":{"choice":"24 px — все иконки одинаковые","custom":"","comment":""},"q12":{"choice":"12 px — единое","custom":"","comment":""},"q10":{"choice":"8 px — как сейчас","custom":"","comment":""},"q14":{"choice":"1 строка с многоточием — как сейчас","custom":"не на все компоненты кажется стоит одно правило применять, в кнопках всегда одна строка, в навигационном меню тоже, а вот лист и чипсы может могут отличаться, но это надо от задачи смотреть, не могу точно сказать","comment":""},"q11":{"choice":"100 % ширины контейнера — как сейчас","custom":"","comment":""},"q7":{"choice":"Как сейчас: от 8 до 16, у каждого своё","custom":"","comment":""},"q18":{"choice":"Как сейчас: полосы скрыты","custom":"","comment":""},"q21":{"choice":"На всю ширину, высота — по содержимому — как сейчас","custom":"диалог может выглядеть как боттомшит, то есть отображаться снизу в зависимости от кол-ва контента, поиск в зависимости от задачи, не понимаю как тут выбрать","comment":""},"q20":{"choice":"Шторка снизу — как сейчас","custom":"","comment":""},"q4":{"choice":"48 px — как на десктопе","custom":"","comment":""},"q3":{"choice":"Как в компонентах: List 72 · Menu 72 · Select 68 · Tree 72","custom":"","comment":""},"btnh":{"choice":"44 px — как сейчас","custom":"возможно переключатели стоит сделать меньше, просто сделать больше область нажатия","comment":""},"btnw":{"choice":"Full-width — как сейчас","custom":"","comment":""},"btntgl":{"choice":"2–5 сегментов; больше — Chips/Tabs или шторка (правило M3/HIG)","custom":"","comment":""},"q9":{"choice":"44 px — общая тач-цель","custom":"","comment":""},"q4b":{"choice":"32 px — как сейчас","custom":"","comment":""},"q6":{"choice":"16 px везде","custom":"","comment":""},"q2":{"choice":"44 px","custom":"","comment":""},"qbadge":{"choice":"Остаётся как на десктопе","custom":"","comment":""}} }];
+
     function saveParticipants() {
       try { localStorage.setItem(PARTICIPANTS_KEY, JSON.stringify(participants)); } catch (e) { /* localStorage недоступен */ }
     }
@@ -1484,6 +1527,17 @@
         participants = list.filter(function (p) { return p && p.author && p.answers && typeof p.answers === 'object'; });
         return participants.length > 0;
       } catch (e) { return false; }
+    }
+
+    /* Встроенные ответы добавляются к загруженным из GitHub/localStorage, без дублей по имени. */
+    function mergeBuiltin() {
+      BUILTIN_PARTICIPANTS.forEach(function (b) {
+        var exists = false;
+        for (var i = 0; i < participants.length; i++) {
+          if (String(participants[i].author).toLowerCase() === String(b.author).toLowerCase()) { exists = true; break; }
+        }
+        if (!exists) participants.push(b);
+      });
     }
 
     var $ = function (id) { return document.getElementById(id); };
@@ -1815,10 +1869,13 @@
           }
           added++;
         });
+        mergeBuiltin();
         renderAnalytics();
         saveParticipants();
         showGh(added ? 'Из GitHub: issues обработано ' + added + ', участников ' + participants.length : 'В issues с меткой ' + GH_LABEL + ' ответов не найдено', added > 0);
       }).catch(function (err) {
+        mergeBuiltin();
+        renderAnalytics();
         showGh(err.message || 'Не удалось загрузить из GitHub', false);
       });
     }
@@ -1847,6 +1904,21 @@
       sum.innerHTML = 'Участников: <b>' + participants.length + '</b> — ' + names.map(function (n) {
         return '<span class="sv-file">' + escapeHtml(n) + '</span>';
       }).join(' ');
+      var counts = { fixed: 0, checked: 0, none: 0 };
+      QUESTIONS.forEach(function (q) {
+        var fx = FIXES[q.id];
+        var maxVotes = 0;
+        var byVariant = {};
+        participants.forEach(function (p) {
+          var v = variantsOf(p, q);
+          if (!v) return;
+          byVariant[v] = (byVariant[v] || 0) + 1;
+          if (byVariant[v] > maxVotes) maxVotes = byVariant[v];
+        });
+        if (fx && maxVotes >= 2) { if (fx.mark === '✔') counts.fixed++; else counts.checked++; }
+        else counts.none++;
+      });
+      sum.innerHTML += '<br><b>Правки от 04.12.2026:</b> исправлено ' + counts.fixed + ' · проверено без правок ' + counts.checked + (counts.none ? ' · без решения ' + counts.none : '') + '.';
 
       QUESTIONS.forEach(function (q, index) {
         var variants = {};
@@ -1881,10 +1953,17 @@
           '<p class="sv-q__meta">Сейчас в ДС: ' + escapeHtml(q.current) + ' · ответили: ' + answered + ' из ' + participants.length + '</p>' +
           '<span class="sv-badge ' + badgeClass + '">' + badgeText + '</span>' +
           (keys.length
-            ? '<table class="sv-table"><thead><tr><th>Вариант</th><th>Голосов</th><th>Кто</th></tr></thead><tbody>' +
-              keys.map(function (k) {
-                return '<tr><td>' + escapeHtml(k) + '</td><td>' + variants[k].length + '</td><td>' + escapeHtml(variants[k].join(', ')) + '</td></tr>';
-              }).join('') + '</tbody></table>'
+            ? '<table class="sv-table"><thead><tr><th>Вариант</th><th>Голосов</th><th>Кто</th><th>Исправлено</th></tr></thead><tbody>' +
+              (function () {
+                var fx = FIXES[q.id];
+                return keys.map(function (k) {
+                  var n = variants[k].length;
+                  var mark = (fx && n >= 2)
+                    ? '<span class="sv-fix-mark ' + (fx.mark === '✔' ? 'sv-fix-mark--done' : 'sv-fix-mark--ok') + '">' + fx.mark + '</span> ' + escapeHtml(fx.date)
+                    : '';
+                  return '<tr><td>' + escapeHtml(k) + '</td><td>' + n + '</td><td>' + escapeHtml(variants[k].join(', ')) + '</td><td class="sv-fix-cell">' + mark + '</td></tr>';
+                }).join('');
+              })() + '</tbody></table>'
             : '') +
           (skipped.length ? '<p class="sv-comments">Без ответа: ' + escapeHtml(skipped.join(', ')) + '</p>' : '') +
           (comments.length ? '<p class="sv-comments">Комментарии: ' + escapeHtml(comments.join('; ')) + '</p>' : '');
@@ -1957,9 +2036,10 @@
       var form = view === 'form';
       $('view-form').hidden = !form;
       $('view-analytics').hidden = form;
+      try { history.replaceState(null, '', '#' + view); } catch (e) { location.hash = view; }
       if (!form && !analyticsLoaded) {
         analyticsLoaded = true;
-        if (participants.length) renderAnalytics(); else loadFromGitHub();
+        loadFromGitHub();
       }
       $('tab-form').className = 'sv-btn ' + (form ? 'sv-btn--accent' : 'sv-btn--text');
       $('tab-analytics').className = 'sv-btn ' + (form ? 'sv-btn--text' : 'sv-btn--accent');
@@ -1969,11 +2049,12 @@
 
     /* ── Инициализация ─────────────────────────────────────── */
     var restored = loadDraft();
-    var participantsRestored = loadParticipants();
+    loadParticipants();
+    mergeBuiltin();
     state.repo = detectRepo() || DEFAULT_REPO;
     renderForm();
     if (restored) showMessage('Черновик восстановлен', true);
-    if (participantsRestored) { analyticsLoaded = true; renderAnalytics(); }
+    if ((location.hash || '').replace('#', '') === 'analytics') setView('analytics');
 
     $('sv-name').addEventListener('input', function (e) {
       state.name = e.target.value;
@@ -1982,6 +2063,10 @@
 
     $('tab-form').addEventListener('click', function () { setView('form'); });
     $('tab-analytics').addEventListener('click', function () { setView('analytics'); });
+    window.addEventListener('hashchange', function () {
+      var v = (location.hash || '').replace('#', '');
+      if (v === 'form' || v === 'analytics') setView(v);
+    });
 
     $('sv-download').addEventListener('click', function () {
       if (!(state.name || '').trim()) {
@@ -2219,6 +2304,5 @@
   })();
   </script>
   <script src="../_prototype/measure.js"></script>
-  <script src="../comments/comments.js?v=8"></script>
 </body>
 </html>
