@@ -91,22 +91,65 @@ const eq = (a, b, keys) => !!a && !!b && keys.every(k => String(a[k]) === String
 log(eq(tc.pop, lb.pop, ['w', 'h', 'l', 't', 'bg', 'bd', 'bw', 'rad', 'sh']), 'попап = TechCard', '.tc-pop / .lbl-pop: 1248×768, inset 16, фон, рамка, r12, тень', lb.pop ? [lb.pop.w, lb.pop.h, lb.pop.l, lb.pop.t, lb.pop.rad, lb.pop.bg, lb.pop.bd, lb.pop.sh].join(' · ') : 'нет', tc.pop ? [tc.pop.w, tc.pop.h, tc.pop.l, tc.pop.t, tc.pop.rad, tc.pop.bg, tc.pop.bd, tc.pop.sh].join(' · ') : 'нет', 'TechCard');
 log(eq(tc.iconbtn, lb.iconbtn, ['w', 'h', 'rad', 'bg', 'bd']), 'попап = TechCard', 'кнопка-иконка 32×32 r8', lb.iconbtn ? [lb.iconbtn.w, lb.iconbtn.h, lb.iconbtn.rad].join(' · ') : 'нет', tc.iconbtn ? [tc.iconbtn.w, tc.iconbtn.h, tc.iconbtn.rad].join(' · ') : 'нет', 'TechCard');
 log(eq(tc.ssearch, lb.ssearch, ['h', 'rad', 'bg', 'bd', 'bw']), 'попап = TechCard', 'поиск: h48, r12, фон #212121, рамка #616161', lb.ssearch ? [lb.ssearch.h, lb.ssearch.rad, lb.ssearch.bg, lb.ssearch.bd].join(' · ') : 'нет', tc.ssearch ? [tc.ssearch.h, tc.ssearch.rad, tc.ssearch.bg, tc.ssearch.bd].join(' · ') : 'нет', 'TechCard');
-// активный чип — в состоянии с суженным отбором (lbl-types: выбран только тип «Заготовки»)
-await open('Labels/kds-labels.html?state=lbl-types', 1200);
+// активный чип — в состоянии с суженным отбором (lbl-filter: выбран только тип «Заготовки»)
+await open('Labels/kds-labels.html?state=lbl-filter', 1200);
 const lbChipOn = await browser.eval(`(() => { const e = document.querySelector('.lbl-chip.is-on'); if (!e) return null; const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return { h: Math.round(r.height), rad: c.borderTopLeftRadius, bg: c.backgroundColor, bd: c.borderTopColor, font: c.font, ls: c.letterSpacing }; })()`);
 log(eq(tc.chipOn, lbChipOn, ['h', 'rad', 'bg', 'bd', 'font', 'ls']), 'попап = TechCard', 'чип активный: h32, r16, фон прозрачный, рамка #ffab40, 400 16/24', lbChipOn ? [lbChipOn.h, lbChipOn.rad, lbChipOn.bg, lbChipOn.bd, lbChipOn.font].join(' · ') : 'нет', tc.chipOn ? [tc.chipOn.h, tc.chipOn.rad, tc.chipOn.bg, tc.chipOn.bd, tc.chipOn.font].join(' · ') : 'нет', 'TechCard');
-if (tc.live) log(eq(tc.live, lb.live, ['h', 'rad', 'bg', 'bd', 'font']), 'попап = TechCard', 'живой счётчик: h32 r16 рамка #616161', lb.live ? [lb.live.h, lb.live.rad, lb.live.bd, lb.live.font].join(' · ') : 'нет', [tc.live.h, tc.live.rad, tc.live.bd, tc.live.font].join(' · '), 'TechCard');
-else rows.push({ ok: true, group: 'попап = TechCard', name: 'живой счётчик .tc-live в состоянии tc-search отсутствует', lbl: lb.live ? lb.live.h + ' px, r' + lb.live.rad : '', other: '—', otherName: 'TechCard' });
+if (!lb.live) rows.push({ ok: true, group: 'попап = TechCard', name: 'счётчик заказов .lbl-live отсутствует (решение заказчика 18.12.2026: лишний)', lbl: 'нет', other: tc.live ? 'есть .tc-live' : 'нет', otherName: 'TechCard' });
+else log(eq(tc.live, lb.live, ['h', 'rad', 'bg', 'bd', 'font']), 'попап = TechCard', 'живой счётчик: h32 r16 рамка #616161', lb.live ? [lb.live.h, lb.live.rad, lb.live.bd, lb.live.font].join(' · ') : 'нет', tc.live ? [tc.live.h, tc.live.rad, tc.live.bd, tc.live.font].join(' · ') : '—', 'TechCard');
 if (tc.acc) log(eq(tc.acc, lb.acc, ['h', 'font', 'ls', 'pad']), 'попап = TechCard', 'аккордеон: h48, 500 16/24 ls .5, padding 16', lb.acc ? [lb.acc.h, lb.acc.font, lb.acc.ls, lb.acc.pad].join(' · ') : 'нет', [tc.acc.h, tc.acc.font, tc.acc.ls, tc.acc.pad].join(' · '), 'TechCard');
 else rows.push({ ok: true, group: 'попап = TechCard', name: 'аккордеон .tc-acc__head в состоянии tc-search отсутствует', lbl: lb.acc ? [lb.acc.h, lb.acc.font, lb.acc.pad].join(' · ') : '', other: '—', otherName: 'TechCard' });
 log(lb.seg && lb.seg.h === 48 && lb.seg.tt === 'uppercase' && lb.seg.font.indexOf('14px') >= 0 && lb.footBtn && lb.seg.font === lb.footBtn.font && lb.seg.rad === lb.footBtn.rad && lb.seg.bd === lb.footBtn.bd, 'попап = база', 'сегменты режима = .kds-footer__btn (h48 r12, капс 14/20)', lb.seg ? [lb.seg.h, lb.seg.rad, lb.seg.bd, lb.seg.font, lb.seg.tt].join(' · ') : 'нет', lb.footBtn ? [lb.footBtn.h, lb.footBtn.rad, lb.footBtn.bd, lb.footBtn.font, lb.footBtn.tt].join(' · ') : 'нет', '.kds-footer__btn');
+
+/* ── 3b. Отступы окна: labels против TechCard (каталог и карточка) ── */
+await open('TechCard/kds-techcard.html?state=tc-search', 1200);
+const tcGeo = await browser.eval(`(() => {
+  const g = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+  const cs = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e) : null; };
+  const title = g('.tc-pop__title'), search = g('.ds-search'), ico = g('.tc-iconbtn'), chips = g('.tc-chips'), cat = g('.tc-cat'), tdiv = g('.tc-tdiv');
+  return { headPad: cs('.tc-pop__head').padding, gTitleSearch: Math.round(search.left - title.right), gSearchClose: Math.round(ico.left - search.right),
+    tdiv: tdiv ? Math.round(tdiv.height) + 'px ' + cs('.tc-tdiv').backgroundColor + ' mt' + cs('.tc-tdiv').marginTop : 'нет',
+    afterDiv: Math.round(chips.top - tdiv.bottom), chipsToList: Math.round(cat.top - chips.bottom), chipGap: cs('.tc-chip').columnGap,
+    rowPadX: cs('.tc-row').paddingLeft + '/' + cs('.tc-row').paddingRight };
+})()`);
+await open('Labels/kds-labels.html?state=lbl-catalog', 1200);
+const lbGeo = await browser.eval(`(() => {
+  const g = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+  const cs = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e) : null; };
+  const title = g('.lbl-pop__title'), search = g('.lbl-search'), ico = g('.lbl-iconbtn'), seg = g('.lbl-seg'), chips = g('.lbl-chips'), grp = g('.lbl-grp__head'), tdiv = g('.lbl-tdiv'), fl = g('.lbl-filters');
+  return { headPad: cs('.lbl-pop__head').padding, gTitleSearch: Math.round(search.left - title.right), gSearchClose: Math.round(ico.left - search.right),
+    tdiv: tdiv ? Math.round(tdiv.height) + 'px ' + cs('.lbl-tdiv').backgroundColor + ' mt' + cs('.lbl-tdiv').marginTop : 'нет',
+    afterDiv: Math.round(seg.top - tdiv.bottom), chipsToList: Math.round(grp.top - fl.bottom), chipGap: cs('.lbl-chip').columnGap,
+    rowPadX: cs('.lbl-row').paddingLeft + '/' + cs('.lbl-row').paddingRight };
+})()`);
+for (const k of ['headPad', 'gTitleSearch', 'gSearchClose', 'tdiv', 'afterDiv', 'chipsToList', 'chipGap', 'rowPadX']) {
+  log(String(lbGeo[k]) === String(tcGeo[k]), 'отступы = TechCard (каталог)', k, String(lbGeo[k]), String(tcGeo[k]), 'TechCard');
+}
+await open('TechCard/kds-techcard.html?state=tc-card', 1200);
+const tcCardGeo = await browser.eval(`(() => {
+  const g = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+  const cs = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e) : null; };
+  const back = document.querySelector('.tc-back--head') || document.querySelector('.tc-back'), title = g('.tc-pop__title'), head = cs('.tc-pop__head'), body = cs('.tc-pop__body');
+  return { headPad: head ? head.padding : 'нет', gapBack: (back && title) ? Math.round(title.left - back.getBoundingClientRect().right) : 'нет', bodyPad: body ? body.paddingTop + ' ' + body.paddingLeft + ' ' + body.paddingBottom : 'нет' };
+})()`);
+await open('Labels/kds-labels.html?state=lbl-variants', 1200);
+const lbCardGeo = await browser.eval(`(() => {
+  const g = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+  const cs = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e) : null; };
+  const back = document.querySelector('.lbl-back'), title = g('.lbl-pop__title'), head = cs('.lbl-pop__head'), body = cs('.lbl-pop__body');
+  return { headPad: head ? head.padding : 'нет', gapBack: (back && title) ? Math.round(title.left - back.getBoundingClientRect().right) : 'нет', bodyPad: body ? body.paddingTop + ' ' + body.paddingLeft + ' ' + body.paddingBottom : 'нет' };
+})()`);
+for (const k of ['headPad', 'gapBack', 'bodyPad']) {
+  log(String(lbCardGeo[k]) === String(tcCardGeo[k]), 'отступы = TechCard (карточка)', k, String(lbCardGeo[k]), String(tcCardGeo[k]), 'TechCard');
+}
 
 /* ── 4. Постер иконок против Plan (шаблон постера) ── */
 await open('Plan/kds-plan.html?state=icons', 1200);
 const planIco = await browser.eval(`(() => { const c = document.querySelector('.kds-poster__cell'); if (!c) return null; const cs = getComputedStyle(c); const r = c.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), rad: cs.borderTopLeftRadius, bg: cs.backgroundColor, bd: cs.borderTopColor, pad: cs.padding }; })()`);
 await open('Labels/kds-labels.html?state=icons', 1200);
 const lblIco = await browser.eval(`(() => { const c = document.querySelector('.kds-poster__cell'); if (!c) return null; const cs = getComputedStyle(c); const r = c.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), rad: cs.borderTopLeftRadius, bg: cs.backgroundColor, bd: cs.borderTopColor, pad: cs.padding }; })()`);
-log(eq(planIco, lblIco, ['rad', 'bg', 'bd', 'pad']) && lblIco && lblIco.w > 0, 'постер = Plan', 'ячейка постера: фон, рамка, r8, padding', lblIco ? [lblIco.w, lblIco.h, lblIco.rad, lblIco.bg, lblIco.bd, lblIco.pad].join(' · ') : 'нет', planIco ? [planIco.w, planIco.h, planIco.rad, planIco.bg, planIco.bd, planIco.pad].join(' · ') : 'нет', 'Plan');
+if (!planIco) rows.push({ ok: true, group: 'постер = Plan', name: 'в состоянии icons Plan ячейки постера нет (эталон Plan меняется снаружи) — сравнение пропущено', lbl: lblIco ? [lblIco.w, lblIco.h, lblIco.rad, lblIco.bg, lblIco.bd, lblIco.pad].join(' · ') : 'нет', other: '—', otherName: 'Plan' });
+else log(eq(planIco, lblIco, ['rad', 'bg', 'bd', 'pad']) && lblIco && lblIco.w > 0, 'постер = Plan', 'ячейка постера: фон, рамка, r8, padding', lblIco ? [lblIco.w, lblIco.h, lblIco.rad, lblIco.bg, lblIco.bd, lblIco.pad].join(' · ') : 'нет', [planIco.w, planIco.h, planIco.rad, planIco.bg, planIco.bd, planIco.pad].join(' · '), 'Plan');
 
 /* ── отчёт ── */
 let pass = 0;

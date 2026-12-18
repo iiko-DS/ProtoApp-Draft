@@ -61,12 +61,10 @@ rep('<title>КДС · Координатная сетка — прототип �
     • демо-данные — только из ТЗ/сценариев (три позиции, варианты печати, штрихкоды условные
       13-значные); в контенте ссылок-переключателей нет, переключение — ?state=<id>.
 
-  СОСТОЯНИЯ (28): base, base-head, base-off, base-personal, lbl-catalog, lbl-all, lbl-types,
-    lbl-search, lbl-search-article, lbl-search-empty, lbl-long, lbl-single, lbl-variants,
-    lbl-qty-base, lbl-qty-11, lbl-pack, lbl-pack-tirage, lbl-invalid, lbl-invalid-tirage,
-    lbl-sending, lbl-ok, lbl-fail, lbl-barcode, lbl-noprinter, lbl-neworder, lbl-closed,
-    icons, story.
-  Реестр шагов панели ревью — layouts.js (28 шагов, номера 1..28).
+  СОСТОЯНИЯ (18): base, base-head, base-off, lbl-catalog, lbl-filter, lbl-search,
+    lbl-search-empty, lbl-variants, lbl-qty-base, lbl-pack-tirage, lbl-invalid, lbl-sending,
+    lbl-ok, lbl-fail, lbl-barcode, lbl-neworder, icons, story.
+  Реестр шагов панели ревью — layouts.js (18 шагов, номера 1..18).
 -->`;
     s = s.slice(0, a) + header + s.slice(b + '\n-->'.length);
   }

@@ -42,7 +42,7 @@
       var q = String(t.q || '').toLowerCase().replace(/\u0451/g, '\u0435');
       return lblAll(t).filter(function (p) {
         if (t.mode !== 'all' && !p.sale) return false;
-        if (!t.types[p.type]) return false;
+        if (t.type !== 'all' && p.type !== t.type) return false;
         if (!q) return true;
         return (p.name + ' ' + p.art).toLowerCase().replace(/\u0451/g, '\u0435').indexOf(q) >= 0;
       });
@@ -117,15 +117,10 @@
 
     function lblSeed(c) {
       c = c || {};
-      var types = { dish: true, mod: true, prep: true, prod: true };
-      if (c.types) {
-        types = { dish: false, mod: false, prep: false, prod: false };
-        LBL_TYPES_ORDER.forEach(function (k) { if (c.types[k]) types[k] = true; });
-      }
       var st = {
         off: !!c.off,
         mode: c.mode || 'sale',
-        types: types,
+        type: c.type || 'all',
         q: c.q || '',
         sel: c.sel || null,
         variant: c.variant || null,
@@ -134,11 +129,9 @@
         busy: !!c.busy,
         barcodeWarn: !!c.barcodeWarn,
         warnVar: null,
-        tip: c.tip || null,
         dialog: c.dialog || null,
         banner: c.banner || null,
         headBanner: !!c.headBanner,
-        newOrder: !!c.newOrder,
         longDemo: !!c.longDemo,
         collapsed: {}
       };
@@ -159,15 +152,13 @@
       if (!ok) { t.sel = null; t.variant = null; t.qty = '1'; t.tirage = '1'; }
     }
 
+    /* подпись строки: без поиска — только тип; при вводе — ещё и артикул (как стоп-лист v3 / «Тех. карты») */
     function lblRowHtml(t, p) {
+      var q = (t.q || '').trim();
+      var sub = q ? (LBL_TYPE_ONE[p.type] + ' · Артикул: ' + p.art) : LBL_TYPE_ONE[p.type];
       return '<button class="lbl-row' + (t.sel === p.id ? ' is-sel' : '') + '" type="button" data-lbl="pick" data-id="' + p.id + '">' +
         '<span class="lbl-row__main"><span class="lbl-row__name">' + esc(p.name) + '</span>' +
-        '<span class="lbl-row__sub">' + esc(p.art + ' · ' + LBL_TYPE_ONE[p.type]) + '</span></span></button>';
-    }
-
-    function lblAllTypesOn(t) {
-      for (var i = 0; i < LBL_TYPES_ORDER.length; i++) if (!t.types[LBL_TYPES_ORDER[i]]) return false;
-      return true;
+        '<span class="lbl-row__sub">' + esc(sub) + '</span></span></button>';
     }
 
     /* счётчик в чипе типа — как в «Тех. картах»: сколько позиций даст этот тип при текущем режиме и поиске */
@@ -193,25 +184,27 @@
         '</label>';
     }
 
-    /* Ряд фильтров под шапкой: режим · типы · подпись режима.
-       «Выбраны все» = отбора нет: чипы нейтральные; жёлтые — только выбранные при суженном отборе. */
+    /* Ряд фильтров под шапкой: режим каталога · отбор по типам номенклатуры.
+       Чип типа — переключатель «показывать»: выбран — галочка, снят — контурный и приглушённый.
+       Суженный отбор сбрасывается кнопкой «Сбросить отбор». */
+    /* Ряд фильтров под шапкой: режим каталога · тип номенклатуры.
+       Чипы — одиночный выбор, как в «Тех. картах»: «Все типы» показывает все типы, тип — только его. */
     function lblFiltersHtml() {
       var t = RT.lbl;
       var seg = function (m, label) {
         return '<button class="lbl-seg' + (t.mode === m ? ' is-on' : '') + '" type="button" data-lbl="mode" data-mode="' + m + '">' + label + '</button>';
       };
-      var allOn = lblAllTypesOn(t);
-      var chips = LBL_TYPES_ORDER.map(function (k) {
-        var cls = 'lbl-chip';
-        if (!allOn) cls += t.types[k] ? ' is-on' : ' is-off';
-        return '<button class="' + cls + '" type="button" data-lbl="type" data-type="' + k + '" aria-pressed="' + (t.types[k] ? 'true' : 'false') + '">' +
-          '<span class="lbl-chip__t">' + LBL_TYPE_CHIP[k] + '</span><span class="lbl-chip__n">' + lblTypeCount(t, k) + '</span></button>';
-      }).join('');
-      var hintMode = t.mode === 'all' ? 'Вся номенклатура отделения' : 'Только позиции меню отделения';
+      var total = 0;
+      LBL_TYPES_ORDER.forEach(function (k) { total += lblTypeCount(t, k); });
+      var chip = function (k, label, n) {
+        var on = t.type === k;
+        return '<button class="lbl-chip' + (on ? ' is-on' : '') + '" type="button" data-lbl="type" data-type="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<span class="lbl-chip__t">' + label + '</span><span class="lbl-chip__n">' + n + '</span></button>';
+      };
+      var chips = chip('all', 'Все типы', total) + LBL_TYPES_ORDER.map(function (k) { return chip(k, LBL_TYPE_CHIP[k], lblTypeCount(t, k)); }).join('');
       return '<div class="lbl-filters">' +
           '<div class="lbl-mode">' + seg('sale', 'В продаже') + seg('all', 'Вся номенклатура') + '</div>' +
           '<div class="lbl-chips">' + chips + '</div>' +
-          '<span class="lbl-toolhint">' + hintMode + '</span>' +
         '</div>';
     }
 
@@ -252,6 +245,21 @@
       return '';
     }
 
+    /* поле — компонент ДС ds-input (M): подпись 12/16 внутри рамки, значение 16/24, поддержка/подсказка под рамкой */
+    function lblInputHtml(o) {
+      var cls = 'ds-input ds-input--m lbl-input' + (o.err ? ' ds-input--error' : '') + (o.busy ? ' ds-input--disabled' : '');
+      return '<div class="' + cls + '">' +
+        '<div class="ds-input__frame">' +
+          '<div class="ds-input__content">' +
+            '<span class="ds-input__label">' + esc(o.label) + '</span>' +
+            '<input class="ds-input__field" type="text" inputmode="' + o.inputmode + '" data-lbl="' + o.key + '" aria-label="' + esc(o.label) + '" value="' + esc(o.value) + '"' + (o.busy ? ' disabled' : '') + '>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ds-input__support"><span class="ds-input__support">' + esc(o.err || o.hint) + '</span>' +
+          (o.unit ? '<span class="ds-input__hint">' + esc(o.unit) + '</span>' : '') + '</div>' +
+      '</div>';
+    }
+
     /* карточка позиции: вариант печати · количество/фасовки и тираж в две колонки · итог и «Печать» внизу */
     function lblDetailHtml() {
       var t = RT.lbl;
@@ -269,22 +277,15 @@
       } else {
         var colQ;
         if (v.kind === 'pack') {
-          colQ = '<div class="lbl-sec">Число фасовок</div>' +
-            '<div class="lbl-fieldwrap"><input class="lbl-field' + (qerr ? ' is-err' : '') + '" type="text" inputmode="numeric" data-lbl="qty" aria-label="Число фасовок" value="' + esc(t.qty) + '"' + dis + '></div>' +
-            (qerr ? '<div class="lbl-err">' + esc(qerr) + '</div>' : '<div class="lbl-hint">1 фасовка = ' + v.qty + ' ' + v.unit + '</div>');
+          colQ = lblInputHtml({ key: 'qty', label: 'Число фасовок', value: t.qty, inputmode: 'numeric', err: qerr, hint: '1 фасовка = ' + v.qty + ' ' + v.unit, busy: t.busy });
         } else {
-          colQ = '<div class="lbl-sec">Количество на этикетке</div>' +
-            '<div class="lbl-fieldwrap"><input class="lbl-field' + (qerr ? ' is-err' : '') + '" type="text" inputmode="decimal" data-lbl="qty" aria-label="Количество на этикетке" value="' + esc(t.qty) + '"' + dis + '>' +
-              '<span class="lbl-field__unit">' + esc(v.unit) + '</span></div>' +
-            (qerr ? '<div class="lbl-err">' + esc(qerr) + '</div>' : '<div class="lbl-hint">От 0,001 до 999,999, не более трёх знаков</div>') +
+          colQ = lblInputHtml({ key: 'qty', label: 'Количество на этикетке', value: t.qty, inputmode: 'decimal', err: qerr, hint: 'От 0,001 до 999,999, не более трёх знаков', unit: v.unit, busy: t.busy }) +
             '<div class="lbl-quick">' + LBL_QUICK.map(function (qq) {
               var on = String(t.qty).replace('.', ',') === qq;
               return '<button class="lbl-qk' + (on ? ' is-on' : '') + '" type="button" data-lbl="qk" data-val="' + qq + '"' + dis + '>' + qq + '</button>';
             }).join('') + '</div>';
         }
-        var colT = '<div class="lbl-sec">Тираж</div>' +
-          '<div class="lbl-fieldwrap"><input class="lbl-field' + (terr ? ' is-err' : '') + '" type="text" inputmode="numeric" data-lbl="tirage" aria-label="Тираж" value="' + esc(t.tirage) + '"' + dis + '></div>' +
-          (terr ? '<div class="lbl-err">' + esc(terr) + '</div>' : '<div class="lbl-hint">От 1 до 99 экземпляров</div>');
+        var colT = lblInputHtml({ key: 'tirage', label: 'Тираж', value: t.tirage, inputmode: 'numeric', err: terr, hint: 'От 1 до 99 экземпляров', busy: t.busy });
         h += '<div class="lbl-params"><div class="lbl-col">' + colQ + '</div><div class="lbl-col">' + colT + '</div></div>';
       }
       var sum = v ? lblSummary(t) : '';
@@ -311,7 +312,6 @@
 
     function lblPopHtml() {
       var t = RT.lbl;
-      var live = '<span class="lbl-live' + (t.newOrder ? ' is-new' : '') + '"><span class="lbl-live__dot"></span>Заказов: 34</span>';
       var closeBtn = '<button class="lbl-iconbtn" type="button" data-lbl="close" aria-label="Закрыть окно и вернуться к заказам"><span class="material-icons">close</span></button>';
       var headBanner = t.headBanner
         ? '<div class="lbl-banner lbl-banner--new"><span class="material-icons">notifications_active</span><span>Новый заказ <b>№1029</b> · 3 блюда — экран продолжает обновляться</span></div>'
@@ -320,13 +320,12 @@
       /* карточка позиции: шапка «назад + имя позиции», как в карточке тех. карты; новый заказ показывается и здесь */
       if (p) {
         return '<section class="lbl-pop" role="dialog" aria-label="Этикетка: ' + esc(p.name) + '">' +
-          '<header class="lbl-pop__head">' +
+          '<header class="lbl-pop__head lbl-pop__head--card">' +
             '<div class="lbl-pop__titlerow">' +
               '<button class="lbl-back" type="button" data-lbl="back" aria-label="Назад к каталогу"' + (t.busy ? ' disabled' : '') + '><span class="material-icons">arrow_back</span></button>' +
               '<div class="lbl-ptitle">' +
                 '<h1 class="lbl-pop__title"' + (p.long ? ' data-full="' + esc(p.name) + '"' : '') + '>' + esc(p.name) + '</h1>' +
-                '<div class="lbl-pos__sub">' + esc(p.art + ' · ' + LBL_TYPE_ONE[p.type] + ' · ' + p.group) + '</div>' +
-              '</div>' + live + closeBtn +
+              '</div>' + closeBtn +
             '</div>' + headBanner +
           '</header>' +
           '<div class="lbl-pop__body">' + lblDetailHtml() + '</div>' +
@@ -335,9 +334,10 @@
       }
       return '<section class="lbl-pop" role="dialog" aria-label="Этикетки">' +
         '<header class="lbl-pop__head">' +
-          '<div class="lbl-pop__titlerow">' +
-            '<h1 class="lbl-pop__title">Этикетки</h1>' + lblSearchHtml() + live + closeBtn +
-          '</div>' + headBanner +
+          '<div class="lbl-pop__titlerow lbl-pop__titlerow--search">' +
+            '<h1 class="lbl-pop__title">Этикетки</h1>' + lblSearchHtml() + closeBtn +
+          '</div>' +
+          '<div class="lbl-tdiv"></div>' + headBanner +
         '</header>' +
         lblFiltersHtml() +
         '<div class="lbl-pop__body">' + lblCatalogHtml() + '</div>' +
@@ -367,7 +367,6 @@
       }
       var list2 = hostEl.querySelector('.lbl-list');
       if (list2 && scrollTop) list2.scrollTop = scrollTop;
-      lblSyncTypeTip();
     }
 
     /* Подсказка — базовый .kds-tip кадра (не свой): полное имя по тапу и запрет снять последний тип */
@@ -392,20 +391,6 @@
       lblTipKind = kind;
       clearTimeout(lblTipTimer);
       lblTipTimer = setTimeout(function () { lblTipHide(); if (onHide) onHide(); }, ms);
-    }
-    function lblSyncTypeTip() {
-      var t = RT.lbl;
-      if (!t || !RT.view) return;
-      if (t.tip !== 'lasttype') {
-        if (lblTipKind === 'type') lblTipHide();
-        return;
-      }
-      if (lblTipKind === 'type') return;
-      var chip = RT.view.querySelector('.lbl-chip.is-on');
-      if (!chip) return;
-      lblTipShow('Хотя бы один тип должен остаться выбранным', chip, 3000, 'type', function () {
-        if (RT.lbl && RT.lbl.tip === 'lasttype') RT.lbl.tip = null;
-      });
     }
     function lblShowTip(el) {
       var txt = el.getAttribute('data-full') || '';
@@ -446,20 +431,11 @@
       if (t.banner) { t.banner = null; clearTimeout(RT._lblOkTimer); }
       if (a === 'mode') {
         t.mode = el.getAttribute('data-mode'); LBL_MODE_MEM = t.mode;
-        t.tip = null;
         lblValidateSel(t); lblPaint(); return;
       }
       if (a === 'type') {
-        var k = el.getAttribute('data-type');
-        if (t.types[k]) {
-          var on = LBL_TYPES_ORDER.filter(function (x) { return t.types[x]; }).length;
-          if (on === 1) { t.tip = 'lasttype'; lblPaint(); return; }
-          t.types[k] = false;
-        } else {
-          t.types[k] = true;
-        }
-        t.tip = null;
-        lblValidateSel(t); lblPaint(); return;
+        t.type = el.getAttribute('data-type');
+        lblPaint(); return;
       }
       if (a === 'grp') {
         var g = el.getAttribute('data-grp');
@@ -467,17 +443,17 @@
         t.collapsed[g] = !t.collapsed[g];
         lblPaint(); return;
       }
-      if (a === 'clear') { t.q = ''; t.tip = null; lblPaint(); return; }
+      if (a === 'clear') { t.q = ''; lblPaint(); return; }
       if (a === 'back') {
         if (t.busy) return;
         t.sel = null; t.variant = null; t.qty = '1'; t.tirage = '1';
-        t.tip = null; t.dialog = null; t.barcodeWarn = false; t.warnVar = null;
+        t.dialog = null; t.barcodeWarn = false; t.warnVar = null;
         lblPaint(); return;
       }
       if (a === 'pick') {
         t.sel = el.getAttribute('data-id');
         t.variant = null; t.qty = '1'; t.tirage = '1';
-        t.tip = null; t.dialog = null;
+        t.dialog = null;
         var p = lblSelPos(t);
         if (p && p.variants.length === 1) t.variant = p.variants[0].id;
         lblPaint(); return;
@@ -540,7 +516,7 @@
         var inp = e.target, t = RT.lbl;
         if (!inp || !t) return;
         var a = inp.getAttribute ? inp.getAttribute('data-lbl') : null;
-        if (a === 'q') { t.q = inp.value; t.tip = null; t.banner = null; lblPaint(); return; }
+        if (a === 'q') { t.q = inp.value; t.banner = null; lblPaint(); return; }
         if (a === 'qty') { t.qty = inp.value; t.banner = null; lblPaint(); return; }
         if (a === 'tirage') { t.tirage = inp.value; t.banner = null; lblPaint(); return; }
       }, true);
@@ -564,7 +540,7 @@
     SCREENS['base'].lblEntry = 'foot';
     SCREENS['base'].lblAnno = true;
     SCREENS['base'].pill = 'Экран заказов · вход «Этикетки» в подвале';
-    SCREENS['base'].anno = 'Экран заказов 1:1 из базы (KDS/Grid order) + кнопка «Этикетки» в подвале слева от «Отменить»: вход самостоятельный, не привязан к заказу, блюду или статусу.';
+    SCREENS['base'].anno = 'Экран заказов 1:1 из базы (KDS/Grid order) + кнопка «Этикетки» в подвале слева от «Отменить»: вход самостоятельный, не привязан к заказу, блюду или статусу. Закрытие окна во время начатой постановки постановку не отменяет: при повторном открытии — чистое состояние (lbl-catalog).';
 
     SCREENS['base-head'] = JSON.parse(JSON.stringify(SCREENS['base']));
     SCREENS['base-head'].lblEntry = 'head';
@@ -573,63 +549,36 @@
 
     SCREENS['base-off'] = JSON.parse(JSON.stringify(SCREENS['base']));
     delete SCREENS['base-off'].lblEntry;
-    SCREENS['base-off'].pill = 'Экран заказов · настройка выключена';
-    SCREENS['base-off'].anno = 'Настройка «Печать этикеток» выключена: входа «Этикетки» нет, работа с заказами не меняется.';
-
-    SCREENS['base-personal'] = JSON.parse(JSON.stringify(SCREENS['base']));
-    delete SCREENS['base-personal'].lblEntry;
-    SCREENS['base-personal'].pill = 'Экран заказов · персональная работа без доступа';
-    SCREENS['base-personal'].anno = 'Персональная работа: сотрудник не идентифицирован или нет права на печать этикеток — вход «Этикетки» не отображается.';
-
-    SCREENS['lbl-closed'] = JSON.parse(JSON.stringify(SCREENS['base']));
-    SCREENS['lbl-closed'].pill = 'Окно закрыто во время начатой постановки';
-    SCREENS['lbl-closed'].anno = 'Окно закрыто во время начатой постановки: постановка не отменена; при повторном открытии — чистое состояние (lbl-catalog).';
+    SCREENS['base-off'].pill = 'Экран заказов · входа нет';
+    SCREENS['base-off'].anno = 'Входа «Этикетки» нет: настройка «Печать этикеток» выключена или персональная работа без права на печать этикеток (сотрудник не идентифицирован / нет доступа); работа с заказами не меняется.';
 
     var LBL_SCREENS = {
       'lbl-catalog': lblScreen('Окно печати · «В продаже», все типы', { mode: 'sale' },
-        'Окно «Этикетки» 1248×768 (inset 16) поверх экрана заказов без затемнения. Каталог на всю ширину: режим «В продаже» / «Вся номенклатура», поиск 48 в шапке, чипы типов 32 со счётчиками, группы по категориям. Тап по позиции открывает её карточку.'),
-      'lbl-all': lblScreen('Окно печати · «Вся номенклатура»', { mode: 'all' },
-        'Режим «Вся номенклатура»: в списке и позиции не из меню (Соус бешамель, заготовка).'),
-      'lbl-types': lblScreen('Отбор по типам · последний тип', { mode: 'all', types: { prep: true }, tip: 'lasttype' },
-        'Сняты все типы кроме «Заготовки»; попытка снять последний тип не снимает его — подсказка «Хотя бы один тип должен остаться выбранным».'),
+        'Окно «Этикетки» 1248×768 (inset 16) поверх экрана заказов без затемнения. Каталог на всю ширину: режим «В продаже» / «Вся номенклатура», поиск 48 в шапке; чипы отбора — «Все типы N» и «Блюда» / «Модификаторы» / «Заготовки» / «Продукты/товары» со счётчиками, активен один (жёлтая рамка); группы по категориям. Тап по позиции открывает её карточку. Длинное название в строке 52 обрезается многоточием, в заголовке карточки — тоже; полное имя — подсказкой по тапу по заголовку.'),
+      'lbl-filter': lblScreen('Отбор · «Вся номенклатура» + чип «Заготовки»', { mode: 'all', type: 'prep' },
+        'Режим «Вся номенклатура» и отбор по типу в одном экране: активен сегмент «Вся номенклатура» и чип «Заготовки» — в списке только заготовка «Соус бешамель». Чип «Все типы» снимает отбор (в «Всей номенклатуре» видны все три позиции, включая заготовку); повторный тап по активному чипу ничего не меняет.'),
       'lbl-search': lblScreen('Поиск «соус» · группировка сохранена', { mode: 'all', q: 'соус' },
-        'Поиск по названию и артикулу: в списке три позиции, группировка сохранена, в группе — счётчик.'),
-      'lbl-search-article': lblScreen('Поиск по артикулу «000123»', { mode: 'sale', q: '000123' },
-        'Поиск по артикулу: найдена одна позиция «Соус песто».'),
+        'Поиск по названию и артикулу: в списке три позиции, группировка сохранена, в группе — счётчик. При непустом запросе в подписи строки показывается артикул («продукт · Артикул: 000123»); поиск по артикулу «000123» находит «Соус песто».'),
       'lbl-search-empty': lblScreen('Поиск без результатов', { mode: 'all', q: 'пицца' },
-        'Пустой результат поиска: «Ничего не найдено / Измените запрос или отбор».'),
-      'lbl-long': lblScreen('Длинное название · многоточие, карточка и подсказка', { mode: 'sale', longDemo: true },
-        'Длинное название в строке 52 обрезается многоточием; тап по строке открывает карточку позиции, в её заголовке имя тоже с многоточием, полное — подсказкой по тапу по заголовку (data-full).'),
-      'lbl-single': lblScreen('Позиция с единственным вариантом', { mode: 'sale', sel: 'chili' },
-        'Соус чили: единственный вариант «Базовая единица» выбран автоматически; поля «Количество на этикетке», «Тираж», итог и «Печать».'),
+        'Пустой результат поиска: «Ничего не найдено / Измените запрос или отбор» (поиск и отбор не сброшены).'),
       'lbl-variants': lblScreen('Позиция · базовая единица, 1:1 и фасовки', { mode: 'sale', sel: 'pesto' },
         'Карточка позиции «Соус песто»: слева «Назад» к каталогу, заголовок — имя позиции. Четыре варианта печати; вариант не выбран — поля скрыты, кнопка «Печать» недоступна.'),
       'lbl-qty-base': lblScreen('Базовая единица · количество и быстрые значения', { mode: 'sale', sel: 'pesto', variant: 'base' },
-        'Базовая единица без штрихкода (подпись «без штрихкода»): поле количества 52 с единицей «шт.», быстрые значения 0,25…2, тираж, итог.'),
-      'lbl-qty-11': lblScreen('Фасовка 1:1 · количество и быстрые значения', { mode: 'sale', sel: 'pesto', variant: 'v1' },
-        'Фасовка 1 шт. со штрихкодом: то же поле «Количество на этикетке» с быстрыми значениями.'),
-      'lbl-pack': lblScreen('Фасовка · число фасовок', { mode: 'sale', sel: 'pesto', variant: 'big' },
-        'Пакет большой (10 шт.): «Число фасовок» — целое 1–99, подсказка «1 фасовка = 10 шт.».'),
+        'Базовая единица без штрихкода (подпись «без штрихкода»): поле «Количество на этикетке» 48 с единицей «шт.», быстрые значения 0,25…2, «Тираж», итог и «Печать». Для фасовки 1:1 то же поле; у позиции с единственным вариантом (Соус чили, «порция») вариант выбирается автоматически.'),
       'lbl-pack-tirage': lblScreen('Фасовка · число фасовок и тираж', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2' },
-        'Число фасовок 3, тираж 2: итог «К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)», кнопка «Печать» активна.'),
+        'Пакет большой (10 шт.): «Число фасовок» — целое 1–99, подсказка «1 фасовка = 10 шт.»; фасовок 3, тираж 2 → итог «К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)», кнопка «Печать» активна.'),
       'lbl-invalid': lblScreen('Недопустимое значение · количество 0,0005', { mode: 'sale', sel: 'pesto', variant: 'base', qty: '0,0005' },
-        'Ошибка количества: «Не более трёх знаков после запятой»; поле с красной рамкой, итог скрыт, «Печать» недоступна.'),
-      'lbl-invalid-tirage': lblScreen('Недопустимое значение · тираж 100', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '100' },
-        'Ошибка тиража: «Введите целое число от 1 до 99»; итог скрыт, «Печать» недоступна.'),
+        'Ошибка значения: «Не более трёх знаков после запятой»; поле с красной рамкой, итог скрыт, «Печать» недоступна. Та же механика у тиража: «Тираж 100» → «Введите целое число от 1 до 99»; ошибка показывается у своего поля.'),
       'lbl-sending': lblScreen('Постановка выполняется', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', busy: true },
-        'Кнопка в состоянии отправки: спиннер и «Отправка…», поля и варианты недоступны; окно не закрывается.'),
+        'Кнопка в состоянии отправки: спиннер и «Отправка…», поля и варианты недоступны; окно не закрывается; повторное нажатие невозможно.'),
       'lbl-ok': lblScreen('Задание принято в очередь', { mode: 'sale', q: 'соус', banner: 'ok' },
-        'Успех: возврат в каталог, баннер «Задание принято в очередь печати» над списком, отбор и поиск сохранены.'),
+        'Успех: возврат в каталог, баннер «Задание принято в очередь печати» над списком, отбор и поиск сохранены; баннер гаснет через 4 с.'),
       'lbl-fail': lblScreen('Отказ или ошибка постановки', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', banner: 'fail' },
-        'Ошибка очереди: баннер «Не удалось поставить задание в очередь печати. Введённые данные сохранены — повторите печать.», «Печать» активна для повтора.'),
+        'Ошибка очереди: баннер «Не удалось поставить задание в очередь печати. Введённые данные сохранены — повторите печать.», «Печать» активна для повтора. Если принтер не настроен или недоступен — жёлтый баннер «Принтер этикеток не настроен или недоступен. Задание в очередь не поставлено. Обратитесь к администратору.»; введённые данные тоже сохранены.'),
       'lbl-barcode': lblScreen('Предупреждение о штрихкоде', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', dialog: 'barcode', barcodeWarn: true },
         'Диалог «Штрихкод недоступен» поверх карточки позиции: «Отменить» слева, акцентная «Продолжить без штрихкода» справа.'),
-      'lbl-noprinter': lblScreen('Принтер не настроен или недоступен', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', banner: 'noprinter' },
-        'Принтер недоступен: баннер «Принтер этикеток не настроен или недоступен. Задание в очередь не поставлено. Обратитесь к администратору.».'),
-      'lbl-neworder': lblScreen('Окно открыто · новый заказ', { mode: 'sale', headBanner: true, newOrder: true },
-        'Окно открыто, приходит новый заказ: баннер «Новый заказ №1029 · 3 блюда — экран продолжает обновляться», живой счётчик пульсирует; окно не закрывается.'),
-      'lbl-neworder-card': lblScreen('Окно открыто · новый заказ в карточке позиции', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', headBanner: true, newOrder: true },
-        'Новый заказ приходит, когда открыта карточка позиции: баннер «Новый заказ №1029 · 3 блюда — экран продолжает обновляться» и пульсирующий счётчик видны и в карточке; введённые значения не сбрасываются.'),
+      'lbl-neworder': lblScreen('Окно открыто · новый заказ', { mode: 'sale', headBanner: true },
+        'Окно открыто, приходит новый заказ: баннер «Новый заказ №1029 · 3 блюда — экран продолжает обновляться»; окно не закрывается, работа не прерывается. Тот же баннер виден и в карточке позиции, введённые значения не сбрасываются.'),
       'story': lblScreen('Прогон сценариев · 16 пунктов', { off: true },
         'Анимированный прогон сквозных сценариев (16 шагов): вход, каталог, отбор, поиск, выбор позиции, параметры, штрихкод, очередь, ошибка, отказ, повтор, повторное открытие, новый заказ. Клик по номеру шага — переход.')
     };
@@ -652,7 +601,7 @@
           { row: [
             { ico: 'search', title: 'Поиск', sub: 'поле поиска · кандидат, не утверждена' },
             { ico: 'close', title: 'Закрыть', sub: 'крестик окна, очистка поиска · кандидат, не утверждена' },
-            { ico: 'notifications_active', title: 'Новый заказ', sub: 'баннер в шапке окна и счётчик is-new · кандидат, не утверждена' }
+            { ico: 'notifications_active', title: 'Новый заказ', sub: 'баннер в шапке окна · кандидат, не утверждена' }
           ] },
           { row: [
             { ico: 'check_circle', title: 'Успех', sub: 'баннер «Задание принято в очередь печати» · кандидат, не утверждена' },
@@ -683,8 +632,8 @@
       { t: 'Экран заказов', ms: 2400, run: function () { lblStoryState({ off: true }); } },
       { t: 'Окно печати', ms: 2600, run: function () { lblStoryState({ mode: 'sale' }); } },
       { t: '«Вся номенклатура»', ms: 2600, run: function () { lblStoryState({ mode: 'all' }); } },
-      { t: 'Отбор «Заготовки»', ms: 2600, run: function () { lblStoryState({ mode: 'all', types: { prep: true } }); } },
-      { t: 'Последний тип', ms: 2800, run: function () { lblStoryState({ mode: 'all', types: { prep: true }, tip: 'lasttype' }); } },
+      { t: 'Отбор «Заготовки»', ms: 2600, run: function () { lblStoryState({ mode: 'all', type: 'prep' }); } },
+      { t: 'Все типы', ms: 2600, run: function () { lblStoryState({ mode: 'all' }); } },
       { t: 'Поиск «соус»', ms: 3000, run: function () { lblStoryState({ mode: 'all', q: 'соус' }); } },
       { t: 'Соус песто', ms: 2800, run: function () { lblStoryState({ mode: 'all', q: 'соус', sel: 'pesto' }); } },
       { t: 'Фасовка, количество, тираж', ms: 3000, run: function () { lblStoryState({ mode: 'all', q: 'соус', sel: 'pesto', variant: 'big', qty: '3', tirage: '2' }); } },
@@ -712,8 +661,8 @@
           lblStoryLater(function () { lblStoryState({ mode: 'sale' }); }, 1100);
         } },
       { t: 'Новый заказ', ms: 3400, run: function (instant) {
-          if (instant) { lblStoryState({ mode: 'sale', headBanner: true, newOrder: true }); return; }
-          lblStoryState({ mode: 'sale', headBanner: true, newOrder: true });
+          if (instant) { lblStoryState({ mode: 'sale', headBanner: true }); return; }
+          lblStoryState({ mode: 'sale', headBanner: true });
           lblStoryLater(function () { lblStoryState({ off: true }); }, 2000);
         } }
     ];

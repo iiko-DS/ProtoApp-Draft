@@ -15,16 +15,17 @@
 
 Страница прототипа (GitHub Pages):
 https://iiko-ds.github.io/ProtoApp-Draft/KDS/Labels/kds-labels.html?state=lbl-catalog
+(на Pages — версия после ревью `eb07cbd`; правки экрана 5 — локально, не опубликованы)
 
 Состояния (`?state=`): `base`, `base-head`, `base-off`, `base-personal`, `lbl-catalog`, `lbl-all`, `lbl-types`, `lbl-search`, `lbl-search-article`, `lbl-search-empty`, `lbl-long`, `lbl-single`, `lbl-variants`, `lbl-qty-base`, `lbl-qty-11`, `lbl-pack`, `lbl-pack-tirage`, `lbl-invalid`, `lbl-invalid-tirage`, `lbl-sending`, `lbl-ok`, `lbl-fail`, `lbl-barcode`, `lbl-noprinter`, `lbl-neworder`, `lbl-neworder-card`, `lbl-closed`, `icons`, `story`.
 Быстрый маршрут: 5 → 13 → 14 → 17 → 21 → 23 → 26 → 28 → 29.
 
 Вверху страницы — селект «Экраны» (панель ревью `ds-review.js`), в нём все 29 состояний с названиями.
 
-## Проверено (18.12.2026, после исправлений по ревью)
+## Проверено (18.12.2026, после выравнивания отступов по TechCard)
 
 - `proto-verify` по рецепту (29 состояний × 1440): **401 / 401 PASS, FAIL 0**.
-- аудит консистентности с базой и эталонами (TechCard, StopList v3, Plan, общая шапка): **17 / 17 OK**.
+- аудит консистентности с базой и эталонами (TechCard, StopList v3, Plan, общая шапка, отступы окна): **28 / 28 OK**.
 - сборка из `src/` воспроизводит `kds-labels.html` байт-в-байт.
 
 Сборка и проверки — из корня воркспейса (где рядом лежат `ProtoApp-Draft` и `Design-System`):

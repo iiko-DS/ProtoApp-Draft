@@ -29,12 +29,10 @@
     • демо-данные — только из ТЗ/сценариев (три позиции, варианты печати, штрихкоды условные
       13-значные); в контенте ссылок-переключателей нет, переключение — ?state=<id>.
 
-  СОСТОЯНИЯ (28): base, base-head, base-off, base-personal, lbl-catalog, lbl-all, lbl-types,
-    lbl-search, lbl-search-article, lbl-search-empty, lbl-long, lbl-single, lbl-variants,
-    lbl-qty-base, lbl-qty-11, lbl-pack, lbl-pack-tirage, lbl-invalid, lbl-invalid-tirage,
-    lbl-sending, lbl-ok, lbl-fail, lbl-barcode, lbl-noprinter, lbl-neworder, lbl-closed,
-    icons, story.
-  Реестр шагов панели ревью — layouts.js (28 шагов, номера 1..28).
+  СОСТОЯНИЯ (18): base, base-head, base-off, lbl-catalog, lbl-filter, lbl-search,
+    lbl-search-empty, lbl-variants, lbl-qty-base, lbl-pack-tirage, lbl-invalid, lbl-sending,
+    lbl-ok, lbl-fail, lbl-barcode, lbl-neworder, icons, story.
+  Реестр шагов панели ревью — layouts.js (18 шагов, номера 1..18).
 -->
 <script src="../../../Design-System/connect.js?v=3" data-no-header data-no-sidenav defer></script>
 <link rel="stylesheet" href="../_shared/kds-topbar.css">
@@ -846,7 +844,11 @@
     background: #121212; border: 1px solid #616161; border-radius: 12px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, .65); }
   .lbl-pop__head { flex: 0 0 auto; padding: 24px 16px 0; }
-  .lbl-pop__titlerow { display: flex; align-items: center; gap: 16px; min-height: 48px; }
+  .lbl-pop__head--card { padding: 12px 16px; }
+  .lbl-pop__titlerow { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+  .lbl-pop__titlerow--search { gap: 0; }
+  .lbl-pop__titlerow--search .lbl-search { margin: 0 48px; }
+  .lbl-tdiv { height: 1px; margin: 16px 0 0; background: #424242; }
   .lbl-pop__title { margin: 0; min-width: 0; font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lbl-ptitle { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
@@ -854,13 +856,7 @@
     width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: #3b3b43; color: #fff; cursor: pointer; }
   .lbl-back .material-icons { font-size: 24px; }
   .lbl-back:active { background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .08)), #3b3b43; }
-  .lbl-back[disabled] { opacity: .38; cursor: default; }
-  .lbl-live { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
-    border: 1px solid #616161; border-radius: 16px; font-size: 14px; line-height: 20px; color: #d6d6d6; white-space: nowrap; }
-  .lbl-live__dot { width: 8px; height: 8px; border-radius: 50%; background: #14b456; flex: 0 0 auto; }
-  .lbl-live.is-new { border-color: rgba(255, 171, 64, .55); background: rgba(234, 120, 6, .12); color: #fff; }
-  .lbl-live.is-new .lbl-live__dot { background: #ffab40; animation: lblPulse 1s ease-in-out infinite; }
-  @keyframes lblPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.75); } }
+  .lbl-back[disabled] { color: #9e9e9e; cursor: default; }
   .lbl-iconbtn { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
     width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #9e9e9e; cursor: pointer; }
   .lbl-iconbtn::after { content: ''; position: absolute; inset: -8px; }
@@ -868,25 +864,26 @@
   .lbl-iconbtn:active { background: rgba(255, 255, 255, .1); }
 
   .lbl-banner { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 12px; border-radius: 8px;
-    border: 1px solid transparent; font-size: 16px; line-height: 24px; letter-spacing: .5px; color: #fff; box-sizing: border-box; }
+    font-size: 16px; line-height: 24px; letter-spacing: .5px; color: #fff; box-sizing: border-box; }
   .lbl-banner .material-icons { font-size: 20px; flex: 0 0 auto; }
   .lbl-banner b { font-weight: 500; }
-  .lbl-banner--new { margin: 16px 0 0; border-color: rgba(255, 171, 64, .55); background: rgba(234, 120, 6, .16); }
+  .lbl-banner--new { margin: 16px 0 0; background: rgba(234, 120, 6, .16); }
   .lbl-banner--new .material-icons { color: #ffab40; }
-  .lbl-banner--ok { margin-bottom: 16px; border-color: rgba(20, 180, 86, .55); background: rgba(20, 180, 86, .16); }
+  .lbl-banner--ok { margin-bottom: 16px; background: rgba(20, 180, 86, .16); }
   .lbl-banner--ok .material-icons { color: #14b456; }
-  .lbl-banner--fail { margin-bottom: 16px; border-color: rgba(255, 82, 82, .55); background: rgba(255, 82, 82, .16); }
+  .lbl-banner--fail { margin-bottom: 16px; background: rgba(255, 82, 82, .16); }
   .lbl-banner--fail .material-icons { color: #ff5252; }
-  .lbl-banner--warn { margin-bottom: 16px; border-color: rgba(255, 171, 64, .55); background: rgba(234, 120, 6, .16); }
+  .lbl-banner--warn { margin-bottom: 16px; background: rgba(234, 120, 6, .16); }
   .lbl-banner--warn .material-icons { color: #ffab40; }
 
-  .lbl-pop__body { flex: 1 1 auto; min-height: 0; display: flex; padding: 16px; }
+  .lbl-pop__body { flex: 1 1 auto; min-height: 0; display: flex; padding: 8px 16px 16px; }
+  /* каталог: от ряда фильтров до контента (баннер или список) — 16 по сетке КДС (8·2) */
+  .lbl-filters + .lbl-pop__body { padding-top: 16px; }
 
-  /* ряд фильтров под шапкой: режим · типы · подпись режима (поиск — в шапке, как в «Тех. картах») */
+  /* ряд фильтров под шапкой: режим · отбор по типам (поиск — в шапке, как в «Тех. картах») */
   .lbl-filters { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 16px 16px 0; }
-  .lbl-toolhint { flex: 0 0 auto; margin-left: auto;
-    font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; }
   .lbl-catalog { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .lbl-catalog > .lbl-banner { margin-right: 12px; }
   .lbl-detail { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto;
     padding-right: 12px; }
   .lbl-detail::-webkit-scrollbar, .lbl-list::-webkit-scrollbar { width: 12px; }
@@ -917,16 +914,14 @@
   .lbl-search__x:active { background: rgba(255, 255, 255, .1); }
 
   .lbl-chips { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .lbl-chip { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid transparent;
+  /* чип типа — одиночный выбор, как tc-chip в «Тех. картах»: активный — жёлтая рамка, остальные — тёмные */
+  .lbl-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid transparent;
     border-radius: 16px; background: #212121; color: #fff; cursor: pointer; white-space: nowrap;
     font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
   .lbl-chip::after { content: ''; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
   .lbl-chip:active { background: rgba(255, 255, 255, .12); }
-  /* все типы выбраны — чипы нейтральные; жёлтый только у выбранных при суженном отборе, снятые — серые */
   .lbl-chip.is-on { background: transparent; border-color: #ffab40; color: #ffab40; }
-  .lbl-chip.is-off { background: transparent; border-color: #616161; color: #9e9e9e; }
-  /* счётчик в чипе — как в «Тех. картах»: серый у нейтральных, жёлтый у выбранных */
-  .lbl-chip__n { margin-left: 4px; font-weight: 500; color: #9e9e9e; }
+  .lbl-chip__n { font-weight: 500; color: #9e9e9e; }
   .lbl-chip.is-on .lbl-chip__n { color: #ffab40; }
   .lbl-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 12px; display: flex; flex-direction: column;
     -webkit-overflow-scrolling: touch; }
@@ -944,14 +939,15 @@
   .lbl-grp__n { flex: 0 0 auto; margin-right: auto; font: inherit; color: #ffab40; }
   .lbl-grp__body { padding: 4px 0 8px; display: flex; flex-direction: column; gap: 4px; }
 
-  .lbl-row { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 2px 12px; border: 0;
+  .lbl-row { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 4px 8px; border: 0;
     border-radius: 8px; background: #212121; color: #fff; cursor: pointer; text-align: left; box-sizing: border-box; }
   .lbl-row:active { background: rgba(255, 255, 255, .08); }
-  .lbl-row.is-sel { box-shadow: inset 0 0 0 1px #ffab40; }
+  /* выбранная строка — как .kds-srow.is-sel в стоп-листе v3: фон rgba(68,138,255,.12), без рамки */
+  .lbl-row.is-sel { background: rgba(68, 138, 255, .12); }
   .lbl-row__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; }
   .lbl-row__name { min-width: 0; font: 500 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lbl-row__sub { min-width: 0; font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #9e9e9e;
+  .lbl-row__sub { min-width: 0; font: 400 12px/16px 'Roboto', Arial, sans-serif; letter-spacing: .4px; color: #9e9e9e;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .lbl-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -960,50 +956,57 @@
   .lbl-empty__s { font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; }
 
   /* карточка позиции */
-  .lbl-pos__sub { font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #9e9e9e;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lbl-sec { margin-top: 16px; font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #ffab40; }
+  .lbl-sec { margin-top: 16px; font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #fff; }
   .lbl-detail > .lbl-sec:first-child { margin-top: 0; }
-  .lbl-vars { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px; margin-top: 4px; }
+  .lbl-vars { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px; margin-top: 8px; }
   .lbl-params { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; margin-top: 16px; }
   .lbl-col { min-width: 0; }
-  .lbl-params .lbl-sec { margin-top: 0; }
-  .lbl-var { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 2px 12px; border: 0;
+  .lbl-var { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 4px 8px; border: 0;
     border-radius: 8px; background: #212121; color: #fff; cursor: pointer; text-align: left; box-sizing: border-box; }
   .lbl-var:active { background: rgba(255, 255, 255, .08); }
-  .lbl-var.is-sel { box-shadow: inset 0 0 0 1px #ffab40; }
-  .lbl-var[disabled] { opacity: .38; cursor: default; }
+  /* выбранный вариант — как .kds-srow.is-sel в стоп-листе v3: фон rgba(68,138,255,.12), без рамки */
+  .lbl-var.is-sel { background: rgba(68, 138, 255, .12); }
+  .lbl-var[disabled] { cursor: default; }
+  .lbl-var[disabled] .lbl-var__name { color: #9e9e9e; }
   .lbl-var__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   .lbl-var__name { font: 500 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lbl-var__sub { font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #9e9e9e;
+  .lbl-var__sub { font: 400 12px/16px 'Roboto', Arial, sans-serif; letter-spacing: .4px; color: #9e9e9e;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lbl-hint { margin-top: 4px; font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; }
-  .lbl-err { margin-top: 4px; font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #ff5252; }
-  .lbl-fieldwrap { position: relative; display: flex; align-items: center; margin-top: 4px; height: 52px; }
-  .lbl-field { flex: 1 1 auto; width: 100%; height: 52px; padding: 0 12px; box-sizing: border-box; border: 1px solid #616161;
-    border-radius: 8px; background: #212121; color: #fff; outline: none;
-    font: 500 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; }
-  .lbl-field:focus { border-color: #ffab40; }
-  .lbl-field.is-err { border-color: #ff5252; }
-  .lbl-field[disabled] { opacity: .38; }
-  .lbl-field__unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none;
-    font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #9e9e9e; }
-  .lbl-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-  .lbl-qk { height: 48px; min-width: 64px; padding: 0 12px; border: 1px solid #616161; border-radius: 12px;
-    background: #212121; color: #fff; cursor: pointer; font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .25px; }
+  .lbl-vars + .lbl-hint { margin-top: 8px; }
+  /* Поля — компонент ДС ds-input (M) в тёмной теме КДС: как в стоп-листе v3 (фон #121212, рамка #616161, фокус #448aff, ошибка #ff5252, disable #9e9e9e) */
+  .lbl-pop .ds-input__frame { background: #121212; border-color: #616161; transition: none; }
+  .lbl-pop .ds-input__frame:hover { background: #121212; border-color: #9e9e9e; }
+  .lbl-pop .ds-input__frame:focus-within { background: #121212; border-color: #448aff; }
+  .lbl-pop .ds-input__field { background: transparent; color: #fff; -webkit-text-fill-color: currentColor; caret-color: #448aff; }
+  .lbl-pop .ds-input__label { color: #9e9e9e; }
+  .lbl-pop .ds-input__frame:focus-within .ds-input__label { color: #448aff; }
+  .lbl-pop .ds-input__support, .lbl-pop .ds-input__hint { color: #9e9e9e; }
+  .lbl-pop .ds-input--error .ds-input__frame, .lbl-pop .ds-input--error .ds-input__frame:hover { border-color: #ff5252; background: #121212; }
+  .lbl-pop .ds-input--error .ds-input__label, .lbl-pop .ds-input--error .ds-input__support { color: #ff5252; }
+  .lbl-pop .ds-input--disabled .ds-input__frame, .lbl-pop .ds-input--disabled .ds-input__frame:hover { background: #212121; border-color: #616161; }
+  .lbl-pop .ds-input--disabled .ds-input__label, .lbl-pop .ds-input--disabled .ds-input__field,
+  .lbl-pop .ds-input--disabled .ds-input__support, .lbl-pop .ds-input--disabled .ds-input__hint { color: #9e9e9e; }
+  .lbl-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  /* быстрые значения — кнопки КДС из стоп-листа v3: не выбрана — .kds-btn-out (рамка #9e9e9e), выбрана — .kds-btn-warn-out (#ffab40) */
+  .lbl-qk { display: inline-flex; align-items: center; justify-content: center; height: 48px; min-width: 48px; padding: 14px 16px; border: 1px solid #9e9e9e;
+    border-radius: 12px; background: transparent; color: #fff; cursor: pointer;
+    font: 500 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
   .lbl-qk:active { background: rgba(255, 255, 255, .08); }
   .lbl-qk.is-on { border-color: #ffab40; color: #ffab40; }
-  .lbl-qk[disabled] { opacity: .38; }
+  .lbl-qk.is-on:active { background: rgba(255, 171, 64, .12); }
+  .lbl-qk[disabled] { color: #9e9e9e; border-color: #616161; background: transparent; cursor: default; }
   .lbl-sum { font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; }
   .lbl-printrow { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: 16px 0 0; display: flex; align-items: center;
     justify-content: flex-end; gap: 12px; flex: 0 0 auto; background: #121212; }
   .lbl-printrow .lbl-sum { flex: 1 1 auto; min-width: 0; }
+  /* «Печать» — кнопка КДС .kds-btn-acc стоп-листа v3: Accent/Filled 48 r12, disable — фон #3b3b43, текст #9e9e9e */
   .lbl-print { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 14px 16px;
     border: 0; border-radius: 12px; background: #448aff; color: #fff; cursor: pointer;
     font: 500 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; }
-  .lbl-print:active { background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .08)), #448aff; }
-  .lbl-print[disabled] { opacity: .38; cursor: default; }
+  .lbl-print:active { filter: brightness(.92); }
+  .lbl-print[disabled] { background: #3b3b43; color: #9e9e9e; cursor: default; }
   .lbl-spin { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35);
     border-top-color: #fff; animation: lblSpin .8s linear infinite; box-sizing: border-box; }
   @keyframes lblSpin { to { transform: rotate(360deg); } }
@@ -1016,12 +1019,13 @@
   .lbl-dlg__title { font: 500 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff; }
   .lbl-dlg__text { margin-top: 12px; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #d6d6d6; }
   .lbl-dlg__btns { margin-top: 24px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  /* кнопки диалога — кнопки КДС стоп-листа v3: .kds-btn-out (рамка #9e9e9e) и .kds-btn-acc (Accent/Filled) */
   .lbl-btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 14px 16px;
-    border: 1px solid #616161; border-radius: 12px; background: transparent; color: #fff; cursor: pointer;
+    border: 1px solid #9e9e9e; border-radius: 12px; background: transparent; color: #fff; cursor: pointer;
     font: 500 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
   .lbl-btn:active { background: rgba(255, 255, 255, .08); }
   .lbl-btn--accent { border-color: transparent; background: #448aff; }
-  .lbl-btn--accent:active { background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .08)), #448aff; }
+  .lbl-btn--accent:active { background: #448aff; filter: brightness(.92); }
 
 
 </style>
@@ -4061,7 +4065,7 @@
       var q = String(t.q || '').toLowerCase().replace(/\u0451/g, '\u0435');
       return lblAll(t).filter(function (p) {
         if (t.mode !== 'all' && !p.sale) return false;
-        if (!t.types[p.type]) return false;
+        if (t.type !== 'all' && p.type !== t.type) return false;
         if (!q) return true;
         return (p.name + ' ' + p.art).toLowerCase().replace(/\u0451/g, '\u0435').indexOf(q) >= 0;
       });
@@ -4136,15 +4140,10 @@
 
     function lblSeed(c) {
       c = c || {};
-      var types = { dish: true, mod: true, prep: true, prod: true };
-      if (c.types) {
-        types = { dish: false, mod: false, prep: false, prod: false };
-        LBL_TYPES_ORDER.forEach(function (k) { if (c.types[k]) types[k] = true; });
-      }
       var st = {
         off: !!c.off,
         mode: c.mode || 'sale',
-        types: types,
+        type: c.type || 'all',
         q: c.q || '',
         sel: c.sel || null,
         variant: c.variant || null,
@@ -4153,11 +4152,9 @@
         busy: !!c.busy,
         barcodeWarn: !!c.barcodeWarn,
         warnVar: null,
-        tip: c.tip || null,
         dialog: c.dialog || null,
         banner: c.banner || null,
         headBanner: !!c.headBanner,
-        newOrder: !!c.newOrder,
         longDemo: !!c.longDemo,
         collapsed: {}
       };
@@ -4178,15 +4175,13 @@
       if (!ok) { t.sel = null; t.variant = null; t.qty = '1'; t.tirage = '1'; }
     }
 
+    /* подпись строки: без поиска — только тип; при вводе — ещё и артикул (как стоп-лист v3 / «Тех. карты») */
     function lblRowHtml(t, p) {
+      var q = (t.q || '').trim();
+      var sub = q ? (LBL_TYPE_ONE[p.type] + ' · Артикул: ' + p.art) : LBL_TYPE_ONE[p.type];
       return '<button class="lbl-row' + (t.sel === p.id ? ' is-sel' : '') + '" type="button" data-lbl="pick" data-id="' + p.id + '">' +
         '<span class="lbl-row__main"><span class="lbl-row__name">' + esc(p.name) + '</span>' +
-        '<span class="lbl-row__sub">' + esc(p.art + ' · ' + LBL_TYPE_ONE[p.type]) + '</span></span></button>';
-    }
-
-    function lblAllTypesOn(t) {
-      for (var i = 0; i < LBL_TYPES_ORDER.length; i++) if (!t.types[LBL_TYPES_ORDER[i]]) return false;
-      return true;
+        '<span class="lbl-row__sub">' + esc(sub) + '</span></span></button>';
     }
 
     /* счётчик в чипе типа — как в «Тех. картах»: сколько позиций даст этот тип при текущем режиме и поиске */
@@ -4212,25 +4207,27 @@
         '</label>';
     }
 
-    /* Ряд фильтров под шапкой: режим · типы · подпись режима.
-       «Выбраны все» = отбора нет: чипы нейтральные; жёлтые — только выбранные при суженном отборе. */
+    /* Ряд фильтров под шапкой: режим каталога · отбор по типам номенклатуры.
+       Чип типа — переключатель «показывать»: выбран — галочка, снят — контурный и приглушённый.
+       Суженный отбор сбрасывается кнопкой «Сбросить отбор». */
+    /* Ряд фильтров под шапкой: режим каталога · тип номенклатуры.
+       Чипы — одиночный выбор, как в «Тех. картах»: «Все типы» показывает все типы, тип — только его. */
     function lblFiltersHtml() {
       var t = RT.lbl;
       var seg = function (m, label) {
         return '<button class="lbl-seg' + (t.mode === m ? ' is-on' : '') + '" type="button" data-lbl="mode" data-mode="' + m + '">' + label + '</button>';
       };
-      var allOn = lblAllTypesOn(t);
-      var chips = LBL_TYPES_ORDER.map(function (k) {
-        var cls = 'lbl-chip';
-        if (!allOn) cls += t.types[k] ? ' is-on' : ' is-off';
-        return '<button class="' + cls + '" type="button" data-lbl="type" data-type="' + k + '" aria-pressed="' + (t.types[k] ? 'true' : 'false') + '">' +
-          '<span class="lbl-chip__t">' + LBL_TYPE_CHIP[k] + '</span><span class="lbl-chip__n">' + lblTypeCount(t, k) + '</span></button>';
-      }).join('');
-      var hintMode = t.mode === 'all' ? 'Вся номенклатура отделения' : 'Только позиции меню отделения';
+      var total = 0;
+      LBL_TYPES_ORDER.forEach(function (k) { total += lblTypeCount(t, k); });
+      var chip = function (k, label, n) {
+        var on = t.type === k;
+        return '<button class="lbl-chip' + (on ? ' is-on' : '') + '" type="button" data-lbl="type" data-type="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+          '<span class="lbl-chip__t">' + label + '</span><span class="lbl-chip__n">' + n + '</span></button>';
+      };
+      var chips = chip('all', 'Все типы', total) + LBL_TYPES_ORDER.map(function (k) { return chip(k, LBL_TYPE_CHIP[k], lblTypeCount(t, k)); }).join('');
       return '<div class="lbl-filters">' +
           '<div class="lbl-mode">' + seg('sale', 'В продаже') + seg('all', 'Вся номенклатура') + '</div>' +
           '<div class="lbl-chips">' + chips + '</div>' +
-          '<span class="lbl-toolhint">' + hintMode + '</span>' +
         '</div>';
     }
 
@@ -4271,6 +4268,21 @@
       return '';
     }
 
+    /* поле — компонент ДС ds-input (M): подпись 12/16 внутри рамки, значение 16/24, поддержка/подсказка под рамкой */
+    function lblInputHtml(o) {
+      var cls = 'ds-input ds-input--m lbl-input' + (o.err ? ' ds-input--error' : '') + (o.busy ? ' ds-input--disabled' : '');
+      return '<div class="' + cls + '">' +
+        '<div class="ds-input__frame">' +
+          '<div class="ds-input__content">' +
+            '<span class="ds-input__label">' + esc(o.label) + '</span>' +
+            '<input class="ds-input__field" type="text" inputmode="' + o.inputmode + '" data-lbl="' + o.key + '" aria-label="' + esc(o.label) + '" value="' + esc(o.value) + '"' + (o.busy ? ' disabled' : '') + '>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ds-input__support"><span class="ds-input__support">' + esc(o.err || o.hint) + '</span>' +
+          (o.unit ? '<span class="ds-input__hint">' + esc(o.unit) + '</span>' : '') + '</div>' +
+      '</div>';
+    }
+
     /* карточка позиции: вариант печати · количество/фасовки и тираж в две колонки · итог и «Печать» внизу */
     function lblDetailHtml() {
       var t = RT.lbl;
@@ -4288,22 +4300,15 @@
       } else {
         var colQ;
         if (v.kind === 'pack') {
-          colQ = '<div class="lbl-sec">Число фасовок</div>' +
-            '<div class="lbl-fieldwrap"><input class="lbl-field' + (qerr ? ' is-err' : '') + '" type="text" inputmode="numeric" data-lbl="qty" aria-label="Число фасовок" value="' + esc(t.qty) + '"' + dis + '></div>' +
-            (qerr ? '<div class="lbl-err">' + esc(qerr) + '</div>' : '<div class="lbl-hint">1 фасовка = ' + v.qty + ' ' + v.unit + '</div>');
+          colQ = lblInputHtml({ key: 'qty', label: 'Число фасовок', value: t.qty, inputmode: 'numeric', err: qerr, hint: '1 фасовка = ' + v.qty + ' ' + v.unit, busy: t.busy });
         } else {
-          colQ = '<div class="lbl-sec">Количество на этикетке</div>' +
-            '<div class="lbl-fieldwrap"><input class="lbl-field' + (qerr ? ' is-err' : '') + '" type="text" inputmode="decimal" data-lbl="qty" aria-label="Количество на этикетке" value="' + esc(t.qty) + '"' + dis + '>' +
-              '<span class="lbl-field__unit">' + esc(v.unit) + '</span></div>' +
-            (qerr ? '<div class="lbl-err">' + esc(qerr) + '</div>' : '<div class="lbl-hint">От 0,001 до 999,999, не более трёх знаков</div>') +
+          colQ = lblInputHtml({ key: 'qty', label: 'Количество на этикетке', value: t.qty, inputmode: 'decimal', err: qerr, hint: 'От 0,001 до 999,999, не более трёх знаков', unit: v.unit, busy: t.busy }) +
             '<div class="lbl-quick">' + LBL_QUICK.map(function (qq) {
               var on = String(t.qty).replace('.', ',') === qq;
               return '<button class="lbl-qk' + (on ? ' is-on' : '') + '" type="button" data-lbl="qk" data-val="' + qq + '"' + dis + '>' + qq + '</button>';
             }).join('') + '</div>';
         }
-        var colT = '<div class="lbl-sec">Тираж</div>' +
-          '<div class="lbl-fieldwrap"><input class="lbl-field' + (terr ? ' is-err' : '') + '" type="text" inputmode="numeric" data-lbl="tirage" aria-label="Тираж" value="' + esc(t.tirage) + '"' + dis + '></div>' +
-          (terr ? '<div class="lbl-err">' + esc(terr) + '</div>' : '<div class="lbl-hint">От 1 до 99 экземпляров</div>');
+        var colT = lblInputHtml({ key: 'tirage', label: 'Тираж', value: t.tirage, inputmode: 'numeric', err: terr, hint: 'От 1 до 99 экземпляров', busy: t.busy });
         h += '<div class="lbl-params"><div class="lbl-col">' + colQ + '</div><div class="lbl-col">' + colT + '</div></div>';
       }
       var sum = v ? lblSummary(t) : '';
@@ -4330,7 +4335,6 @@
 
     function lblPopHtml() {
       var t = RT.lbl;
-      var live = '<span class="lbl-live' + (t.newOrder ? ' is-new' : '') + '"><span class="lbl-live__dot"></span>Заказов: 34</span>';
       var closeBtn = '<button class="lbl-iconbtn" type="button" data-lbl="close" aria-label="Закрыть окно и вернуться к заказам"><span class="material-icons">close</span></button>';
       var headBanner = t.headBanner
         ? '<div class="lbl-banner lbl-banner--new"><span class="material-icons">notifications_active</span><span>Новый заказ <b>№1029</b> · 3 блюда — экран продолжает обновляться</span></div>'
@@ -4339,13 +4343,12 @@
       /* карточка позиции: шапка «назад + имя позиции», как в карточке тех. карты; новый заказ показывается и здесь */
       if (p) {
         return '<section class="lbl-pop" role="dialog" aria-label="Этикетка: ' + esc(p.name) + '">' +
-          '<header class="lbl-pop__head">' +
+          '<header class="lbl-pop__head lbl-pop__head--card">' +
             '<div class="lbl-pop__titlerow">' +
               '<button class="lbl-back" type="button" data-lbl="back" aria-label="Назад к каталогу"' + (t.busy ? ' disabled' : '') + '><span class="material-icons">arrow_back</span></button>' +
               '<div class="lbl-ptitle">' +
                 '<h1 class="lbl-pop__title"' + (p.long ? ' data-full="' + esc(p.name) + '"' : '') + '>' + esc(p.name) + '</h1>' +
-                '<div class="lbl-pos__sub">' + esc(p.art + ' · ' + LBL_TYPE_ONE[p.type] + ' · ' + p.group) + '</div>' +
-              '</div>' + live + closeBtn +
+              '</div>' + closeBtn +
             '</div>' + headBanner +
           '</header>' +
           '<div class="lbl-pop__body">' + lblDetailHtml() + '</div>' +
@@ -4354,9 +4357,10 @@
       }
       return '<section class="lbl-pop" role="dialog" aria-label="Этикетки">' +
         '<header class="lbl-pop__head">' +
-          '<div class="lbl-pop__titlerow">' +
-            '<h1 class="lbl-pop__title">Этикетки</h1>' + lblSearchHtml() + live + closeBtn +
-          '</div>' + headBanner +
+          '<div class="lbl-pop__titlerow lbl-pop__titlerow--search">' +
+            '<h1 class="lbl-pop__title">Этикетки</h1>' + lblSearchHtml() + closeBtn +
+          '</div>' +
+          '<div class="lbl-tdiv"></div>' + headBanner +
         '</header>' +
         lblFiltersHtml() +
         '<div class="lbl-pop__body">' + lblCatalogHtml() + '</div>' +
@@ -4386,7 +4390,6 @@
       }
       var list2 = hostEl.querySelector('.lbl-list');
       if (list2 && scrollTop) list2.scrollTop = scrollTop;
-      lblSyncTypeTip();
     }
 
     /* Подсказка — базовый .kds-tip кадра (не свой): полное имя по тапу и запрет снять последний тип */
@@ -4411,20 +4414,6 @@
       lblTipKind = kind;
       clearTimeout(lblTipTimer);
       lblTipTimer = setTimeout(function () { lblTipHide(); if (onHide) onHide(); }, ms);
-    }
-    function lblSyncTypeTip() {
-      var t = RT.lbl;
-      if (!t || !RT.view) return;
-      if (t.tip !== 'lasttype') {
-        if (lblTipKind === 'type') lblTipHide();
-        return;
-      }
-      if (lblTipKind === 'type') return;
-      var chip = RT.view.querySelector('.lbl-chip.is-on');
-      if (!chip) return;
-      lblTipShow('Хотя бы один тип должен остаться выбранным', chip, 3000, 'type', function () {
-        if (RT.lbl && RT.lbl.tip === 'lasttype') RT.lbl.tip = null;
-      });
     }
     function lblShowTip(el) {
       var txt = el.getAttribute('data-full') || '';
@@ -4465,20 +4454,11 @@
       if (t.banner) { t.banner = null; clearTimeout(RT._lblOkTimer); }
       if (a === 'mode') {
         t.mode = el.getAttribute('data-mode'); LBL_MODE_MEM = t.mode;
-        t.tip = null;
         lblValidateSel(t); lblPaint(); return;
       }
       if (a === 'type') {
-        var k = el.getAttribute('data-type');
-        if (t.types[k]) {
-          var on = LBL_TYPES_ORDER.filter(function (x) { return t.types[x]; }).length;
-          if (on === 1) { t.tip = 'lasttype'; lblPaint(); return; }
-          t.types[k] = false;
-        } else {
-          t.types[k] = true;
-        }
-        t.tip = null;
-        lblValidateSel(t); lblPaint(); return;
+        t.type = el.getAttribute('data-type');
+        lblPaint(); return;
       }
       if (a === 'grp') {
         var g = el.getAttribute('data-grp');
@@ -4486,17 +4466,17 @@
         t.collapsed[g] = !t.collapsed[g];
         lblPaint(); return;
       }
-      if (a === 'clear') { t.q = ''; t.tip = null; lblPaint(); return; }
+      if (a === 'clear') { t.q = ''; lblPaint(); return; }
       if (a === 'back') {
         if (t.busy) return;
         t.sel = null; t.variant = null; t.qty = '1'; t.tirage = '1';
-        t.tip = null; t.dialog = null; t.barcodeWarn = false; t.warnVar = null;
+        t.dialog = null; t.barcodeWarn = false; t.warnVar = null;
         lblPaint(); return;
       }
       if (a === 'pick') {
         t.sel = el.getAttribute('data-id');
         t.variant = null; t.qty = '1'; t.tirage = '1';
-        t.tip = null; t.dialog = null;
+        t.dialog = null;
         var p = lblSelPos(t);
         if (p && p.variants.length === 1) t.variant = p.variants[0].id;
         lblPaint(); return;
@@ -4559,7 +4539,7 @@
         var inp = e.target, t = RT.lbl;
         if (!inp || !t) return;
         var a = inp.getAttribute ? inp.getAttribute('data-lbl') : null;
-        if (a === 'q') { t.q = inp.value; t.tip = null; t.banner = null; lblPaint(); return; }
+        if (a === 'q') { t.q = inp.value; t.banner = null; lblPaint(); return; }
         if (a === 'qty') { t.qty = inp.value; t.banner = null; lblPaint(); return; }
         if (a === 'tirage') { t.tirage = inp.value; t.banner = null; lblPaint(); return; }
       }, true);
@@ -4583,7 +4563,7 @@
     SCREENS['base'].lblEntry = 'foot';
     SCREENS['base'].lblAnno = true;
     SCREENS['base'].pill = 'Экран заказов · вход «Этикетки» в подвале';
-    SCREENS['base'].anno = 'Экран заказов 1:1 из базы (KDS/Grid order) + кнопка «Этикетки» в подвале слева от «Отменить»: вход самостоятельный, не привязан к заказу, блюду или статусу.';
+    SCREENS['base'].anno = 'Экран заказов 1:1 из базы (KDS/Grid order) + кнопка «Этикетки» в подвале слева от «Отменить»: вход самостоятельный, не привязан к заказу, блюду или статусу. Закрытие окна во время начатой постановки постановку не отменяет: при повторном открытии — чистое состояние (lbl-catalog).';
 
     SCREENS['base-head'] = JSON.parse(JSON.stringify(SCREENS['base']));
     SCREENS['base-head'].lblEntry = 'head';
@@ -4592,63 +4572,36 @@
 
     SCREENS['base-off'] = JSON.parse(JSON.stringify(SCREENS['base']));
     delete SCREENS['base-off'].lblEntry;
-    SCREENS['base-off'].pill = 'Экран заказов · настройка выключена';
-    SCREENS['base-off'].anno = 'Настройка «Печать этикеток» выключена: входа «Этикетки» нет, работа с заказами не меняется.';
-
-    SCREENS['base-personal'] = JSON.parse(JSON.stringify(SCREENS['base']));
-    delete SCREENS['base-personal'].lblEntry;
-    SCREENS['base-personal'].pill = 'Экран заказов · персональная работа без доступа';
-    SCREENS['base-personal'].anno = 'Персональная работа: сотрудник не идентифицирован или нет права на печать этикеток — вход «Этикетки» не отображается.';
-
-    SCREENS['lbl-closed'] = JSON.parse(JSON.stringify(SCREENS['base']));
-    SCREENS['lbl-closed'].pill = 'Окно закрыто во время начатой постановки';
-    SCREENS['lbl-closed'].anno = 'Окно закрыто во время начатой постановки: постановка не отменена; при повторном открытии — чистое состояние (lbl-catalog).';
+    SCREENS['base-off'].pill = 'Экран заказов · входа нет';
+    SCREENS['base-off'].anno = 'Входа «Этикетки» нет: настройка «Печать этикеток» выключена или персональная работа без права на печать этикеток (сотрудник не идентифицирован / нет доступа); работа с заказами не меняется.';
 
     var LBL_SCREENS = {
       'lbl-catalog': lblScreen('Окно печати · «В продаже», все типы', { mode: 'sale' },
-        'Окно «Этикетки» 1248×768 (inset 16) поверх экрана заказов без затемнения. Каталог на всю ширину: режим «В продаже» / «Вся номенклатура», поиск 48 в шапке, чипы типов 32 со счётчиками, группы по категориям. Тап по позиции открывает её карточку.'),
-      'lbl-all': lblScreen('Окно печати · «Вся номенклатура»', { mode: 'all' },
-        'Режим «Вся номенклатура»: в списке и позиции не из меню (Соус бешамель, заготовка).'),
-      'lbl-types': lblScreen('Отбор по типам · последний тип', { mode: 'all', types: { prep: true }, tip: 'lasttype' },
-        'Сняты все типы кроме «Заготовки»; попытка снять последний тип не снимает его — подсказка «Хотя бы один тип должен остаться выбранным».'),
+        'Окно «Этикетки» 1248×768 (inset 16) поверх экрана заказов без затемнения. Каталог на всю ширину: режим «В продаже» / «Вся номенклатура», поиск 48 в шапке; чипы отбора — «Все типы N» и «Блюда» / «Модификаторы» / «Заготовки» / «Продукты/товары» со счётчиками, активен один (жёлтая рамка); группы по категориям. Тап по позиции открывает её карточку. Длинное название в строке 52 обрезается многоточием, в заголовке карточки — тоже; полное имя — подсказкой по тапу по заголовку.'),
+      'lbl-filter': lblScreen('Отбор · «Вся номенклатура» + чип «Заготовки»', { mode: 'all', type: 'prep' },
+        'Режим «Вся номенклатура» и отбор по типу в одном экране: активен сегмент «Вся номенклатура» и чип «Заготовки» — в списке только заготовка «Соус бешамель». Чип «Все типы» снимает отбор (в «Всей номенклатуре» видны все три позиции, включая заготовку); повторный тап по активному чипу ничего не меняет.'),
       'lbl-search': lblScreen('Поиск «соус» · группировка сохранена', { mode: 'all', q: 'соус' },
-        'Поиск по названию и артикулу: в списке три позиции, группировка сохранена, в группе — счётчик.'),
-      'lbl-search-article': lblScreen('Поиск по артикулу «000123»', { mode: 'sale', q: '000123' },
-        'Поиск по артикулу: найдена одна позиция «Соус песто».'),
+        'Поиск по названию и артикулу: в списке три позиции, группировка сохранена, в группе — счётчик. При непустом запросе в подписи строки показывается артикул («продукт · Артикул: 000123»); поиск по артикулу «000123» находит «Соус песто».'),
       'lbl-search-empty': lblScreen('Поиск без результатов', { mode: 'all', q: 'пицца' },
-        'Пустой результат поиска: «Ничего не найдено / Измените запрос или отбор».'),
-      'lbl-long': lblScreen('Длинное название · многоточие, карточка и подсказка', { mode: 'sale', longDemo: true },
-        'Длинное название в строке 52 обрезается многоточием; тап по строке открывает карточку позиции, в её заголовке имя тоже с многоточием, полное — подсказкой по тапу по заголовку (data-full).'),
-      'lbl-single': lblScreen('Позиция с единственным вариантом', { mode: 'sale', sel: 'chili' },
-        'Соус чили: единственный вариант «Базовая единица» выбран автоматически; поля «Количество на этикетке», «Тираж», итог и «Печать».'),
+        'Пустой результат поиска: «Ничего не найдено / Измените запрос или отбор» (поиск и отбор не сброшены).'),
       'lbl-variants': lblScreen('Позиция · базовая единица, 1:1 и фасовки', { mode: 'sale', sel: 'pesto' },
         'Карточка позиции «Соус песто»: слева «Назад» к каталогу, заголовок — имя позиции. Четыре варианта печати; вариант не выбран — поля скрыты, кнопка «Печать» недоступна.'),
       'lbl-qty-base': lblScreen('Базовая единица · количество и быстрые значения', { mode: 'sale', sel: 'pesto', variant: 'base' },
-        'Базовая единица без штрихкода (подпись «без штрихкода»): поле количества 52 с единицей «шт.», быстрые значения 0,25…2, тираж, итог.'),
-      'lbl-qty-11': lblScreen('Фасовка 1:1 · количество и быстрые значения', { mode: 'sale', sel: 'pesto', variant: 'v1' },
-        'Фасовка 1 шт. со штрихкодом: то же поле «Количество на этикетке» с быстрыми значениями.'),
-      'lbl-pack': lblScreen('Фасовка · число фасовок', { mode: 'sale', sel: 'pesto', variant: 'big' },
-        'Пакет большой (10 шт.): «Число фасовок» — целое 1–99, подсказка «1 фасовка = 10 шт.».'),
+        'Базовая единица без штрихкода (подпись «без штрихкода»): поле «Количество на этикетке» 48 с единицей «шт.», быстрые значения 0,25…2, «Тираж», итог и «Печать». Для фасовки 1:1 то же поле; у позиции с единственным вариантом (Соус чили, «порция») вариант выбирается автоматически.'),
       'lbl-pack-tirage': lblScreen('Фасовка · число фасовок и тираж', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2' },
-        'Число фасовок 3, тираж 2: итог «К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)», кнопка «Печать» активна.'),
+        'Пакет большой (10 шт.): «Число фасовок» — целое 1–99, подсказка «1 фасовка = 10 шт.»; фасовок 3, тираж 2 → итог «К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)», кнопка «Печать» активна.'),
       'lbl-invalid': lblScreen('Недопустимое значение · количество 0,0005', { mode: 'sale', sel: 'pesto', variant: 'base', qty: '0,0005' },
-        'Ошибка количества: «Не более трёх знаков после запятой»; поле с красной рамкой, итог скрыт, «Печать» недоступна.'),
-      'lbl-invalid-tirage': lblScreen('Недопустимое значение · тираж 100', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '100' },
-        'Ошибка тиража: «Введите целое число от 1 до 99»; итог скрыт, «Печать» недоступна.'),
+        'Ошибка значения: «Не более трёх знаков после запятой»; поле с красной рамкой, итог скрыт, «Печать» недоступна. Та же механика у тиража: «Тираж 100» → «Введите целое число от 1 до 99»; ошибка показывается у своего поля.'),
       'lbl-sending': lblScreen('Постановка выполняется', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', busy: true },
-        'Кнопка в состоянии отправки: спиннер и «Отправка…», поля и варианты недоступны; окно не закрывается.'),
+        'Кнопка в состоянии отправки: спиннер и «Отправка…», поля и варианты недоступны; окно не закрывается; повторное нажатие невозможно.'),
       'lbl-ok': lblScreen('Задание принято в очередь', { mode: 'sale', q: 'соус', banner: 'ok' },
-        'Успех: возврат в каталог, баннер «Задание принято в очередь печати» над списком, отбор и поиск сохранены.'),
+        'Успех: возврат в каталог, баннер «Задание принято в очередь печати» над списком, отбор и поиск сохранены; баннер гаснет через 4 с.'),
       'lbl-fail': lblScreen('Отказ или ошибка постановки', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', banner: 'fail' },
-        'Ошибка очереди: баннер «Не удалось поставить задание в очередь печати. Введённые данные сохранены — повторите печать.», «Печать» активна для повтора.'),
+        'Ошибка очереди: баннер «Не удалось поставить задание в очередь печати. Введённые данные сохранены — повторите печать.», «Печать» активна для повтора. Если принтер не настроен или недоступен — жёлтый баннер «Принтер этикеток не настроен или недоступен. Задание в очередь не поставлено. Обратитесь к администратору.»; введённые данные тоже сохранены.'),
       'lbl-barcode': lblScreen('Предупреждение о штрихкоде', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', dialog: 'barcode', barcodeWarn: true },
         'Диалог «Штрихкод недоступен» поверх карточки позиции: «Отменить» слева, акцентная «Продолжить без штрихкода» справа.'),
-      'lbl-noprinter': lblScreen('Принтер не настроен или недоступен', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', banner: 'noprinter' },
-        'Принтер недоступен: баннер «Принтер этикеток не настроен или недоступен. Задание в очередь не поставлено. Обратитесь к администратору.».'),
-      'lbl-neworder': lblScreen('Окно открыто · новый заказ', { mode: 'sale', headBanner: true, newOrder: true },
-        'Окно открыто, приходит новый заказ: баннер «Новый заказ №1029 · 3 блюда — экран продолжает обновляться», живой счётчик пульсирует; окно не закрывается.'),
-      'lbl-neworder-card': lblScreen('Окно открыто · новый заказ в карточке позиции', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', headBanner: true, newOrder: true },
-        'Новый заказ приходит, когда открыта карточка позиции: баннер «Новый заказ №1029 · 3 блюда — экран продолжает обновляться» и пульсирующий счётчик видны и в карточке; введённые значения не сбрасываются.'),
+      'lbl-neworder': lblScreen('Окно открыто · новый заказ', { mode: 'sale', headBanner: true },
+        'Окно открыто, приходит новый заказ: баннер «Новый заказ №1029 · 3 блюда — экран продолжает обновляться»; окно не закрывается, работа не прерывается. Тот же баннер виден и в карточке позиции, введённые значения не сбрасываются.'),
       'story': lblScreen('Прогон сценариев · 16 пунктов', { off: true },
         'Анимированный прогон сквозных сценариев (16 шагов): вход, каталог, отбор, поиск, выбор позиции, параметры, штрихкод, очередь, ошибка, отказ, повтор, повторное открытие, новый заказ. Клик по номеру шага — переход.')
     };
@@ -4671,7 +4624,7 @@
           { row: [
             { ico: 'search', title: 'Поиск', sub: 'поле поиска · кандидат, не утверждена' },
             { ico: 'close', title: 'Закрыть', sub: 'крестик окна, очистка поиска · кандидат, не утверждена' },
-            { ico: 'notifications_active', title: 'Новый заказ', sub: 'баннер в шапке окна и счётчик is-new · кандидат, не утверждена' }
+            { ico: 'notifications_active', title: 'Новый заказ', sub: 'баннер в шапке окна · кандидат, не утверждена' }
           ] },
           { row: [
             { ico: 'check_circle', title: 'Успех', sub: 'баннер «Задание принято в очередь печати» · кандидат, не утверждена' },
@@ -4702,8 +4655,8 @@
       { t: 'Экран заказов', ms: 2400, run: function () { lblStoryState({ off: true }); } },
       { t: 'Окно печати', ms: 2600, run: function () { lblStoryState({ mode: 'sale' }); } },
       { t: '«Вся номенклатура»', ms: 2600, run: function () { lblStoryState({ mode: 'all' }); } },
-      { t: 'Отбор «Заготовки»', ms: 2600, run: function () { lblStoryState({ mode: 'all', types: { prep: true } }); } },
-      { t: 'Последний тип', ms: 2800, run: function () { lblStoryState({ mode: 'all', types: { prep: true }, tip: 'lasttype' }); } },
+      { t: 'Отбор «Заготовки»', ms: 2600, run: function () { lblStoryState({ mode: 'all', type: 'prep' }); } },
+      { t: 'Все типы', ms: 2600, run: function () { lblStoryState({ mode: 'all' }); } },
       { t: 'Поиск «соус»', ms: 3000, run: function () { lblStoryState({ mode: 'all', q: 'соус' }); } },
       { t: 'Соус песто', ms: 2800, run: function () { lblStoryState({ mode: 'all', q: 'соус', sel: 'pesto' }); } },
       { t: 'Фасовка, количество, тираж', ms: 3000, run: function () { lblStoryState({ mode: 'all', q: 'соус', sel: 'pesto', variant: 'big', qty: '3', tirage: '2' }); } },
@@ -4731,8 +4684,8 @@
           lblStoryLater(function () { lblStoryState({ mode: 'sale' }); }, 1100);
         } },
       { t: 'Новый заказ', ms: 3400, run: function (instant) {
-          if (instant) { lblStoryState({ mode: 'sale', headBanner: true, newOrder: true }); return; }
-          lblStoryState({ mode: 'sale', headBanner: true, newOrder: true });
+          if (instant) { lblStoryState({ mode: 'sale', headBanner: true }); return; }
+          lblStoryState({ mode: 'sale', headBanner: true });
           lblStoryLater(function () { lblStoryState({ off: true }); }, 2000);
         } }
     ];
@@ -4868,6 +4821,6 @@
   })();
   </script>
   <script src="../../_prototype/measure.js"></script>
-  <script src="../../../Design-System/components-web/guide/comments.js?v=6" data-page="proto/KDS/Labels/kds-labels.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
+  <script src="../../../Design-System/components-web/guide/comments.js?v=12" data-page="proto/KDS/Labels/kds-labels.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>

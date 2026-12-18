@@ -52,6 +52,7 @@
       внесённая позиция появляется в списке (живёт до перезагрузки страницы).
 -->
 <script src="../../../../Design-System/connect.js?v=3" data-no-header data-no-sidenav defer></script>
+<link rel="stylesheet" href="../../_shared/kds-topbar.css">
 <style>
   /* Страница занимает всё окно: сетка контент-контейнера — от краёв, как в макете */
   html, body { margin: 0; }
@@ -130,18 +131,6 @@
   .kds-scen__i.is-cur .kds-scen__q { color: #444; }
   .kds-scen__i.is-cur .kds-scen__d { color: #333; }
 
-  /* ── Иконки ──
-     ДС рисует иконку CSS-маской из SVG-файла (icons.css → url("general/x.svg")).
-     В Chrome при открытии прототипа по file:// такие маски не отрисовываются —
-     кнопки и поля остаются пустыми. Поэтому иконку рисуем лигатурой того же шрифта
-     Material Icons (имя лигатуры запоминается в data-ico-name до конвертации ДС),
-     а маску отключаем — одинаковый вид во всех браузерах */
-  .kds-view span.material-icons[data-ds-icon="1"] { -webkit-mask-image: none !important; mask-image: none !important; }
-  .kds-view span.material-icons[data-ds-icon="1"]::before {
-    content: attr(data-ico-name);
-    font-family: 'Material Icons', 'Material Icons Outlined', sans-serif;
-    font-weight: normal; font-style: normal; line-height: 1;
-    font-feature-settings: 'liga'; }
 
   .kds-view {
     --kds-bg: #121212;            /* фон экрана — как в макете */
@@ -187,70 +176,6 @@
   .kds-view [data-full] { cursor: pointer; }
   .kds-board, .kds-posters { touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 
-  /* ── Шапка экрана: Figma «Header» 1280×44, pad 12/16/8/16, внешний зазор 32,
-        списки 24, иконка→текст 8, счётчики 14 (внутри 6), текст Medium 16/24 ls .5 ── */
-  .kds-topbar { position: absolute; top: 0; left: 0; right: 0; height: 44px; padding: 12px 16px 8px; display: flex; align-items: center; gap: 32px; z-index: 6; }
-  .kds-tb-lists { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 24px; }
-  .kds-tb-list { display: flex; align-items: center; gap: 8px; height: 24px; flex: 0 0 auto; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; color: #fff; white-space: nowrap; }
-  .kds-tb-list .material-icons { font-size: 20px; width: 20px; text-align: center; color: var(--kds-text-2); flex: 0 0 auto; }
-  /* Адаптив (как Figma «Header»): название ресторана — сжимаемый слот, обрезается с эллипсисом
-     и не наезжает на счётчики; остальные элементы списка не сжимаются */
-  .kds-tb-rest { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-  .kds-tb-pick { min-width: 0; }
-  .kds-tb-pick [data-val] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .kds-tb-chev { font-size: 20px !important; width: 20px !important; margin-left: 0; flex: 0 0 auto; }
-  .kds-tb-states { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; margin-left: auto; }
-  .kds-tb-state { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; white-space: nowrap; }
-  .kds-tb-state .material-icons { font-size: 20px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
-  .kds-tb-ico { flex: 0 0 20px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
-  .kds-svg-ico { width: 20px; height: 20px; flex: 0 0 auto; display: block; }
-  .kds-tb-state--clock .kds-svg-ico { color: #616161; }
-  .kds-tb-state--accent { color: var(--kds-ic-accent); }
-  .kds-tb-state--negative { color: var(--kds-ic-negative); }
-  .kds-tb-state--positive { color: var(--kds-ic-positive); }
-  .kds-tb-state--clock { color: #fff; }
-  .kds-tb-state--clock .material-icons { color: var(--kds-text-2); }
-  .kds-tb-icons { flex: 0 0 auto; display: flex; align-items: center; gap: 16px; }
-  /* ── Шапка мобильного кадра (Figma «Header» 375×56): одна строка — две группы,
-        внутри групп 8, между группами свободное место. Текст, часы и счётчики скрыты,
-        вместо счётчиков — одна кнопка метрик ── */
-  .kds-view--mob .kds-topbar { height: 44px; padding: 12px 12px 8px; gap: 16px; }
-  /* обёртки групп «растворяются»: все пять кнопок становятся прямыми детьми шапки */
-  .kds-view--mob .kds-tb-lists,
-  .kds-view--mob .kds-tb-states,
-  .kds-view--mob .kds-tb-icons { display: contents; }
-  .kds-view--mob .kds-tb-list { width: auto; flex: 0 0 auto; height: 40px; padding: 0; gap: 8px;
-    font-size: 0; letter-spacing: 0; background: transparent; }
-  .kds-view--mob .kds-tb-list[data-clock] { display: none; }
-  .kds-view--mob .kds-tb-list [data-val] { display: none; }
-  .kds-view--mob .kds-tb-list.kds-tb-pick { background: transparent; }
-  .kds-view--mob .kds-tb-list.kds-tb-rest { width: auto; flex: 0 0 auto; padding: 0; gap: 8px; }
-  /* все иконки шапки — 24×24 на любом экране (и маски ДС, и SVG) */
-  .kds-topbar .material-icons { width: 24px; height: 24px; font-size: 24px; }
-  /* внутри счётчиков и иконочных кнопок свои правила — перебиваем их тем же размером */
-  .kds-topbar .kds-tb-state .material-icons,
-  .kds-topbar .kds-iconbtn .material-icons { width: 24px; height: 24px; font-size: 24px; }
-  .kds-topbar .kds-tb-chev { width: 24px !important; height: 24px; font-size: 24px !important; }
-  .kds-topbar .kds-svg-ico { width: 24px !important; height: 24px !important; }
-  .kds-topbar .kds-tb-ico { flex: 0 0 24px; width: 24px; height: 24px; }
-  /* Search — компонент ДС: слот иконки 20×20 (--ds-size-5x), размер не растягиваем */
-  .kds-topbar .kds-ssearch .material-icons { width: 20px; height: 20px; font-size: 20px; }
-  .kds-view--mob .kds-tb-chev { display: none; }
-  .kds-view--mob .kds-tb-states [data-filter] { display: none; }
-  .kds-view--mob .kds-tb-states .kds-tb-state--clock { width: auto; height: 40px; margin-left: auto;
-    justify-content: center; gap: 0; padding: 0; background: transparent; }
-  .kds-view--mob .kds-tb-states .kds-tb-state--clock b { display: none; }
-  .kds-view--mob .kds-tb-icons .kds-iconbtn { width: 24px; height: 40px; padding: 0; background: transparent; }
-  .kds-iconbtn {
-    position: relative;
-    flex: 0 0 auto; width: 24px; height: 24px; border: 0; padding: 0; border-radius: 0;
-    background: transparent; color: var(--kds-text-2); display: flex; align-items: center; justify-content: center;
-  }
-  /* видимая иконка 20, но цель нажатия 44×44 — как требует тач */
-  .kds-iconbtn::after { content: ''; position: absolute; inset: -10px; }
-  .kds-iconbtn:active { background: rgba(255, 255, 255, .1); border-radius: 8px; }
-  .kds-iconbtn .material-icons { font-size: 24px; flex: 0 0 auto; }
-  .kds-iconbtn--power { color: var(--kds-ic-accent); }
 
   /* ── Лента карточек ── */
   .kds-board {
@@ -1677,37 +1602,13 @@
   /* Зазор «Стоп-лист» → иконки показателей — такой же, как показатели → группа иконок (32) */
   .kds-tb-states > [data-stopbtn] { margin-right: 20px; }
 </style>
+<script src="../../_shared/kds-topbar.js"></script>
 </head>
 <body>
   <div id="kdsHost" class="kds-host"></div>
   <script>
   (function () {
     'use strict';
-
-    /* ── Иконки: в Chrome при открытии по file:// CSS-маски из SVG-файлов не отрисовываются
-          (иконки пустые). Поэтому ДО icons.js ДС запоминаем имя лигатуры в data-ico-name:
-          если маска не нарисовалась, CSS покажет тот же глиф шрифтом Material Icons ── */
-    function slIconRemember(node) {
-      if (!node || node.nodeType !== 1) return;
-      var list = [];
-      if (node.matches && node.matches('.material-icons')) list.push(node);
-      if (node.querySelectorAll) list = list.concat(Array.prototype.slice.call(node.querySelectorAll('.material-icons')));
-      for (var i = 0; i < list.length; i++) {
-        var el = list[i];
-        if (el.getAttribute('data-ico-name')) continue;
-        var name = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (name) el.setAttribute('data-ico-name', name);
-      }
-    }
-    slIconRemember(document.documentElement);
-    if (window.MutationObserver) {
-      new MutationObserver(function (muts) {
-        for (var i = 0; i < muts.length; i++) {
-          var added = muts[i].addedNodes;
-          for (var j = 0; j < added.length; j++) slIconRemember(added[j]);
-        }
-      }).observe(document.documentElement, { childList: true, subtree: true });
-    }
 
     /* ── Статусы: полоса/заливка шапки карточки (band/tint), цвета № и таймера ── */
     var ST = {
@@ -4621,44 +4522,21 @@
       }
     }
     function ordersTopbarHtml(cfg) {
-      return '<div class="kds-topbar">' +
-        '<div class="kds-tb-lists">' +
-          '<span class="kds-tb-list" data-clock>' + nowHHMM() + '</span>' +
-          '<button class="kds-tb-list kds-tb-pick" type="button" data-select="term"><span class="material-icons">monitor</span><span data-val>Имя терминала</span></button>' +
-          '<button class="kds-tb-list kds-tb-pick kds-tb-rest" type="button" data-select="rest"><span class="material-icons">person</span><span data-val>Константинопольский</span><span class="kds-tb-chev material-icons">keyboard_arrow_down</span></button>' +
-          '<span class="kds-tb-states">' +
-            (cfg.stopBtn ? '<button class="kds-tb-list kds-tb-pick" type="button" data-stopbtn><span class="material-icons">block</span><span data-val>Стоп-лист</span></button>' : '') +
-            (cfg.stat ? '<button class="kds-tb-state kds-tb-state--accent" type="button" data-filter="run"><span class="kds-tb-ico">' + svgIco('clock_loader_40', 24, 2) + '</span><b data-cnt="run">12</b></button>' +
-              '<button class="kds-tb-state kds-tb-state--negative" type="button" data-filter="over"><span class="kds-tb-ico"><span class="material-icons">info</span></span><b data-cnt="over">2</b></button>' +
-              '<button class="kds-tb-state kds-tb-state--positive" type="button" data-filter="done"><span class="kds-tb-ico"><span class="material-icons">check_circle</span></span><b data-cnt="done">8</b></button>' : '') +
-            '<button class="kds-tb-state kds-tb-state--clock" type="button" data-pop="metrics"><span class="kds-tb-ico">' + svgIco('schedule_time', 24, 2) + '</span><b data-cnt="avg">14:32</b></button>' +
-          '</span>' +
-        '</div>' +
-        '<div class="kds-tb-icons">' +
-          '<button class="kds-iconbtn kds-iconbtn--power" type="button" data-act="power"><span class="material-icons">power_settings_new</span></button>' +
-          '<button class="kds-iconbtn" type="button" data-pop="settings"><span class="material-icons">settings</span></button>' +
-        '</div>' +
-      '</div>';
+      return KDSTopbar.base({ time: nowHHMM(), stat: cfg.stat, extra: (cfg.stopBtn ? '<button class="kds-tb-list kds-tb-pick" type="button" data-stopbtn>' + KDSTopbar.ico('block') + '<span data-val>Стоп-лист</span></button>' : '') });
     }
     function slTopbarHtml(cfg) {
-      /* Экран внесения — та же шапка стоп-листа, но с возвратом «Стоп-лист» и своим заголовком */
       var backTo = cfg.mode === 'add' ? 'list-clean-copy' : 'base';
       var backLabel = cfg.mode === 'add' ? 'Стоп-лист' : 'К заказам';
       var title = cfg.mode === 'add' ? 'Добавить в стоп-лист' : 'Стоп-лист и остатки';
-      return '<div class="kds-topbar">' +
-        '<div class="kds-tb-lists">' +
-          '<button class="kds-tb-list kds-tb-pick kds-sl-back" type="button" data-sl-back="' + backTo + '"><span class="material-icons">arrow_back</span><span data-val>' + backLabel + '</span><span class="kds-sl-back__plus" data-sl-back-plus hidden></span></button>' +
-          '<div class="kds-sl-title"><span class="kds-sl-title__t">' + title + '</span>' +
-            '<span class="kds-sl-title__s">Терминальная группа: Зал</span></div>' +
-          '<label class="ds-search ds-search--m kds-ssearch kds-ssearch--tb" data-sl-search-wrap><span class="ds-search__icon"><span class="material-icons">search</span></span><input class="ds-search__label" type="text" placeholder="Найти позицию" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="search" data-sl-search><span class="ds-search__right-icon"><button class="ds-search__clear kds-ssearch__x" type="button" data-sl-sclear aria-label="Очистить поиск" style="display:none"><span class="material-icons">close</span></button><button class="ds-search__clear kds-ssearch__mic" type="button" data-sl-mic aria-label="Голосовой поиск"><span class="material-icons">mic</span></button></span></label>' +
-        '</div>' +
-        '<div class="kds-sl-right">' +
-          '<span class="kds-tb-list" data-clock>' + nowHHMM() + '</span>' +
-          '<button class="kds-iconbtn kds-iconbtn--power" type="button" data-act="power"><span class="material-icons">power_settings_new</span></button>' +
-          '<button class="kds-iconbtn" type="button" data-pop="settings"><span class="material-icons">settings</span></button>' +
-        '</div>' +
-        '<div class="ds-divider kds-tb-div"></div>' +
-      '</div>';
+      return KDSTopbar.page({
+        time: nowHHMM(),
+        back: KDSTopbar.back({ cls: 'kds-tb-list kds-tb-pick kds-sl-back', attrs: 'data-sl-back="' + backTo + '"', label: backLabel, text: backLabel, plus: '<span class="kds-sl-back__plus" data-sl-back-plus hidden></span>' }),
+        title: '<div class="kds-sl-title"><span class="kds-sl-title__t">' + title + '</span><span class="kds-sl-title__s">Терминальная группа: Зал</span></div>',
+        extra: '<label class="ds-search ds-search--m kds-ssearch kds-ssearch--tb" data-sl-search-wrap><span class="ds-search__icon"><span class="material-icons">search</span></span><input class="ds-search__label" type="text" placeholder="Найти позицию" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="search" data-sl-search><span class="ds-search__right-icon"><button class="ds-search__clear kds-ssearch__x" type="button" data-sl-sclear aria-label="Очистить поиск" style="display:none"><span class="material-icons">close</span></button><button class="ds-search__clear kds-ssearch__mic" type="button" data-sl-mic aria-label="Голосовой поиск"><span class="material-icons">mic</span></button></span></label>',
+        rightClass: 'kds-sl-right',
+        dividerClass: 'ds-divider kds-tb-div',
+        clockClass: 'kds-tb-list'
+      });
     }
     function ordersFooterHtml(cfg) {
       return '<div class="kds-footer">' +
@@ -6600,39 +6478,10 @@
       }
     } catch (err) {}
     render(SCREENS[initial] ? initial : 'base');
-    /* Иконки: Chrome открывает прототип по file://, и SVG-маски из icons.css в нём не грузятся
-       (иконка ДС становится пустой). Поэтому здесь возвращаем глиф лигатурой: текст имени
-       обратно в span, класс маски и data-ds-icon снимаем — рисует шрифт Material Icons из ДС */
-    function slGlyphs(root) {
-      var scope = root || document;
-      if (!scope.querySelectorAll) return;
-      var list = scope.querySelectorAll('span[data-ds-icon="1"]');
-      for (var i = 0; i < list.length; i++) {
-        var el = list[i], cls = '';
-        for (var k = 0; k < el.classList.length; k++) {
-          if (el.classList[k].indexOf('i-') === 0) { cls = el.classList[k]; break; }
-        }
-        if (!cls) continue;
-        el.textContent = cls.slice(2);
-        el.removeAttribute('data-ds-icon');
-        el.removeAttribute('aria-hidden');
-        el.classList.remove(cls);
-      }
-    }
-    var slGlyphQ = false;
-    function slGlyphsSoon() {
-      if (slGlyphQ) return;
-      slGlyphQ = true;
-      requestAnimationFrame(function () { slGlyphQ = false; slGlyphs(document); });
-    }
-    if (window.MutationObserver) {
-      new MutationObserver(slGlyphsSoon).observe(document.documentElement, { childList: true, subtree: true });
-    }
     render(SCREENS[initial] ? initial : 'base');
-    slGlyphs(document);
-    window.addEventListener('load', function () { fitScale(); slGlyphs(document); });
+    window.addEventListener('load', function () { fitScale(); });
     window.addEventListener('resize', fitScale);
-    setTimeout(function () { fitScale(); slGlyphs(document); }, 600);
+    setTimeout(function () { fitScale(); }, 600);
   })();
   </script>
   <script src="../../../_prototype/measure.js"></script>
