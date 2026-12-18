@@ -38,9 +38,9 @@
 -->
 <script src="sidenav-menu.js"></script>
 <script src="../nav-transition.js"></script>
-<script src="../../comments/comments.js?v=8"></script>
+<script src="../../../Design-System/components-web/guide/comments.js?v=3" data-page="proto/VIT/Stickers/sticker-card-chips.html" data-state="1" data-bus="https://ntfy.sh/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 <script>window.DSR_NO_CHROME = true;</script>
-<script src="../../../Design-System/connect.js" defer></script>
+<script src="../../../Design-System/connect.js?v=2" defer></script>
 <link rel="stylesheet" href="../../../Design-System/organisms/app-header-content/header-content.css?v=1">
 <script src="../../../Design-System/organisms/app-header-content/header-content.js?v=1" defer></script>
 <style>
@@ -324,7 +324,7 @@
     <div class="hc__left">
       <div class="ds-text-ui hc__title">
         <span class="ds-text-ui__element-left hc__back" role="button" tabindex="0" aria-label="Назад" id="backBtn">
-          <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><img data-hc-icon="arrow-back" width="24" height="24" alt=""></span>
+          <span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><img data-hc-icon="arrow-back" src="../../../Design-System/organisms/app-header-content/icon-arrow-back.svg" width="24" height="24" alt=""></span>
         </span>
         <span class="ds-text-ui__content">
           <span class="ds-text-ui__list-item hc__heading" id="cardTitle">Новый стикер</span>
@@ -536,7 +536,6 @@
           <div class="up-box" id="upBox" role="button" tabindex="0" aria-label="Загрузить изображение стикера">
             <span class="material-icons up-ic" aria-hidden="true" id="upIcon">photo_camera</span>
             <span class="up-cap" id="upCap">НЕТ ФОТО</span>
-            <img id="upPreview" alt="" hidden>
           </div>
           <div class="up-file" id="upFile" hidden>
             <span class="up-file__name" id="upFileName"></span>
@@ -873,6 +872,13 @@
   function renderImage() {
     var preview = qs('#upPreview');
     var has = !!state.image.fileName;
+    if (has && !preview) {
+      preview = document.createElement('img');
+      preview.id = 'upPreview';
+      preview.alt = '';
+      upBox.appendChild(preview);
+    }
+    if (!preview) return;
     preview.hidden = !has;
     if (has && state.image.fileData) preview.src = state.image.fileData;
     if (!has) preview.removeAttribute('src');

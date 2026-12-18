@@ -56,12 +56,15 @@
     '#dsm-root .dsm-token b{color:#2E7D32;font-weight:500}',
     '#dsm-root .dsm-btn{margin-top:10px;width:100%;height:32px;border:1px solid #e0e0e0;border-radius:8px;' +
       'background:#fff;color:#212121;font:500 12px/30px Roboto,Arial,sans-serif;cursor:pointer}',
-    '#dsm-root .dsm-btn:hover{background:#f5f5f5}'
+    '#dsm-root .dsm-btn:hover{background:#f5f5f5}',
+    '#dsm-root .dsm-btn--ghost{color:#757575;border-color:#eee;margin-top:6px}'
   ].join('\n');
 
   /* ---------- состояние ---------- */
+  var LS_KEY = 'dsm-visible';
   var root = null, layer = null, panel = null, toggle = null;
   var active = false, sticky = false, pinned = null, cur = null, tokenMap = null;
+  var visible = true; /* показывать ли инспектор (запоминается в браузере) */
 
   /* ---------- утилиты ---------- */
   function num(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
@@ -89,7 +92,7 @@
     toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'dsm-toggle';
-    toggle.title = 'Инспектор размеров: Ctrl — навести, Ctrl+клик — закрепить; клик по кнопке — режим без клавиши';
+    toggle.title = 'Инспектор размеров: Ctrl — навести, Ctrl+клик — закрепить; клик — режим без клавиши; Ctrl+Alt+M — показать/скрыть';
     toggle.setAttribute('aria-label', 'Инспектор размеров');
     toggle.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
       'stroke-width="2" stroke-linecap="round"><path d="M4 4h16v16H4z"/><path d="M4 12h16M12 4v16"/></svg>';
@@ -211,34 +214,68 @@
     if (sy < 18) sy = r.top > 0 ? Math.min(r.top + 14, window.innerHeight - 8) : 18;
     addSizeChip(Math.round(r.width) + ' × ' + Math.round(r.height), sx, sy);
 
-    /* зазор во flex/grid-контейнере */
-    if (/flex|grid/.test(cs.display)) {
-      var gRow = num(cs.rowGap), gCol = num(cs.columnGap);
-      var kids = [];
-      for (var i = 0; i < el.children.length && kids.length < 2; i++) {
-        var k = el.children[i];
-        if (!k.getClientRects().length) continue;
-        kids.push(k.getBoundingClientRect());
-      }
-      if (kids.length === 2 && (gRow > 0 || gCol > 0)) {
-        var a = kids[0], b = kids[1];
-        if (gCol > 0 && b.left - a.right > 0.5) {
-          var gx = (a.right + b.left) / 2;
-          var gy1 = Math.max(a.top, b.top), gy2 = Math.min(a.bottom, b.bottom);
-          if (gy2 - gy1 > 10) {
-            addVLine(gx, gy1, gy2);
-            addChip('dsm-chip dsm-chip--gap', fmt(gCol), gx, (gy1 + gy2) / 2);
-          }
-        } else if (gRow > 0 && b.top - a.bottom > 0.5) {
-          var gy = (a.bottom + b.top) / 2;
-          var gx1 = Math.max(a.left, b.left), gx2 = Math.min(a.right, b.right);
-          if (gx2 - gx1 > 10) {
-            addHLine(gy, gx1, gx2);
-            addChip('dsm-chip dsm-chip--gap', fmt(gRow), (gx1 + gx2) / 2, gy);
-          }
+    /* внутренние расстояния между соседними детьми — не только CSS gap,
+       но и любые поля/space-between: у каждого промежутка своё число */
+    innerGaps(el, true);
+  }
+
+  /* собирает (и по желанию рисует) расстояния между соседними элементами внутри блока */
+  function innerGaps(el, paint) {
+    var items = [];
+    for (var i = 0; i < el.children.length; i++) {
+      var k = el.children[i];
+      if (!k.getClientRects().length) continue;
+      items.push({ el: k, r: k.getBoundingClientRect() });
+    }
+    var out = [];
+    if (items.length < 2) return out;
+
+    var pairs = 0;
+    for (var j = 1; j < items.length && pairs < 40; j++) {
+      var a = items[j - 1].r, b = items[j].r;
+      var gx = b.left - a.right;
+      var gy = b.top - a.bottom;
+      var y1 = Math.max(a.top, b.top), y2 = Math.min(a.bottom, b.bottom);
+      var x1 = Math.max(a.left, b.left), x2 = Math.min(a.right, b.right);
+
+      if (gx > 0.5 && y2 - y1 > 6) {
+        out.push({ axis: '↔', from: elLabel(items[j - 1].el), to: elLabel(items[j].el), value: r1(gx) });
+        if (paint) {
+          var cx = a.right + gx / 2;
+          addVLine(cx, y1, y2);
+          addChip('dsm-chip dsm-chip--gap', fmt(gx), cx, (y1 + y2) / 2);
         }
+        pairs++;
+        continue;
+      }
+      if (gy > 0.5 && x2 - x1 > 6) {
+        out.push({ axis: '↕', from: elLabel(items[j - 1].el), to: elLabel(items[j].el), value: r1(gy) });
+        if (paint) {
+          var cy = a.bottom + gy / 2;
+          addHLine(cy, x1, x2);
+          addChip('dsm-chip dsm-chip--gap', fmt(gy), (x1 + x2) / 2, cy);
+        }
+        pairs++;
       }
     }
+    return out;
+  }
+
+  function elLabel(el) {
+    var s = el.tagName.toLowerCase();
+    var cls = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean)[0];
+    if (cls) s += '.' + cls;
+    return s;
+  }
+
+  function summarize(vals) {
+    if (!vals.length) return '—';
+    var map = {}, order = [];
+    vals.forEach(function (v) {
+      if (!(v in map)) { map[v] = 0; order.push(v); }
+      map[v]++;
+    });
+    return order.map(function (v) { return map[v] > 1 ? fmt(v) + ' ×' + map[v] : fmt(v); }).join(' · ');
   }
 
   /* ---------- токены ---------- */
@@ -371,22 +408,45 @@
       body.appendChild(d);
     }
 
-    row('Размер', Math.round(r.width) + ' × ' + Math.round(r.height));
-    sub('контент: ' + Math.round(Math.max(0, r.width - bl - br - pl - pr)) + ' × ' +
+    row('Size', Math.round(r.width) + ' × ' + Math.round(r.height));
+    sub('content: ' + Math.round(Math.max(0, r.width - bl - br - pl - pr)) + ' × ' +
         Math.round(Math.max(0, r.height - bt - bb - pt - pb)));
 
-    row('Отступы', [pt, pr, pb, pl].map(fmt).join(' · '));
-    sub('сверху · справа · снизу · слева');
+    row('Padding', [pt, pr, pb, pl].map(fmt).join(' · '));
+    sub('top ' + fmt(pt) + ' · right ' + fmt(pr) + ' · bottom ' + fmt(pb) + ' · left ' + fmt(pl));
 
-    row('Внешние', [mt, mr, mb, ml].map(fmt).join(' · '));
-    sub('сверху · справа · снизу · слева');
+    row('Margin', [mt, mr, mb, ml].map(fmt).join(' · '));
+    sub('top ' + fmt(mt) + ' · right ' + fmt(mr) + ' · bottom ' + fmt(mb) + ' · left ' + fmt(ml));
 
-    row('Зазор', (flexGrid && (gRow || gCol))
+    row('Gap', (flexGrid && (gRow || gCol))
       ? (r1(gRow) === r1(gCol) ? fmt(gRow) : fmt(gRow) + ' / ' + fmt(gCol))
       : '—');
-    row('Рамка', (bt || br || bb || bl) ? [bt, br, bb, bl].map(fmt).join(' · ') : '—');
-    row('Скругление', cs.borderRadius && cs.borderRadius !== '0px' ? cs.borderRadius : '—');
-    row('Шрифт', fmt(fs) + ' / ' + (lh ? fmt(lh) : '—') + ' · ' + cs.fontWeight);
+    row('Border', (bt || br || bb || bl) ? [bt, br, bb, bl].map(fmt).join(' · ') : '—');
+    row('Radius', cs.borderRadius && cs.borderRadius !== '0px' ? cs.borderRadius : '—');
+    row('Font', fmt(fs) + ' / ' + (lh ? fmt(lh) : '—') + ' · ' + cs.fontWeight);
+
+    var gaps = innerGaps(el, false);
+    if (gaps.length) {
+      sec('Gap между блоками');
+      var sum = document.createElement('div');
+      sum.className = 'dsm-token';
+      sum.textContent = summarize(gaps.map(function (g) { return g.value; }));
+      sum.title = sum.textContent;
+      body.appendChild(sum);
+      gaps.slice(0, 10).forEach(function (g) {
+        var d = document.createElement('div');
+        d.className = 'dsm-token';
+        d.textContent = g.axis + ' ' + g.from + ' → ' + g.to + ': ' + fmt(g.value);
+        d.title = d.textContent;
+        body.appendChild(d);
+      });
+      if (gaps.length > 10) {
+        var more = document.createElement('div');
+        more.className = 'dsm-token';
+        more.textContent = '… и ещё ' + (gaps.length - 10);
+        body.appendChild(more);
+      }
+    }
 
     var vals = [pt, pr, pb, pl, mt, mr, mb, ml];
     if (flexGrid) { vals.push(gRow, gCol); }
@@ -402,7 +462,7 @@
       if (names.length) lines.push({ v: k, names: names });
     });
     if (lines.length) {
-      sec('Токены');
+      sec('Tokens');
       lines.slice(0, 8).forEach(function (it) {
         var d = document.createElement('div');
         d.className = 'dsm-token';
@@ -423,11 +483,37 @@
     btn.textContent = 'Копировать CSS';
     btn.addEventListener('click', function () { copyText(cssSnippet(el, cs), btn); });
     body.appendChild(btn);
+
+    var hideBtn = document.createElement('button');
+    hideBtn.type = 'button';
+    hideBtn.className = 'dsm-btn dsm-btn--ghost';
+    hideBtn.textContent = 'Скрыть инспектор (Ctrl+Alt+M)';
+    hideBtn.title = 'Выключить инспектор на всех страницах в этом браузере';
+    hideBtn.addEventListener('click', function () { setVisible(false); });
+    body.appendChild(hideBtn);
   }
 
   /* ---------- режимы ---------- */
+  function saveVisible() {
+    try { localStorage.setItem(LS_KEY, visible ? '1' : '0'); } catch (e) { /* file:// и т. п. */ }
+  }
+
+  function setVisible(v) {
+    visible = !!v;
+    saveVisible();
+    if (visible) {
+      if (document.body) ensure();
+      if (root) root.style.display = '';
+      updateToggle();
+    } else {
+      unpin();
+      stop();
+      if (root) root.style.display = 'none';
+    }
+  }
+
   function start(keepAfterRelease) {
-    if (pinned) return;
+    if (pinned || !visible) return;
     ensure();
     active = true;
     sticky = !!keepAfterRelease;
@@ -478,6 +564,13 @@
 
   /* ---------- события ---------- */
   document.addEventListener('keydown', function (e) {
+    /* Ctrl+Alt+M — показать/скрыть инспектор навсегда для этого браузера */
+    if (e.ctrlKey && e.altKey && (e.code === 'KeyM' || e.key === 'm' || e.key === 'M')) {
+      e.preventDefault();
+      e.stopPropagation();
+      setVisible(!visible);
+      return;
+    }
     if (e.key === 'Escape') {
       if (pinned || active) {
         e.preventDefault();
@@ -486,7 +579,7 @@
       return;
     }
     if (e.key === 'Control') {
-      if (!active && !e.altKey && !e.metaKey && !pinned) start(false);
+      if (visible && !active && !e.altKey && !e.metaKey && !pinned) start(false);
       return;
     }
     /* любая другая клавиша при зажатом Ctrl — это шорткат (Ctrl+C и т. п.), не инспектор */
@@ -509,7 +602,14 @@
   }, true);
 
   document.addEventListener('mousedown', function (e) {
-    if (active && !pinned) {
+    /* панель с размерами: клик вне её и вне кнопки-переключателя — закрыть */
+    if (pinned) {
+      var inPanel = panel && panel.contains(e.target);
+      var inToggle = toggle && (e.target === toggle || toggle.contains(e.target));
+      if (!inPanel && !inToggle) unpin();
+      return;
+    }
+    if (active) {
       e.preventDefault();
       e.stopPropagation();
     }
@@ -534,9 +634,16 @@
   });
 
   /* small API для проверки из консоли/Playwright */
-  window.dsMeasure = { start: start, stop: stop, toggle: toggleMode, pin: pin, unpin: unpin, draw: draw, pick: pick };
+  window.dsMeasure = { start: start, stop: stop, toggle: toggleMode, pin: pin, unpin: unpin, draw: draw, pick: pick, setVisible: setVisible };
 
-  /* кнопка-«линейка» в углу — видна сразу, чтобы инспектор было легко найти */
-  if (document.body) ensure();
-  else document.addEventListener('DOMContentLoaded', ensure);
+  /* показывать ли инспектор: личная настройка в localStorage; ?measure=1|0 — разово переопределить */
+  try { visible = localStorage.getItem(LS_KEY) !== '0'; } catch (e) {}
+  try {
+    var mUrl = /[?&#]measure=([01])/.exec(location.search + location.hash);
+    if (mUrl) { visible = mUrl[1] === '1'; saveVisible(); }
+  } catch (e) {}
+  if (visible) {
+    if (document.body) ensure();
+    else document.addEventListener('DOMContentLoaded', ensure);
+  }
 })();

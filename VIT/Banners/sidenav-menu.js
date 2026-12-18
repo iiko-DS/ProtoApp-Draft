@@ -1,5 +1,5 @@
 /* Раздел сайдбара для прототипа «Киоски · Баннеры и группы»:
-   у существующего «Администрирования» задаётся L2 с «Управление киосками» → «Баннеры» / «Группы».
+   у существующего «Администрирования» задаётся L2 с «Управление киосками» → «Баннеры» / «Стикеры» / «Группы».
    Подключается ДО connect.js (window.APP_SIDENAV_SECTION с тем же id заменяет раздел,
    APP_SIDENAV_OPEN открывает его при старте). */
 (function () {
@@ -18,6 +18,7 @@
         { label: 'Кассовые раскладки', arrow: 'down' },
         { group: true, label: 'Управление киосками', expanded: true, children: [
           { label: 'Баннеры', href: 'banners-spisok.html', selected: !onGroups },
+          { label: 'Стикеры', href: '../Stickers/stickers.html', selected: false },
           { label: 'Группы', href: 'groups.html?state=list', selected: onGroups },
           { label: 'Системные изображения' },
           { label: 'Главный экран' },
