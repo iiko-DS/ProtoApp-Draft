@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updatedAt": "2026-12-18T08:52:03.030Z",
- "lastEventTime": 1797583879,
+ "updatedAt": "2026-12-18T13:30:02.818Z",
+ "lastEventTime": 1797600605,
  "comments": [
   {
    "id": "leg-c17972578428814iqr",
@@ -12,9 +12,8 @@
    "author": "импорт (локально)",
    "body": "Сумма с ндс, без ндс и кол-во документов.",
    "createdAt": "2026-12-14T14:17:22.881Z",
-   "done": true,
-   "updatedAt": "2026-12-16T15:18:42.143Z",
-   "doneAt": "2026-12-16T15:18:42.143Z"
+   "done": false,
+   "updatedAt": "2026-12-18T13:30:02.818Z"
   },
   {
    "id": "leg-c17972579460327piv",
@@ -25,9 +24,8 @@
    "author": "импорт (локально)",
    "body": "С панели там где проводки нет - ссылки нужны?",
    "createdAt": "2026-12-14T14:19:06.032Z",
-   "done": true,
-   "updatedAt": "2026-12-16T15:18:41.519Z",
-   "doneAt": "2026-12-16T15:18:41.519Z"
+   "done": false,
+   "updatedAt": "2026-12-18T13:30:02.818Z"
   },
   {
    "id": "leg-c17972587915512jeq",
@@ -38,9 +36,8 @@
    "author": "импорт (локально)",
    "body": "Вернуть поиск",
    "createdAt": "2026-12-14T14:33:11.551Z",
-   "done": true,
-   "updatedAt": "2026-12-16T15:18:40.127Z",
-   "doneAt": "2026-12-16T15:18:40.127Z"
+   "done": false,
+   "updatedAt": "2026-12-18T13:30:02.818Z"
   },
   {
    "id": "leg-kris-test-1",
@@ -88,10 +85,11 @@
    },
    "body": "Тест проверка!",
    "author": "импорт (локально)",
-   "updatedAt": "2026-12-15T15:38:14.681Z",
+   "updatedAt": "2026-12-18T13:30:02.818Z",
    "createdAt": "2026-12-15T14:17:50.055Z",
    "page": "proto/Склад/Документы/documents-mass-post.html?state=default",
-   "done": false
+   "done": true,
+   "doneAt": "2026-12-18T13:30:02.818Z"
   },
   {
    "id": "c-mxot5b90-izldk",
@@ -105,23 +103,6 @@
    "done": true,
    "updatedAt": "2026-12-16T15:18:43.746Z",
    "doneAt": "2026-12-16T15:18:43.746Z"
-  },
-  {
-   "id": "c-mxspazz3-f7yko",
-   "page": "proto/Склад/Документы/documents-mass-post.html",
-   "anchor": {
-    "blockId": "#frame",
-    "quote": "менты",
-    "prefix": "\n\n  \n    \n      \n        \n          Доку",
-    "suffix": "\n        \n      \n    \n    \n      \n      ",
-    "startOffset": 40
-   },
-   "author": "без имени",
-   "createdAt": "2026-12-18T08:03:03.710Z",
-   "updatedAt": "2026-12-18T08:08:34.194Z",
-   "body": "Тест",
-   "done": false,
-   "doneAt": null
   }
  ],
  "deleted": {
@@ -141,6 +122,9 @@
   "leg-kris-test-3": "2026-12-15T15:37:08.427Z",
   "c-mxot5b90-izldk": "2026-12-15T15:37:28.263Z",
   "leg-c1797344270055nuh7": "2026-12-15T15:37:30.628Z",
-  "c-mxovef50-hlvee": "2026-12-15T15:43:09.000Z"
+  "c-mxovef50-hlvee": "2026-12-15T15:43:09.000Z",
+  "c-mxspazz3-f7yko": "2026-12-18T12:51:33.899Z",
+  "c-mxt0fqat-4zyh4": "2026-12-18T13:30:02.818Z",
+  "c-mxt08hlu-20466": "2026-12-18T13:30:02.818Z"
  }
 }
