@@ -1122,7 +1122,7 @@
       out.push({
         id: c.id || ('imp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7)),
         page: pg,
-        anchor: c.anchor && c.anchor.quote ? c.anchor : { quote: pageTitle(pg) },
+        anchor: c.anchor && (c.anchor.quote || c.anchor.scope === 'page') ? c.anchor : { quote: pageTitle(pg) },
         author: c.author || 'импорт',
         body: String(c.body != null ? c.body : c.text),
         createdAt: c.createdAt || (c.ts ? new Date(c.ts).toISOString() : new Date().toISOString()),
