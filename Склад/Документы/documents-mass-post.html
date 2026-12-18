@@ -97,7 +97,7 @@
   /* выбранная строка (состояние ds-table-content-row--selected, гайд Table_DS: Accent/5) */
   .mp-tbl .ds-table-content-row--selected,
   .mp-tbl .ds-table-content-row--selected:hover { background: var(--ds-palette-accent-5, #f8f9fc); }
-  /* только 2-й экран: последняя колонка (действия) закреплена по правому краю — паттерн Table_DS «Закрепление столбцов» */
+  /* последняя колонка (действия) закреплена по правому краю на всех экранах — паттерн Table_DS «Закрепление столбцов», как в «Документах» */
   .mp-tbl.is-sticky-actions .ds-table-header-cell.c-actions,
   .mp-tbl.is-sticky-actions .ds-table-content-cell.c-actions { position: sticky; right: 0; }
   .mp-tbl.is-sticky-actions .ds-table-header-row { overflow: visible; }   /* overflow:hidden шапки из fixes.css не даёт ячейке закрепиться справа */
@@ -306,8 +306,7 @@
   /* оверлеи: Backdrop ДС + Dialog view по центру — внутри макета (#panel), а не на всё окно:
      границы макета считает syncPanelTop (--app-panel-left/right/top/bottom/w/h), шапка страницы,
      строка пунктов и хром ревью диалогом не затемняются */
-  .mp-overlay { position: fixed; top: var(--app-panel-top, 0px); left: var(--app-panel-left, 0px);
-    right: var(--app-panel-right, 0px); bottom: var(--app-panel-bottom, 24px); display: none; z-index: 200; }
+  .mp-overlay { position: absolute; inset: 0; display: none; z-index: 200; }
   .mp-overlay.is-open { display: flex; }
   .mp-overlay .ds-backdrop { position: absolute; inset: 0; opacity: .4; }
   .mp-overlay__center { position: relative; margin: auto; width: min(500px, calc(var(--app-panel-w, 100vw) - 32px)); max-height: calc(var(--app-panel-h, 100vh) - 96px); display: flex; }
@@ -328,6 +327,7 @@
   .mp-dlg-head { display: flex; flex-direction: column; gap: var(--ds-dialog-header-gap, 8px);
     padding: var(--ds-dialog-header-pad-top, 16px) var(--ds-dialog-header-pad-right, 16px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 16px); }
   .mp-dlg-head .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; }
+  .mp-overlay .ds-dialog-header__icon { cursor: pointer; }
   /* описание в две строки: второе предложение («Порядок: …») начинается с новой строки */
   .mp-dlg-head .ds-dialog-header__description { white-space: pre-line; }
   /* контент: слот с паддингами 8/16 и зазором 16 по гайду Dialog */
@@ -465,22 +465,13 @@
   .mp-filter-chips { flex-wrap: wrap; max-width: 100%; }
   body.mp-hdr-filters .page > .mp-tbl { margin-top: 0; padding-top: 0; }
   body.mp-hdr-filters .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
-  /* описание экрана — на канве под макетом (#panel): блок «Проблема / Решение», как в KDS UX-прототипе:
-     карточка с двумя строками и разделителем, подписи цветные (Negative / Positive), текст обычный */
+  /* описание экрана — на канве под макетом (#panel): блок «Проблема / Решение» без подложки —
+     просто тексты: подписи цветные (Negative / Positive), текст обычный */
   .mp-screen-note {
     width: calc(100vw - 48px); max-width: 1280px; margin: 20px auto 32px; box-sizing: border-box;
     font-family: var(--ds-font-family, Roboto, sans-serif);
   }
-  .mp-screen-note__body {
-    padding: var(--ds-space-2x, 8px) var(--ds-space-4x, 16px);
-    border-radius: var(--ds-radius-3x, 12px);
-    background: var(--ds-color-surface-default-variant, #f8f9fc);
-  }
-  .mp-screen-note__row + .mp-screen-note__row {
-    margin-top: var(--ds-space-2x, 8px);
-    padding-top: var(--ds-space-2x, 8px);
-    border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0);
-  }
+  .mp-screen-note__row + .mp-screen-note__row { margin-top: var(--ds-space-2x, 8px); }
   .mp-screen-note__text { margin: 0; color: var(--ds-color-text-primary, #333333); }
   .mp-screen-note__label { margin-right: var(--ds-space-2x, 8px); font-weight: var(--ds-typography-font-weight-medium, 500); }
   .mp-screen-note__label--problem { color: var(--ds-color-text-negative, #ff5252); }
@@ -594,6 +585,19 @@
     #panel.panel { width: calc(100vw - 48px) !important; }
     body > .dsr-chrome { width: calc(100vw - 48px) !important; }
   }
+  /* на время проведения пачки выбор, поиск и фильтры заблокированы: состав пачки зафиксирован */
+  body.mp-run-active .c-check .ds-checkbox { opacity: .5; }
+  body.mp-run-active .hc__search,
+  body.mp-run-active #btnHeaderFilters,
+  body.mp-run-active .tha .filter-anchor,
+  body.mp-run-active .th-filter,
+  body.mp-run-active .ds-chips__close,
+  body.mp-run-active #btnClearSel { pointer-events: none; opacity: .5; }
+  /* DS Hint у недоступного чекбокса (причина, почему нельзя отметить): слой поверх макета, не ловит мышь */
+  .mp-check-hint { position: fixed; z-index: 400; pointer-events: none; }
+  .mp-check-hint[hidden] { display: none !important; }
+  .mp-check-hint .ds-hint-content__text { white-space: normal; overflow-wrap: break-word; }
+  .mp-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -618,8 +622,9 @@
         <span class="hc-search__clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img data-hc-icon="close" width="20" height="20" alt=""></span></span>
         <span class="ds-search__right-icon"><span class="ds-divider"></span><span class="hc-search__close" role="button" tabindex="0" aria-label="Закрыть поиск"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img data-hc-icon="search-off" width="20" height="20" alt=""></span></span></span>
       </span>
+      <span id="searchStatus" class="mp-sr-only" role="status" aria-live="polite"></span>
       <div class="ds-btn-group ds-btn-group--horizontal hc__actions">
-        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" aria-label="Обновить" title="Обновить">
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" id="btnRefresh" aria-label="Обновить" title="Обновить">
           <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">sync</span></span></span>
         </button>
         <!-- фильтр в шапке страницы (как на экране 1): на всех экранах, кроме 2-го (быстрые селекты) и 3-го (фильтры в шапке таблицы) -->
@@ -777,7 +782,7 @@
         <div class="mp-dlg-head">
           <div class="ds-dialog-header__title-container">
             <span class="ds-dialog-header__label" id="checkTitle">Проверка перед проведением</span>
-            <span class="ds-dialog-header__icon" role="button" tabindex="0" aria-label="Закрыть" data-close="ovCheck"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+            <span class="ds-dialog-header__icon" role="button" tabindex="0" aria-label="Закрыть" data-close="ovCheck"><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></span>
           </div>
           <span class="ds-dialog-header__description" id="checkDesc"></span>
         </div>
@@ -807,7 +812,7 @@
         <div class="mp-dlg-head">
           <div class="ds-dialog-header__title-container">
             <span class="ds-dialog-header__label" id="sumTitle">Проведение завершено</span>
-            <span class="ds-dialog-header__icon" role="button" tabindex="0" aria-label="Закрыть" data-close="ovSummary"><span class="ds-icon-size ds-icon-size--6x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+            <span class="ds-dialog-header__icon" role="button" tabindex="0" aria-label="Закрыть" data-close="ovSummary"><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></span>
           </div>
           <span class="ds-dialog-header__description" id="sumDesc"></span>
         </div>
@@ -839,7 +844,7 @@
 </div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=109"></script>
-<script src="../../comments/comments.js?v=8"></script>
+<script src="documents-mass-post.js?v=118"></script>
+<script src="../../../Design-System/components-web/guide/comments.js?v=3" data-page="proto/Склад/Документы/documents-mass-post.html" data-state="1" data-bus="https://ntfy.sh/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>
