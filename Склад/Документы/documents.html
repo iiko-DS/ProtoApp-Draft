@@ -1,0 +1,850 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документы · массовое проведение черновиков — прототип на ДС</title>
+<link rel="icon" href="data:,">
+<!--
+  Экран «Управление складом → Документы» (iikoWeb) с массовым проведением черновиков.
+  Источник состава и сценариев — постановка «Приходная накладная: массовое проведение».
+  Шапка приложения, левое меню, плашка ревью — из Design-System/connect.js (сами, не собираются).
+  Организмы: app-header-content (заголовок раздела + действия), app-table-header-actions (полоса фильтров),
+  app-page-footer (подвал страницы с итогами). Компоненты ДС: Tabs, Select form, Table, Checkbox (выбор документов
+  для проведения, колонка 44 px + чекбокс в шапке), Button, Button group,
+  Search, Status, Dialog view, Backdrop, Divider, Text UI, Icon size.
+  Данные строк — вымышленные, но по реальным типам и статусам документов.
+-->
+<script src="sidenav-menu.js"></script>
+<script src="../../../Design-System/connect.js?v=2" defer></script>
+<link rel="stylesheet" href="../../../Design-System/organisms/app-header-content/header-content.css?v=1">
+<script src="../../../Design-System/organisms/app-header-content/header-content.js?v=1" defer></script>
+<link rel="stylesheet" href="../../../Design-System/organisms/app-table-header-actions/table-header-actions.css?v=3">
+<script src="../../../Design-System/organisms/app-table-header-actions/table-header-actions.js?v=3" defer></script>
+<link rel="stylesheet" href="../../../Design-System/organisms/app-right-panel/app-right-panel.css?v=1">
+<script src="../../../Design-System/organisms/app-right-panel/app-right-panel.js?v=1" defer></script>
+<link rel="stylesheet" href="../../../Design-System/organisms/app-page-footer/page-footer.css?v=2">
+<script src="../../../Design-System/organisms/app-page-footer/page-footer.js?v=2" defer></script>
+<style>
+  /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
+  html, body { margin: 0; }
+  /* ── раскадка страницы (обвязка; всё оформление — классы ДС) ─────────────── */
+  /* паддинги — у .page, а не у кадра: подвал страницы (организм app-page-footer) идёт
+     во всю ширину рабочей области, свои отступы у него уже есть в компоненте (12/32);
+     снизу — 24 по гайду «Принципы группировки контента»; место под фиксированный подвал
+     (64 + 1 разделитель + 24 зазор = 89) добавляется только когда подвал показан — body.mp-pf-on */
+  .frame { padding: 0; }
+  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px);
+          padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); }
+  /* отступы по гайду «Принципы группировки контента»: заголовок → табы → полоса 16,
+     полоса таблицы → таблица 8 */
+  .page > .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); }
+  /* группы в шапке: поиск | иконки | кнопки — 24 между группами (гайд Button и макет), 8 внутри; всё по центру строки 36.
+     Пробел ДС: в организме .hc__right зазор зашит числом 29 (без переменной), в макете раздела — 24 → перекрываем (см. fixes.md 14.12.2026) */
+  .hc { align-items: center; }
+  .hc__right { gap: var(--ds-space-6x, 24px); align-items: center; }
+  /* поиск в шапке: круглая Search XS → поле Search S (механика организма app-header-content) */
+  .hc__search { cursor: pointer; }
+  .hc__search[hidden], .hc-search[hidden], .hc-search__clear[hidden] { display: none; }
+  #docSearch.hc-search { width: 360px; max-width: 100%; }
+  .hc-search__input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; padding: 0; font: inherit; color: var(--ds-color-search-focusvalue-text-color, #333333); }
+  .hc-search__input::placeholder { color: var(--ds-color-search-focus-text-color, #d6d6d6); opacity: 1; }
+  .hc-search:focus-within { border-color: var(--ds-color-search-focus-border-color, #448aff); }
+  .hc-search__clear { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+  .hc-search__close { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+  .hc-search .ds-search__right-icon { align-self: stretch; }
+  .hc-search .ds-search__right-icon > .ds-divider { width: 1px; height: 100%; flex: none; }
+  /* точка Badge на кнопке «Все фильтры», когда активен любой фильтр (в полосе или в правой панели) */
+  #btnAllFilters { position: relative; }
+  #btnHeaderFilters { position: relative; }
+  .filter-dot { position: absolute; top: -2px; right: -2px; }
+
+  /* таблица: полосы ДС — на всю ширину, горизонтальный скролл при нехватке места */
+  .mp-tbl { overflow-x: auto; }
+  .mp-tbl .ds-table-header-row,
+  .mp-tbl .ds-table-content-row { width: 100%; }
+  .mp-tbl .ds-table-content-cell { align-items: flex-start; }
+  .mp-tbl .ds-table-content-row:not(.is-last) { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  /* адаптивные колонки: длинный текст обрезается многоточием, а не вылезает в соседнюю */
+  .mp-tbl .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-content-cell .ds-text-ui { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-content-cell .ds-text-ui__content { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-content-cell .ds-text-ui__list-item { display: block; white-space: normal; overflow-wrap: break-word; }
+  .mp-tbl .ds-table-content-cell .ds-text-ui__label-down { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-content-cell .ds-status { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-header-cell .ds-element-cell { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui__content { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui__list-item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui__element-right { flex: none; }
+
+  /* ширины колонок: Номер/Дата/Сумма/Концепция/ЭДО фиксированные; Тип, Поставщик, Получатель — адаптивные */
+  .c-type { flex: 1 1 180px; width: 180px; min-width: 180px; }
+  .c-num { flex: 0 0 96px; width: 96px; }
+  .c-date { flex: 0 0 140px; width: 140px; }
+  .c-sup { flex: 1 1 152px; width: 152px; min-width: 152px; }
+  .c-rec { flex: 1 1 154px; width: 154px; min-width: 154px; }
+  .c-sum { flex: 0 0 112px; width: 112px; min-width: 112px; justify-content: flex-end; }
+  .c-conc { flex: 0 0 150px; width: 150px; min-width: 150px; }
+  .c-edo { flex: 0 0 62px; width: 62px; min-width: 62px; }
+  /* колонка выбора (гайд Table_DS, «Массовые действия над строками»): первая, 44 px, по центру;
+     в строке чекбокс выровнен по верху (align-items: flex-start, как текст ячейки) — стоит на линии
+     первой строки текста, а не по центру высокой строки; служебная — её нет в «Столбцах», она не
+     сортируется, не тянется и не перетаскивается */
+  .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: flex-start; }
+  .mp-tbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
+  .mp-tbl .ds-table-content-cell.c-check { justify-content: center; align-items: flex-start; }
+  /* выбранная строка (состояние ds-table-content-row--selected, гайд Table_DS: Accent/5) */
+  .mp-tbl .ds-table-content-row--selected,
+  .mp-tbl .ds-table-content-row--selected:hover { background: var(--ds-palette-accent-5, #f8f9fc); }
+  /* последняя колонка (действия) закреплена по правому краю на всех экранах — паттерн Table_DS «Закрепление столбцов», как в «Документах» */
+  .mp-tbl.is-sticky-actions .ds-table-header-cell.c-actions,
+  .mp-tbl.is-sticky-actions .ds-table-content-cell.c-actions { position: sticky; right: 0; }
+  .mp-tbl.is-sticky-actions .ds-table-header-row { overflow: visible; }   /* overflow:hidden шапки из fixes.css не даёт ячейке закрепиться справа */
+  .mp-tbl.is-sticky-actions .ds-table-header-cell.c-actions { z-index: 4; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); border-top-right-radius: var(--ds-table-row-header-border-radius-top-right, 8px); }
+  .mp-tbl.is-sticky-actions .ds-table-content-cell.c-actions { z-index: 2; background: var(--ds-color-table-row-content-default-background, #ffffff); }
+  .mp-tbl.is-sticky-actions .ds-table-content-row--selected .ds-table-content-cell.c-actions,
+  .mp-tbl.is-sticky-actions .ds-table-content-row--selected:hover .ds-table-content-cell.c-actions { background: var(--ds-palette-accent-5, #f8f9fc); }
+  .mp-tbl.is-sticky-actions.is-xr .ds-table-header-cell.c-actions,
+  .mp-tbl.is-sticky-actions.is-xr .ds-table-content-cell.c-actions { box-shadow: -2px 0 0 var(--ds-color-stroke-default, #e0e0e0); }
+  /* подпись группы фильтров в полосе — .tha__title организма app-table-header-actions */
+  .tha__left > .tha__title { white-space: nowrap; }
+  /* режим выделения (вариант 2 организма, показывается ВМЕСТО фильтров, когда N > 0): группа
+     «Выбрано: N ✕» — зазор 8 только между счётчиком и крестиком (.tha__sel); сам счётчик — .tha__title
+     (Body M 16/500), крестик — .tha__text-action, иконка close из набора организма (data-tha-icon) */
+  .tha__sel { display: flex; align-items: center; gap: var(--ds-size-2x, 8px); min-width: 0; }
+  .tha__sel .tha__title { white-space: nowrap; }
+  .tha__text-action:hover .ds-icon-size { opacity: .72; }
+  .tha__text-action:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 50%; }
+  /* на экране 2 крестик «Очистить выбор» переносится в группу кнопок шапки — зона нажатия 36×36, как у соседей */
+  .hc__actions .tha__text-action { width: 36px; height: 36px; justify-content: center; }
+  /* на узком окне (1280) блоки действий полосы переносятся на вторую строку, а не наезжают на фильтры */
+  .tha { flex-wrap: wrap; row-gap: var(--ds-space-2x, 8px); }
+  .tha__right { margin-left: auto; }
+  .c-actions { flex: 0 0 52px; width: 52px; justify-content: center; align-items: center; }
+  .mp-tbl .ds-table-content-cell.c-sum { justify-content: flex-end; }
+  .mp-tbl .ds-table-content-cell.c-num { justify-content: flex-start; }
+  .mp-tbl .ds-table-header-cell.c-sum { justify-content: flex-end; }
+  .mp-tbl .ds-table-header-cell.c-actions { flex: 0 0 56px; justify-content: center; }
+  /* номер-ссылка с иконкой комментария (как в демо: у документов с комментарием) */
+  .mp-tbl .ds-text-ui__list-item.mp-num-link { display: inline-flex; align-items: center; gap: 4px; }
+  .mp-num-cmt { display: inline-flex; align-items: center; flex: none; color: var(--ds-color-icon-primary, #616161); }
+  .mp-edo-ico { display: inline-flex; align-items: center; color: var(--ds-color-icon-negative, #ff5252); }
+  /* подвал страницы — организм app-page-footer (компонент «Table footer»): фиксированная полоса во всю
+     ширину рабочей области (от правого края левого меню до правого края кадра), прижата к низу;
+     при прокрутке списка итоги всегда видны; --app-pf-left/right считает syncPanelTop */
+  #panel.panel > .frame > .pf { position: fixed; left: var(--app-pf-left, 0px); right: var(--app-pf-right, 0px); bottom: 24px; z-index: 3; }
+  /* подвал показан (один тип документа в списке — updateTotals ставит body.mp-pf-on): резервируем полосу 64 + 1 + 24 */
+  body.mp-pf-on .page { padding-bottom: calc(64px + 1px + var(--ds-space-6x, 24px)); }
+  .pf[hidden] { display: none !important; }
+  /* ячейка без подписи («Итого:») — по нижней линии, на уровне цифр-значений (в организме значение
+     такой ячейки центрируется по вертикали и стоит выше значений на 10 px) */
+  #tblFooter .pf__cell:not(:has(.pf__label)) { justify-content: flex-end; }
+  .mp-tbl [data-col="date"] .ds-text-ui__list-item { white-space: nowrap; }
+  /* действия строки — только при наведении (правило ДС); на 2-м экране иконка «⋮» видна сразу у всех строк */
+  .row-actions { display: inline-flex; opacity: 0; transition: opacity .12s ease; }
+  .ds-table-content-row:hover .row-actions,
+  .ds-table-content-row:focus-within .row-actions { opacity: 1; }
+  .mp-tbl.is-sticky-actions .row-actions { opacity: 1; }
+  .mp-tbl.is-sticky-actions .ds-table-content-row:hover .ds-table-content-cell.c-actions { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
+
+  /* быстрые фильтры — в полосе над таблицей (организм app-table-header-actions), как в прототипе «Баннеры»:
+     поля — Select form S (36 px), списки — Select container */
+  .page [hidden] { display: none !important; }
+  .filter-fields { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .filter-anchor { position: relative; display: inline-flex; }
+  .fsel { cursor: pointer; width: auto; max-width: 100%; }
+  .fsel .ds-input { width: auto; }
+  .fsel .ds-input__content { flex: 1 1 auto; }
+  .fsel .ds-input__field { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* быстрый фильтр — Select form XS (28 px) как в ДС: только нижняя граница (underline), без своей рамки
+     (заказчик 16.12.2026: «верни обратно в селект только нижняя подчёркивания, нижний борд») */
+  .fpop { position: absolute; top: calc(100% + 2px); left: 0; z-index: 60; width: 100%; min-width: 240px; min-height: 0; }
+  .fpop[hidden] { display: none; }
+  .fpop .ds-select-item { cursor: pointer; }
+  .fpop .ds-select-item__label { white-space: normal; }
+  .fpop__scroll { flex: 1 1 auto; min-width: 0; max-height: 320px; overflow-y: auto; overflow-x: hidden; }
+  /* пункты и Dividers в flex-колонке не сжимаются — иначе линия после «Все» схлопывается в 0 px */
+  .fpop__scroll > * { flex: none; }
+
+  /* таблица внутри диалога — родные строки и ячейки ДС; своих размеров не задаём */
+  .mp-dlg-tbl { display: flex; flex-direction: column; width: 100%; }
+  /* группы идут одной лентой без промежутков (просьба заказчика): границу даёт жёлтая шапка группы */
+  .mp-dlg-groups { display: flex; flex-direction: column; }
+  /* отступ только перед разделом «Не будет проведено» — 24 px (гайд: между подблоками внутри группы) */
+  .mp-dlg-slot > .mp-dlg-sect { margin-top: var(--ds-space-6x, 24px); }
+  .mp-dlg-slot > .mp-dlg-sect:first-child { margin-top: 0; }
+  /* полосы ДС свёрстаны колонкой — разворачиваем в строку (пробел ДС, fixes.md) */
+  .mp-dlg-tbl .ds-table-header-row,
+  .mp-dlg-tbl .ds-table-content-row { width: 100%; flex-direction: row; }
+  /* как в таблице страницы: содержимое ячейки прижато к верху, чтобы дата и сумма стояли на строке названия */
+  .mp-dlg-tbl .ds-table-header-cell,
+  .mp-dlg-tbl .ds-table-content-cell { align-items: flex-start; }
+  /* гайд Table: заливку, нижнюю границу и скругление верхних углов несёт полоса шапки, ячейки внутри прозрачные */
+  .mp-dlg-tbl .ds-table-header-row {
+    background: var(--ds-color-table-row-header-background-header);
+    border-width: 0 0 1px 0;
+    border-color: var(--ds-color-stroke-default);
+    border-radius: var(--ds-table-row-header-border-radius-top-left) var(--ds-table-row-header-border-radius-top-right) 0 0;
+  }
+  .mp-dlg-tbl .ds-table-header-cell {
+    background: var(--ds-color-table-cell-header-background);
+    border: 0;
+  }
+  /* гайд Table: фон и линию держит строка, у ячейки рамки нет */
+  .mp-dlg-tbl .ds-table-content-row {
+    background: var(--ds-color-table-row-content-default-background);
+    border-width: 0 0 var(--ds-table-row-content-border-bottom-size) 0;
+    border-color: var(--ds-color-table-row-content-border-color);
+  }
+  /* ховер строки — токен ДС Table row/Content/Hover (гайд Table: фон строки темнеет, ячейки наследуют) */
+  .mp-dlg-tbl .ds-table-content-row:hover {
+    background: var(--ds-color-table-row-content-hover-background, #f5f5f5);
+  }
+  /* слот 24 + зазор 8 отступа «Документа» даёт только шеврон группы (гайд Table) — вложенные строки сдвинуты */
+  .mp-dlg-tbl .ds-table-content-row[data-row-group] > .mp-c-doc {
+    padding-left: calc(var(--ds-table-cell-pad-left) + var(--ds-size-6x) + var(--ds-space-2x));
+  }
+  /* шапка таблицы с кнопкой «свернуть/развернуть все» выше на слот кнопки: 24 + паддинги 8/8 + линия шапки 1px */
+  .mp-dlg-tbl .ds-table-header-row:has(.ds-btn-icon) {
+    min-height: calc(var(--ds-size-6x) + (2 * var(--ds-space-2x)) + 1px);
+  }
+  .mp-dlg-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  /* содержимое ячеек — Text UI ДС: дата вторичным цветом, длинное название обрезается многоточием */
+  .mp-dlg-tbl .mp-c-date .ds-text-ui__list-item { color: var(--ds-color-text-secondary, #616161); }
+  /* текст в ячейке не выходит за её пределы (Text UI: «Перенос — по словам»): название и причина под ним
+     переносятся по словам внутри ячейки; у Status в подписи снизу снят nowrap — длинная причина не лезет в соседние колонки */
+  .mp-dlg-tbl .mp-c-doc .ds-text-ui { min-width: 0; max-width: 100%; }
+  .mp-dlg-tbl .mp-c-doc .ds-text-ui__content { min-width: 0; max-width: 100%; }
+  .mp-dlg-tbl .mp-c-doc .ds-text-ui__list-item { overflow-wrap: break-word; }
+  .mp-dlg-tbl .mp-c-doc .ds-text-ui__label-down { min-width: 0; max-width: 100%; }
+  .mp-dlg-tbl .mp-c-doc .ds-status { min-width: 0; max-width: 100%; }
+  .mp-dlg-tbl .mp-c-doc .ds-status__label { white-space: normal; overflow-wrap: break-word; }
+  /* колонки: документ занимает всё свободное место, дата и сумма — по своему содержимому (в ДС ячейка width: fit-content) */
+  .mp-c-doc { flex: 1 1 auto; min-width: 0; }
+  .mp-c-date, .mp-c-sum { flex: 0 0 auto; }
+  /* числа в ДС выравниваются по правому краю — так разряды совпадают (гайд Table) */
+  .mp-dlg-tbl .ds-table-content-cell.mp-c-sum,
+  .mp-dlg-tbl .ds-table-header-cell.mp-c-sum { justify-content: flex-end; }
+  .mp-dlg-tbl .mp-c-doc .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
+  .mp-dlg-tbl .mp-c-doc .ds-table-content-cell__label { overflow: hidden; text-overflow: ellipsis; }
+  /* шапка группы — оттенок ДС из примера Table «Строка-группа»: фон #f8f9fc (Brand/Accent/Super lightest), без синей плашки */
+  .mp-dlg-tbl .ds-table-content-row.mp-grp { background: var(--ds-color-brand-accent-super-lightest, #f8f9fc); }
+  .mp-dlg-tbl .ds-table-content-row:hover,
+  .mp-dlg-tbl .ds-table-content-row.mp-grp:hover { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
+  .mp-grp { cursor: pointer; }
+  .mp-grp .mp-grp__cell { flex: 1 1 100%; gap: var(--ds-space-2x, 8px); }
+  .mp-grp .ds-table-content-cell__label { font-weight: var(--ds-typography-font-weight-medium, 500); }
+  .mp-dlg-tbl .ds-table-content-row.mp-grp .ds-text-ui__list-item { font-weight: var(--ds-typography-font-weight-medium, 500); }
+  .mp-grp__count { margin-left: auto; color: var(--ds-color-text-secondary, #616161); }
+  /* шеврон группы — Button icon XS; в открытом состоянии повёрнут вниз (гайд Table) */
+  .mp-grp__caret { flex: 0 0 auto; }
+  .mp-grp .ds-table-content-cell__element { gap: var(--ds-space-2x, 8px); }
+  .mp-grp__caret .material-icons { transition: transform .15s ease; }
+  .mp-grp:not(.is-collapsed) .mp-grp__caret .material-icons { transform: rotate(90deg); }
+  .mp-dlg-tbl .ds-table-content-row[hidden] { display: none; }
+  /* подпись раздела и его строки — одна группа: зазор 8, а не общий 16 между блоками */
+  /* заголовок раздела и его таблица — зазор 8 (шаг ДС) */
+  .mp-dlg-sect { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+  /* правая панель проверки: описание наверху — общее для обоих блоков, до первого блока — 16 px
+     (8 gap карточки + 8 margin); от заголовка до таблицы / Expansion panel — 8 px (как у карточки),
+     между блоками «Будет проведено» и «Не будет проведено» — 24 px: 8 (gap) + 16 (margin) */
+  #panelBody { gap: var(--ds-space-2x, 8px); }
+  #panelBody > .mp-panel-desc { margin-bottom: var(--ds-space-2x, 8px); }
+  #panelBody > .mp-dlg-sect + .mp-dlg-sect { margin-top: var(--ds-space-4x, 16px); }
+  /* крестик баннера — всегда Icon/Primary #616161 (не цвет типа баннера), курсор-указатель;
+     селектор по двум классам, чтобы перекрыть цвет иконки типа (.ds-banner--warning .ds-banner__icon) */
+  .ds-banner__icon.mp-banner-close { color: var(--ds-color-icon-primary, #616161); cursor: pointer; }
+  .mp-dlg-cap { color: var(--ds-color-text-primary, #333333); }
+
+  /* ── Linear progress из Angular Material (@angular/material 20, .mdc-linear-progress) ─────────
+     Значения как в исходнике: высота дорожки и индикатора 4 px, скругления нет (corner-none),
+     индикатор — primary, дорожка — surface variant. Цвета заменены токенами ДС.
+     Источник: material.angular.dev/components/progress-bar/examples */
+  .mp-progress { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px);
+    padding: var(--ds-space-3x, 12px) var(--ds-space-4x, 16px);
+    background: var(--ds-color-surface-default, #ffffff);
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-2x, 8px);
+    --mat-progress-bar-track-height: 4px;
+    --mat-progress-bar-active-indicator-height: 4px;
+    --mat-progress-bar-track-color: var(--ds-palette-neutral-100, #ebebeb);
+    --mat-progress-bar-active-indicator-color: var(--ds-color-button-accent-default, #448aff);
+    --mat-progress-bar-track-shape: 0; }
+  .mp-progress[hidden] { display: none; }
+  .mp-progress__head { display: flex; align-items: baseline; gap: var(--ds-space-2x, 8px); }
+  .mp-progress__count { color: var(--ds-color-text-secondary, #616161); }
+  .mp-progress__pct { margin-left: auto; color: var(--ds-color-text-secondary, #616161); font-variant-numeric: tabular-nums; }
+  .mdc-linear-progress { position: relative; width: 100%; overflow-x: hidden; transition: opacity 250ms cubic-bezier(.4, 0, .6, 1);
+    height: max(var(--mat-progress-bar-track-height), var(--mat-progress-bar-active-indicator-height)); }
+  .mdc-linear-progress__buffer { display: flex; position: absolute; inset: 0; margin: auto 0; width: 100%; overflow: hidden;
+    height: var(--mat-progress-bar-track-height); border-radius: var(--mat-progress-bar-track-shape);
+    background: var(--mat-progress-bar-track-color); }
+  .mdc-linear-progress__buffer-bar { flex: 0 1 100%; transition: flex-basis 250ms cubic-bezier(.4, 0, .6, 1); }
+  .mdc-linear-progress__bar { position: absolute; inset: 0; margin: auto 0; width: 100%;
+    height: var(--mat-progress-bar-active-indicator-height); transform-origin: top left;
+    transition: transform 250ms cubic-bezier(.4, 0, .6, 1); }
+  .mdc-linear-progress__bar-inner { display: inline-block; position: absolute; width: 100%;
+    border-top-style: solid; border-color: var(--mat-progress-bar-active-indicator-color);
+    border-top-width: var(--mat-progress-bar-active-indicator-height); }
+
+  /* ход и результат прогона — Snackbar ДС: complex с полосой и счётчиком на время, single на итог */
+  .mp-snackbar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100; display: none; }
+  .mp-snackbar.is-open { display: block; }
+  .mp-snackbar .ds-snackbar--complex { width: auto; min-width: 232px; max-width: 370px; }
+  .mp-snack__col { display: flex; flex-direction: column; gap: var(--ds-space-0, 0); min-width: 0; }
+  .mp-snack__desc { font-size: var(--ds-font-body-s-14-normal-regular-size); line-height: var(--ds-font-body-s-14-normal-regular-line);
+    color: var(--ds-color-snackbar-complex-dark-text-color, #ffffff); opacity: .8; white-space: nowrap; }
+  .ds-snackbar__progress { width: 0; transition: width .3s ease; }
+  .mp-snack__desc[hidden], .ds-snackbar__progress[hidden] { display: none; }
+  .mp-spin { animation: mp-spin 1s linear infinite; }
+  @keyframes mp-spin { to { transform: rotate(360deg); } }
+
+  /* результат прогона — Snackbar ДС (single, dark): сообщение внизу по центру, видно и над сводкой */
+  .mp-snackbar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100; display: none; }
+  .mp-snackbar.is-open { display: block; }
+
+  /* оверлеи: Backdrop ДС + Dialog view по центру — внутри макета (#panel), а не на всё окно:
+     границы макета считает syncPanelTop (--app-panel-left/right/top/bottom/w/h), шапка страницы,
+     строка пунктов и хром ревью диалогом не затемняются */
+  .mp-overlay { position: absolute; inset: 0; display: none; z-index: 200; }
+  .mp-overlay.is-open { display: flex; }
+  .mp-overlay .ds-backdrop { position: absolute; inset: 0; opacity: .4; }
+  .mp-overlay__center { position: relative; margin: auto; width: min(500px, calc(var(--app-panel-w, 100vw) - 32px)); max-height: calc(var(--app-panel-h, 100vh) - 96px); display: flex; }
+  .mp-overlay .ds-dialog-view { width: 100%; display: flex; flex-direction: column; max-height: calc(var(--app-panel-h, 100vh) - 96px); overflow: hidden; }
+  /* окно проверки шире стандартных 500: внутри таблица «документ / дата / сумма» — всё должно быть видно;
+     при нехватке высоты включается внутренний скролл (правило Dialog) */
+  /* ширина Диалога: 500 — дефолт, не фиксирована; но не больше 640 (максимум для любого диалога/попапа) */
+  #ovCheck .mp-overlay__center,
+  #ovSummary .mp-overlay__center { width: min(640px, calc(var(--app-panel-w, 100vw) - 32px)); max-height: calc(var(--app-panel-h, 100vh) - 64px); }
+  #ovCheck .ds-dialog-view,
+  #ovSummary .ds-dialog-view { max-height: calc(var(--app-panel-h, 100vh) - 64px); }
+  /* части диалога — на всю ширину окна: снимаем артбордные 500 у шапки и контента (как в гайде компонента) */
+  .mp-overlay .ds-dialog-header,
+  .mp-overlay .ds-dialog-content { width: auto; min-width: 0; }
+  /* контент диалога сжимается и прокручивается внутри своей части, шапка и подвал стоят (правило Dialog) */
+  .mp-overlay .ds-dialog-content { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  /* шапка: заголовок + описание — паддинги 16/16/8/16 и зазор 8 по гайду Dialog */
+  .mp-dlg-head { display: flex; flex-direction: column; gap: var(--ds-dialog-header-gap, 8px);
+    padding: var(--ds-dialog-header-pad-top, 16px) var(--ds-dialog-header-pad-right, 16px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 16px); }
+  .mp-dlg-head .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; }
+  .mp-overlay .ds-dialog-header__icon { cursor: pointer; }
+  /* описание в две строки: второе предложение («Порядок: …») начинается с новой строки */
+  .mp-dlg-head .ds-dialog-header__description { white-space: pre-line; }
+  /* контент: слот с паддингами 8/16 и зазором 16 по гайду Dialog */
+  .mp-dlg-slot { flex: 1 1 auto; min-width: 1px; display: flex; flex-direction: column; gap: 0;
+    padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 16px) var(--ds-dialog-content-pad-bottom, 8px) var(--ds-dialog-content-pad-left, 16px);
+    min-height: 0; overflow-y: auto; }
+  /* подвал: итог слева, кнопки справа */
+  .mp-overlay .ds-dialog-view__action { flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; }
+  .mp-overlay .ds-dialog-view__action > .ds-btn { flex: 0 0 auto; }
+  .mp-overlay .ds-dialog-view__action > .mp-dlg-total { flex: 1 1 auto; min-width: 0; color: var(--ds-color-text-secondary, #616161); text-align: right; font-weight: var(--ds-typography-font-weight-medium, 500); }
+  /* разделители шапки и подвала — только когда контент диалога прокручивается (правило ДС) */
+  .mp-overlay .ds-dialog-view.is-scroll .ds-dialog-header { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .mp-overlay .ds-dialog-view.is-scroll .ds-dialog-view__footer { border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  /* ── всплывающая правая панель проверки ───────────────────────────────────
+     каркас и поведение — организм ДС app-right-panel (Card shadow, затемнение Backdrop,
+     крестик/Esc/клик по затемнению); ширина — как у диалога ДС (500) */
+  /* Панель выпадает из правого края самого макета экрана: JS переносит её внутрь #panel (position: relative),
+     поэтому она absolute внутри макета — прокручивается вместе с ним и обрезается его overflow: hidden.
+     Ширина — под наш контент: замерено, при 680 подпись «Приходная накладная № 20210-011…» обрезается,
+     при 700 — нет. Высота — вся высота макета (от его верха до низа).
+     Отступы — ровно из компонентов ДС: Card header 16/16/4 gap 8, title 20/28, content 16, footer action
+     4/16/16 с линией Stroke/Default, тень Card (Shadows/01 dp Sl); своих паддингов и цветов нет. */
+  .app-rp[data-rp="check"],
+  .app-rp[data-rp="filters"] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    max-height: none;
+  }
+  .app-rp[data-rp="check"] { --app-rp-width: 700px; }
+  .app-rp[data-rp="filters"] { --app-rp-width: 500px; }
+  .app-rp-scrim[data-rp-scrim="check"],
+  .app-rp-scrim[data-rp-scrim="filters"] {
+    position: absolute;
+    inset: 0;
+  }
+  /* правая панель «Фильтры» (макет 15:2758): поля Select form M на всю ширину панели,
+     ссылка «Сбросить фильтры» справа, подвал «Отмена» / «Применить» */
+  .fp { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
+  .fp__fields { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
+  .fp .filter-anchor { display: flex; width: 100%; }
+  .fp .ds-select-form { width: 100%; }
+  .fp .ds-input__field { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* крестик сброса значения в Select панели «Фильтры» — слот ds-icon-group__icon слева от стрелки */
+  .fp-field .ds-icon-group__icon[role="button"] { cursor: pointer; }
+  .fp-field .ds-icon-group__icon[role="button"]:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; border-radius: 50%; }
+  /* Select form M в панели «Фильтры»: состояния Focus/Open по ДС (Select_DS preview):
+     фокус/открытый список — акцентная рамка и подпись; пустое открытое поле — подпись поднята, значение скрыто */
+  .fp-field { cursor: pointer; }
+  .fp-field:focus, .fp-field:focus-visible { outline: none; }
+  .fp-field.is-focused .ds-input__frame,
+  .fp-field[aria-expanded="true"] .ds-input__frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .fp-field.is-focused .ds-input__label,
+  .fp-field[aria-expanded="true"] .ds-input__label { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
+  .fp-field[aria-expanded="true"] .ds-input--m.ds-input--empty .ds-input__field { visibility: hidden; }
+  .fp__reset { align-self: flex-end; }
+  .fp__reset .ds-btn__icon { color: var(--ds-color-status-negative-text-text-color, #ff5252); }
+  /* итог в подвале — раскладка (текст слева, кнопки справа, как в Dialog footer ДС); оформление текста — класс ДС */
+  .app-rp .mp-panel__total { flex: 1 1 auto; min-width: 0; text-align: right; font-weight: var(--ds-typography-font-weight-medium, 500); margin-right: var(--ds-space-2x, 8px); }
+  /* таблица внутри панели — родные строки и ячейки ДС; шапку колонок заменяет заголовок панели-типа */
+  .app-rp .mp-panel-tbl { display: flex; flex-direction: column; }
+  .app-rp .mp-panel-tbl .ds-table-content-row { width: 100%; flex-direction: row; background: var(--ds-color-table-row-content-default-background); }
+  .app-rp .mp-panel-tbl .ds-table-content-row:hover { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
+  .app-rp .mp-panel-tbl .ds-table-content-cell { align-items: flex-start; }
+  .app-rp .mp-panel-tbl .ds-table-content-cell.mp-c-sum { justify-content: flex-end; }
+  .app-rp .mp-panel-tbl .mp-c-doc .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
+  .app-rp .mp-panel-tbl .mp-c-doc .ds-text-ui { min-width: 0; max-width: 100%; }
+  .app-rp .mp-panel-tbl .mp-c-doc .ds-text-ui__content { min-width: 0; max-width: 100%; }
+  .app-rp .mp-panel-tbl .mp-c-doc .ds-text-ui__list-item { overflow-wrap: break-word; }
+  .app-rp .mp-panel-tbl .mp-c-doc .ds-text-ui__label-down { min-width: 0; max-width: 100%; }
+  .app-rp .mp-panel-tbl .mp-c-doc .ds-status { min-width: 0; max-width: 100%; }
+  .app-rp .mp-panel-tbl .mp-c-doc .ds-status__label { white-space: normal; overflow-wrap: break-word; }
+  .app-rp .mp-panel-tbl .mp-c-date .ds-text-ui__list-item { color: var(--ds-color-text-secondary, #616161); }
+  .app-rp .mp-panel-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  /* у абзацев контента гасим браузерные отступы (14px) — как в demo карточки ДС */
+  .app-rp .ds-card__content p { margin: 0; white-space: pre-line; }
+  /* ── каркас приложения: кадр ровно в видимую область окна ─────────────────
+     высоту и правый перелив кадра считает JS (--app-rp-top / --app-rp-right; см. syncPanelTop),
+     левое меню тянется на всю высоту кадра, контент скроллится внутри кадра —
+     один скролл на экран: шапка, меню и подвал страницы остаются на месте */
+  /* документ прокручивается вертикально: под макетом #panel — описание экрана; кадр приложения
+     остаётся фиксированной высоты и прокручивается внутри .frame */
+  html { min-height: 100%; overflow-x: clip; overflow-y: auto; }
+  body { min-height: 100%; overflow-x: clip; }
+  body.mp-doc-scrolled #tblFooter { display: none !important; }   /* прокрутка к описанию: фиксированный подвал не перекрывает текст */
+  #panel.panel {
+    position: relative;   /* якорь для правой панели и затемнения внутри макета */
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--app-rp-top, 0px) - 24px);
+    max-height: calc(100vh - var(--app-rp-top, 0px) - 24px);
+    overflow: hidden !important;   /* ds-review.js ставит inline overflow:auto — второй скролл не нужен */
+  }
+  #panel.panel > .apph { flex: 0 0 auto; }
+  /* внутри макета вертикально прокручивается только таблица (как в iikoWeb): шапка, табы, фильтры и
+     подвал остаются на месте */
+  #panel.panel > .frame { flex: 1 1 auto; min-height: 0; height: auto; display: flex; flex-direction: column; overflow: hidden; }
+  .page { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .page > .mp-tbl { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: auto; overscroll-behavior: contain; }
+  /* 17.12.2026: при прокрутке таблицы вниз шапка страницы (H1 + табы) сворачивается — таблице больше места;
+     при прокрутке вверх или у начала списка — разворачивается (класс body.mp-tbl-scrolled ставит syncTableHeader).
+     Полоса .tha (фильтры/«Выбрано: N») остаётся — она рабочая */
+  .page > .hc, .page > .ds-tabs {
+    transition: max-height .2s ease, margin-bottom .2s ease, opacity .16s ease, visibility 0s linear 0s;
+  }
+  /* overflow: hidden нужен для анимации сворачивания, но он же обрезал точку-бейдж фильтра
+     (Badge point на кнопке «Все фильтры»: absolute top -2 px от кнопки). Сверху 2 px padding +
+     margin -2 px: место под бейдж внутри clip-бокса, геометрия строки 36 не меняется (заказчик 17.12.2026) */
+  .page > .hc { flex: 0 0 auto; max-height: 36px; overflow: hidden; padding-top: 2px; margin-top: -2px; }
+  .page > .ds-tabs { flex: 0 0 auto; max-height: 33px; overflow: hidden; }
+  body.mp-tbl-scrolled .page > .hc,
+  body.mp-tbl-scrolled .page > .ds-tabs {
+    max-height: 0; margin-bottom: calc(-1 * var(--ds-space-4x, 16px)); opacity: 0; pointer-events: none;
+    visibility: hidden; transition: max-height .2s ease, margin-bottom .2s ease, opacity .12s ease, visibility 0s linear .2s;
+  }
+  body.mp-tbl-scrolled .page > .ds-tabs { border-bottom-width: 0; }   /* линия табов не остаётся волоском 1 px */
+  .mp-tbl .ds-table-header-row { position: sticky; top: 0; z-index: 3; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); }
+  /* подвал страницы — фиксированная полоса во всю ширину рабочей области (от правого края левого
+     меню до правого края кадра), прижата к низу: при прокрутке списка итоги всегда видны */
+  /* шапка Expansion panel остаётся в дефолтном состоянии — её фон как у закрытой панели (Default Off),
+     даже если панель раскрыта (фон контейнера при --open становится белым, шапку это не меняет) */
+  .app-rp .ds-expansion__header:not(:hover):not(:active) { background: var(--ds-color-brand-accent-super-lightest, #f8f9fc); }
+  /* группа Expansion panel ДС фиксирует ширину макета (597) — в панели она на всю ширину слота */
+  .app-rp .ds-expansion-group-panel { width: 100%; }
+  /* рамка панели: по expansion.css ДС — border 1px Stroke/Default и радиус 12 у каждой панели;
+     inset-тень из fixes.css не годится: её перекрывает фон шапки и контента, рамки не видно */
+  .app-rp .ds-expansion-group-panel > .ds-expansion {
+    border: 1px solid var(--ds-color-stroke-default, #e0e0e0);
+    box-shadow: none;
+  }
+  /* все экраны, кроме 2-го (быстрые селекты) и 3-го (фильтры в шапке таблицы): фильтр — в шапке
+     страницы, как на экране 1; полосы с селектами нет, применённые фильтры — чипсы ДС под табами */
+  .mp-filter-chips { flex-wrap: wrap; max-width: 100%; }
+  body.mp-hdr-filters .page > .mp-tbl { margin-top: 0; padding-top: 0; }
+  body.mp-hdr-filters .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
+  /* описание экрана — на канве под макетом (#panel): блок «Проблема / Решение» без подложки —
+     просто тексты: подписи цветные (Negative / Positive), текст обычный */
+  .mp-screen-note {
+    width: calc(100vw - 48px); max-width: 1280px; margin: 20px auto 32px; box-sizing: border-box;
+    font-family: var(--ds-font-family, Roboto, sans-serif);
+  }
+  .mp-screen-note__row + .mp-screen-note__row { margin-top: var(--ds-space-2x, 8px); }
+  .mp-screen-note__text { margin: 0; color: var(--ds-color-text-primary, #333333); }
+  .mp-screen-note__label { margin-right: var(--ds-space-2x, 8px); font-weight: var(--ds-typography-font-weight-medium, 500); }
+  .mp-screen-note__label--problem { color: var(--ds-color-text-negative, #ff5252); }
+  .mp-screen-note__label--solution { color: var(--ds-color-text-positive, #14b456); }
+
+  /* ── паттерны гайда Table: сортировка, ширина, перетаскивание и настройки столбцов ── */
+  /* 17.12.2026: зазор 8 до таблицы — margin'ом, а не padding-top у скролл-контейнера: строки при прокрутке
+     не выглядывают полосой 8 px над закреплённой шапкой (padding-top 8 + sticky top 0) */
+  .page > .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
+  .mp-tbl { position: relative; }
+  .mp-tbl .ds-table-header-row,
+  .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
+  /* сортировка: серая стрелка — столбец сортируется, синяя — текущее направление; ячейка кликабельна целиком */
+  .th-sort { cursor: pointer; user-select: none; }
+  .th-sort .ds-text-ui__element-right .th-ico { color: var(--ds-color-icon-primary-light, #9e9e9e); }
+  .th-sort:hover .ds-text-ui__element-right .th-ico:not(.is-on) { color: var(--ds-color-icon-primary, #616161); }
+  .ds-table-header-cell.th-sort .ds-text-ui__element-right .th-ico.is-on { color: var(--ds-color-icon-accent, #448aff); }
+  .th-sort:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+  /* изменение ширины: зона захвата на границе столбца и одна синяя линия на всю высоту таблицы */
+  .th-resizer { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 6; }
+  .mp-resizeline { position: absolute; width: 2px; background: var(--ds-color-icon-accent, #448aff); pointer-events: none; z-index: 2; display: none; border-radius: 1px; }
+  .mp-resizeline.is-on { display: block; }
+  /* меню «Столбцы» (компонент Menu container ДС) */
+  .mp-colmenu { position: fixed; z-index: 420; width: 240px; }
+  .mp-colmenu .ds-menu-item { cursor: pointer; }
+  .mp-colmenu .ds-menu-item__label { flex: 1 1 auto; min-width: 0; }
+  .mp-colmenu .ds-menu-item__element-right { margin-left: auto; display: inline-flex; align-items: center; }
+  .mp-colmenu .ds-menu-item.is-dragging { opacity: .4; }
+  /* «Номер» и «Тип документа»: неактивен только чекбокс, подпись — обычным цветом */
+  .mp-colmenu .ds-menu-item--disabled .ds-menu-item__label { color: var(--ds-color-menu-item-text-color, #333333); }
+  .mp-colmenu .ds-menu-item.is-drop { box-shadow: inset 0 2px 0 var(--ds-color-icon-accent, #448aff); }
+  .mp-colmenu .ds-menu-container__button-group { display: flex; gap: 8px; justify-content: flex-end; padding: 8px 16px; height: auto; }
+  .mp-colmenu .ds-menu-container__button-group .ds-btn { flex: 0 1 auto; min-width: 0; }
+  .mp-colmenu .ds-btn-icon[data-cdrag] { cursor: grab; }
+  .mp-colmenu .ds-btn-icon[data-cdrag]:active { cursor: grabbing; }
+  /* меню кнопки «Создать»: список типов документов (Menu container ДС) */
+  .mp-createmenu { position: fixed; z-index: 430; width: 240px; max-height: min(420px, calc(100vh - 24px)); overflow-y: auto; }
+  .mp-createmenu .ds-menu-item { cursor: pointer; }
+
+  /* ── экран «фильтры в шапке таблицы» (гайд Table_DS: иконка в слоте Element right,
+     меню столбца — Menu container с Checkbox, «Выбрать все», «Сбросить»/«Применить», точка Badge) ── */
+  /* 10-й экран: полоса над таблицей пустая — фильтры в шапке таблицы, «Провести черновики (N)» в шапке страницы;
+     таблица встаёт сразу под табы через штатный шаг страницы (16 px) */
+  body.mp-colfilter .tha { display: none; }
+  body.mp-colfilter .page > .mp-tbl { margin-top: 0; padding-top: 0; }
+  .mp-colfilter .ds-table-header-cell .ds-text-ui__element-right { display: inline-flex; align-items: center; }
+  .mp-colfilter .ds-table-header-cell .ds-text-ui__element-right .th-filter { position: relative; cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
+  .th-filter:hover { color: var(--ds-color-icon-primary, #616161); }
+  .th-filter:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; border-radius: 50%; }
+  .th-filter-dot { position: absolute; top: -2px; right: -2px; }
+  .th-filter-dot[hidden] { display: none; }
+  .mp-cfmenu { position: fixed; z-index: 440; width: 240px; max-height: min(440px, calc(100vh - 24px)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .mp-cfmenu > .ds-menu-item, .mp-cfmenu > .ds-divider { flex: none; }   /* «Выбрать все» и Dividers не сжимаются в ограниченной высоте меню */
+  .mp-cfmenu [hidden] { display: none !important; }
+  /* поиск вверху выпадающей панели — Search S ДС в блоке .ds-menu-container__search (40 px: поле 36 + отступ 4) */
+  .mp-cfmenu__search { flex: none; }
+  .mp-cfmenu__search-box { width: 100%; }
+  .mp-cfmenu__search-box:focus-within { border-color: var(--ds-color-search-focus-border-color, #448aff); }
+  .mp-cfmenu__empty { cursor: default; }
+  .mp-cfmenu__empty .ds-menu-item__label { color: var(--ds-color-text-secondary, #616161); }
+  /* список в Menu container + полоса компонента Scroll ДС (ds-scroll--v, 12 px) рядом в строке — как на стенде Menu_DS;
+     родная полоса скрыта, горизонтального скролла нет */
+  .mp-cfmenu__row { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: row; align-items: stretch; width: 100%; }
+  .mp-cfmenu__list { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+  .mp-cfmenu__list::-webkit-scrollbar { width: 0; height: 0; }
+  .mp-cfmenu__list > * { flex: none; }   /* в flex-колонке пункты не сжимаются — иначе утрамбовываются вместо прокрутки */
+  .mp-cfmenu__scroll { flex: none; align-self: stretch; }
+  .mp-cfmenu .ds-menu-item { cursor: pointer; }
+  /* длинное значение пункта не обрезается: не помещается в строку — переносится на вторую */
+  .mp-cfmenu .ds-menu-item__label, .mp-createmenu .ds-menu-item__label { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; }
+  .mp-cfmenu .ds-menu-item--checked { background: var(--ds-palette-accent-10, #f5f9ff); }
+  .mp-cfmenu .ds-menu-container__button-group { display: flex; gap: 8px; justify-content: flex-end; padding: 8px 16px; height: auto; flex: 0 0 auto; }
+  .mp-cfmenu .ds-menu-container__button-group .ds-btn { flex: 0 1 auto; min-width: 0; }
+
+  /* ── экран 10 «Итог · прогон сценариев»: строка пунктов-сценариев — отдельно между шапкой
+     страницы (.dsr-bar) и самим макетом (.dsr-chrome + #panel), вне макета: без фона и рамки
+     (не продолжение шапки), на канве страницы; слева/справа — стрелки прокрутки (Button icon S ДС),
+     сама строка прокручивается по горизонтали (скроллбар скрыт, колесо мыши листает вбок);
+     пункт — точка, номер, подпись; активный — фон Neutral/100 и акцентная полоса внизу
+     (строка горизонтальная — подчёркивание снизу, а не слева) ── */
+  .mp-railbar { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%;
+    margin-top: 8px; padding: 0 24px; background: transparent; }
+  .mp-rail { flex: 1 1 auto; min-width: 0; box-sizing: border-box;
+    display: flex; flex-direction: row; align-items: center; gap: 4px;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .mp-rail::-webkit-scrollbar { width: 0; height: 0; }
+  .mp-rail__item { flex: 0 0 auto; display: flex; align-items: flex-start; gap: var(--ds-space-2x, 8px);
+    padding: var(--ds-space-2x, 8px); border: 0; border-radius: var(--ds-radius-2x, 8px); background: transparent; cursor: pointer;
+    color: var(--ds-color-text-primary, #333333); white-space: nowrap; text-align: left;
+    font-family: var(--ds-font-family, Roboto, sans-serif);
+    font-size: var(--ds-font-body-s-14-normal-regular-size, 14px);
+    line-height: var(--ds-font-body-s-14-normal-regular-line, 20px);
+    letter-spacing: var(--ds-font-body-s-14-normal-regular-spacing, .5px);
+    font-weight: var(--ds-font-body-s-14-normal-regular-weight, 400); }
+  .mp-rail__item:hover { background: var(--ds-palette-neutral-100, #ebebeb); }
+  .mp-rail__item:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+  .mp-rail__item.is-done { color: var(--ds-color-text-primary, #333333); }
+  .mp-rail__item.is-on { background: var(--ds-palette-neutral-100, #ebebeb); color: var(--ds-palette-neutral-990, #121212);
+    font-weight: var(--ds-typography-font-weight-medium, 500); box-shadow: inset 0 -2px 0 var(--ds-color-icon-accent, #448aff); }
+  .mp-rail__dot { flex: 0 0 8px; width: 8px; height: 8px; align-self: flex-start;
+    margin-top: calc((var(--ds-font-body-s-14-normal-regular-line, 20px) - 8px) / 2); border-radius: 50%;
+    background: var(--ds-palette-neutral-500, #9e9e9e); }
+  .mp-rail__item.is-done .mp-rail__dot { background: var(--ds-palette-neutral-600, #757575); }
+  .mp-rail__item.is-on .mp-rail__dot { background: var(--ds-color-icon-accent, #448aff); }
+  .mp-rail__num { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--ds-palette-neutral-600, #757575); }
+  .dsr-bar .mp-showbar { margin-left: var(--ds-space-1x, 4px); }
+  /* на окнах уже 1440 (например 1280×800) макет и хром ревью рвутся по ширине окна, а не по 1440:
+     шапка (в т.ч. «Создать») и полоса фильтров (в т.ч. «Провести черновики (N)») остаются в видимой
+     области; масштаб 1:1, без zoom */
+  @media (max-width: 1439px) {
+    #panel.panel { width: calc(100vw - 48px) !important; }
+    body > .dsr-chrome { width: calc(100vw - 48px) !important; }
+  }
+  /* на время проведения пачки выбор, поиск и фильтры заблокированы: состав пачки зафиксирован */
+  body.mp-run-active .c-check .ds-checkbox { opacity: .5; }
+  body.mp-run-active .hc__search,
+  body.mp-run-active #btnHeaderFilters,
+  body.mp-run-active .tha .filter-anchor,
+  body.mp-run-active .th-filter,
+  body.mp-run-active .ds-chips__close,
+  body.mp-run-active #btnClearSel { pointer-events: none; opacity: .5; }
+  /* DS Hint у недоступного чекбокса (причина, почему нельзя отметить): слой поверх макета, не ловит мышь */
+  .mp-check-hint { position: fixed; z-index: 400; pointer-events: none; }
+  .mp-check-hint[hidden] { display: none !important; }
+  .mp-check-hint .ds-hint-content__text { white-space: normal; overflow-wrap: break-word; }
+  .mp-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hc">
+    <div class="hc__left">
+      <div class="ds-text-ui hc__title">
+        <span class="ds-text-ui__content">
+          <span class="ds-text-ui__list-item hc__heading">Документы</span>
+        </span>
+      </div>
+    </div>
+    <div class="hc__right">
+      <span class="ds-search ds-search--xs hc__search" role="button" tabindex="0" aria-label="Поиск по документам" title="Поиск: тип, номер, дата, поставщик, получатель, сумма, концепция, товары">
+        <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><img data-hc-icon="search" width="20" height="20" alt=""></span></span>
+      </span>
+      <!-- раскрытое поле поиска — Search S (как в организме app-header-content): лупа + ввод + крестик + разделитель/search_off -->
+      <span class="ds-search ds-search--s hc-search" id="docSearch" hidden>
+        <span class="ds-search__icon"><span class="ds-icon-size ds-icon-size--5x"><img data-hc-icon="search" width="20" height="20" alt=""></span></span>
+        <input class="ds-search__label hc-search__input" type="text" placeholder="Номер, поставщик, товар, сумма" aria-label="Поиск по документам" autocomplete="off">
+        <span class="hc-search__clear" role="button" tabindex="0" aria-label="Очистить" hidden><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img data-hc-icon="close" width="20" height="20" alt=""></span></span>
+        <span class="ds-search__right-icon"><span class="ds-divider"></span><span class="hc-search__close" role="button" tabindex="0" aria-label="Закрыть поиск"><span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img data-hc-icon="search-off" width="20" height="20" alt=""></span></span></span>
+      </span>
+      <span id="searchStatus" class="mp-sr-only" role="status" aria-live="polite"></span>
+      <div class="ds-btn-group ds-btn-group--horizontal hc__actions">
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" id="btnRefresh" aria-label="Обновить" title="Обновить">
+          <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">sync</span></span></span>
+        </button>
+        <!-- фильтр в шапке страницы (как на экране 1): на всех экранах, кроме 2-го (быстрые селекты) и 3-го (фильтры в шапке таблицы) -->
+        <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" id="btnHeaderFilters" aria-haspopup="dialog" aria-label="Все фильтры" title="Все фильтры" hidden>
+          <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span>
+          <span class="ds-badge ds-badge--point ds-badge--negative filter-dot" id="filterDotHeader" hidden aria-hidden="true"></span>
+        </button>
+        <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnCreate" aria-haspopup="menu" aria-expanded="false">
+          <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">arrow_drop_down</span></span></span>
+          <span class="ds-btn__label">Создать</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="ds-tabs" role="tablist" aria-label="Документы">
+    <button type="button" class="ds-tab ds-tab--active" role="tab" aria-selected="true" id="tabActive">Активные (13)</button>
+    <button type="button" class="ds-tab" role="tab" aria-selected="false" id="tabDeleted">Удалённые (2)</button>
+  </div>
+
+  <div class="tha" id="tblBar">
+    <div class="tha__left">
+      <!-- Полоса table-header-actions — два варианта, как в организме: вариант 2 показывается ВМЕСТО варианта 1.
+           Ничего не отмечено (N = 0) — подпись группы «Фильтры:» (.tha__title) и фильтры: Select form XS
+           «Тип документа», «Статус документа», «Поставщик», «Получатель» (как в ДС — только нижняя
+           граница, ширина по содержимому); у применённого — подпись «: N» и крестик сброса в поле;
+           иконка «Все фильтры» появляется только когда селекты не помещаются в полосу (адаптив).
+           Отмечены документы (N > 0) — фильтры скрыты, слева .tha__sel: «Выбрано: N» (.tha__title) и
+           крестик «Очистить выбор» (.tha__text-action, зазор 8), справа — кнопка «Провести: N» -->
+      <span class="tha__title" id="listTitle">Фильтры:</span>
+      <div class="filter-fields" id="filterFields">
+        <span class="filter-fields" id="quickFilters"></span>
+        <!-- «Все фильтры» — только иконка: Button icon ДС (S outlined, 28×28).
+             Показывается ТОЛЬКО когда все четыре селекта не помещаются в полосу (адаптив): тогда
+             не влезшие скрываются, а иконка открывает панель со всеми фильтрами. Когда видны все
+             четыре — иконка скрыта (layoutQuickFilters). Точка Badge — активен любой фильтр -->
+        <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--outlined" id="btnAllFilters" aria-haspopup="dialog" aria-label="Все фильтры" title="Все фильтры" hidden>
+          <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span>
+          <span class="ds-badge ds-badge--point ds-badge--negative filter-dot" id="filterDot" hidden aria-hidden="true"></span>
+        </button>
+      </div>
+      <!-- применённые фильтры (экраны кроме 2 и 3) — группа чипсов ДС (Chips, размер S, Filled) под табами -->
+      <div class="ds-chips-group mp-filter-chips" id="activeFilterChips" aria-label="Применённые фильтры" hidden></div>
+      <!-- вариант 2 организма — «режим выделения»: показывается ВМЕСТО подписи и фильтров, когда N > 0 -->
+      <span class="tha__sel" id="selInfo" hidden>
+        <span class="tha__title" id="selTitle">Выбрано: <span id="selCount">0</span></span>
+        <div class="tha__after" id="selAfter">
+          <button type="button" class="tha__text-action" id="btnClearSel" aria-label="Очистить выбор" title="Очистить выбор">
+            <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><img data-tha-icon="close" width="20" height="20" alt=""></span>
+          </button>
+        </div>
+      </span>
+    </div>
+    <div class="tha__right">
+      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--outlined" id="btnPost" aria-haspopup="dialog" hidden>
+        <span class="ds-btn__label">Провести: 0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ход прогона: Linear progress из Angular Material (в ДС компонента нет) -->
+  <div class="mp-progress" id="runProgress" role="status" aria-live="polite" hidden>
+    <div class="mp-progress__head">
+      <span class="ds-text-body-s-14-normal-medium">Проведение документов</span>
+      <span class="mp-progress__count ds-text-caption-l-12-normal-regular" id="runCount">Обработано 0 из 0 · проведено 0</span>
+      <span class="mp-progress__pct ds-text-caption-l-12-normal-regular" id="runPct">0 %</span>
+    </div>
+    <div class="mdc-linear-progress" role="progressbar" aria-label="Проведение документов" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="mdc-linear-progress__buffer"><span class="mdc-linear-progress__buffer-bar"></span></div>
+      <div class="mdc-linear-progress__bar mdc-linear-progress__primary-bar" id="runBar"><span class="mdc-linear-progress__bar-inner"></span></div>
+    </div>
+  </div>
+
+  <div class="mp-tbl" id="tbl">
+    <div class="ds-table-header-row" id="thead"></div>
+    <div id="tbody"></div>
+  </div>
+
+  </div>
+
+  <!-- Подвал страницы — организм ДС app-page-footer (компонент «Table footer»): полоса с разделителем
+       сверху, внутри ячейки итогов; прижата к низу рабочей области (fixed) и к границам кадра.
+       Показывается, когда в текущем списке один тип документа; значения (Итого: и суммы по видимым
+       суммируемым колонкам этого типа, PB-5217 / WEB-18114) выводит updateTotals(). -->
+  <div class="ds-table-footer pf pf--cells pf--end" id="tblFooter" hidden>
+    <div class="ds-table-footer__divider pf__divider"><div class="ds-divider"></div></div>
+    <div class="ds-table-footer__content pf__content">
+      <div class="pf__totals" id="pfTotals"></div>
+    </div>
+  </div>
+
+  <!-- Проверка перед проведением — всплывающая правая панель (организм ДС app-right-panel):
+       Card shadow, шапка с заголовком и крестиком, скроллируемый контент на Expansion panel, подвал с действиями.
+       Открывается кнопкой «Провести черновики (N)», закрывается крестиком, Esc или кликом по затемнению. -->
+  <aside class="app-rp" data-rp="check" hidden aria-label="Проверка перед проведением">
+    <div class="ds-card ds-card--shadow app-rp__frame">
+      <div class="ds-card__header">
+        <p class="ds-card__title app-rp__title">Проверка перед проведением</p>
+        <span class="app-rp__close" role="button" tabindex="0" aria-label="Закрыть">
+          <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span>
+        </span>
+      </div>
+      <div class="ds-card__content" id="panelBody"></div>
+      <div class="ds-card__footer">
+        <div class="ds-card__divider"></div>
+        <div class="ds-card__footer__action">
+          <span class="mp-panel__total ds-text-body-s-14-normal-regular" id="panelTotal"></span>
+          <div class="ds-btn-group ds-btn-group--horizontal">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnPanelCancel"><span class="ds-btn__label">Отмена</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnConfirmPanel"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="app-rp-scrim ds-backdrop" data-rp-scrim="check" hidden></div>
+
+  <!-- Фильтры — правая панель (организм ДС app-right-panel): все фильтры «Тип документа», «Статус документа»,
+       «Поставщик», «Получатель»; открывается кнопкой «Все фильтры» в полосе над таблицей (макет 15:2758). -->
+  <aside class="app-rp" data-rp="filters" hidden aria-label="Фильтры">
+    <div class="ds-card ds-card--shadow app-rp__frame">
+      <div class="ds-card__header">
+        <p class="ds-card__title app-rp__title">Фильтры</p>
+        <span class="app-rp__close" role="button" tabindex="0" aria-label="Закрыть">
+          <span class="ds-icon-size ds-icon-size--5x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span>
+        </span>
+      </div>
+      <div class="ds-card__content">
+        <div class="fp">
+          <div class="fp__fields" id="panelFilters"></div>
+          <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text fp__reset" id="btnResetFilters">
+            <span class="ds-btn__label">Сбросить фильтры</span>
+            <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+          </button>
+        </div>
+      </div>
+      <div class="ds-card__footer ds-card__footer--right">
+        <div class="ds-card__footer__action">
+          <div class="ds-btn-group ds-btn-group--horizontal">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnFiltersCancel"><span class="ds-btn__label">Отмена</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnFiltersApply"><span class="ds-btn__label">Применить</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="app-rp-scrim ds-backdrop" data-rp-scrim="filters" hidden></div>
+
+<!-- Окно проверки перед проведением — структура по гайду Dialog: header (заголовок + описание) → content (слот) → footer -->
+<div class="mp-overlay" id="ovCheck">
+  <div class="ds-backdrop"></div>
+  <div class="mp-overlay__center">
+    <div class="ds-dialog-view" role="dialog" aria-modal="true" aria-labelledby="checkTitle" aria-describedby="checkDesc">
+      <div class="ds-dialog-header">
+        <div class="mp-dlg-head">
+          <div class="ds-dialog-header__title-container">
+            <span class="ds-dialog-header__label" id="checkTitle">Проверка перед проведением</span>
+            <span class="ds-dialog-header__icon" role="button" tabindex="0" aria-label="Закрыть" data-close="ovCheck"><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></span>
+          </div>
+          <span class="ds-dialog-header__description" id="checkDesc"></span>
+        </div>
+      </div>
+      <div class="ds-dialog-content">
+        <div class="mp-dlg-slot" id="checkBody"></div>
+      </div>
+      <div class="ds-dialog-view__footer">
+        <div class="ds-dialog-view__action">
+          <span class="mp-dlg-total ds-text-body-s-14-normal-regular" id="checkTotal"></span>
+          <div class="ds-btn-group ds-btn-group--horizontal">
+            <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" data-close="ovCheck"><span class="ds-btn__label">Отмена</span></button>
+            <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnConfirm"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Итоговая сводка — та же структура Dialog -->
+<div class="mp-overlay" id="ovSummary">
+  <div class="ds-backdrop"></div>
+  <div class="mp-overlay__center">
+    <div class="ds-dialog-view" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
+      <div class="ds-dialog-header">
+        <div class="mp-dlg-head">
+          <div class="ds-dialog-header__title-container">
+            <span class="ds-dialog-header__label" id="sumTitle">Проведение завершено</span>
+            <span class="ds-dialog-header__icon" role="button" tabindex="0" aria-label="Закрыть" data-close="ovSummary"><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></span>
+          </div>
+          <span class="ds-dialog-header__description" id="sumDesc"></span>
+        </div>
+      </div>
+      <div class="ds-dialog-content">
+        <div class="mp-dlg-slot" id="sumBody"></div>
+      </div>
+      <div class="ds-dialog-view__footer">
+        <div class="ds-dialog-view__action">
+          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-close="ovSummary"><span class="ds-btn__label">Закрыть</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ход и результат прогона: Snackbar ДС — complex на время, single на итог; внизу по центру, поверх сводки -->
+<div class="mp-snackbar" id="snack" role="status" aria-live="polite">
+  <div class="ds-snackbar ds-snackbar--single ds-snackbar--dark" id="snackBox">
+    <div class="ds-snackbar__body">
+      <span class="ds-snackbar__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" id="snackIcon" aria-hidden="true">check_circle</span></span></span>
+      <div class="ds-snackbar__content mp-snack__col">
+        <span class="ds-snackbar__label" id="snackTitle"></span>
+        <span class="mp-snack__desc" id="snackDesc" hidden></span>
+      </div>
+    </div>
+    <div class="ds-snackbar__progress" id="snackBar" hidden></div>
+  </div>
+</div>
+
+<script src="../../../Design-System/components-web/ds-patterns.js"></script>
+<script src="documents-mass-post.js?v=118"></script>
+<script src="../../../Design-System/components-web/guide/comments.js?v=3" data-page="proto/Склад/Документы/documents.html" data-state="1" data-bus="https://ntfy.sh/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
+</body>
+</html>
