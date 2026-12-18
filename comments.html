@@ -4,8 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Все комментарии — прототипы ProtoApp-Draft</title>
 <!-- Тот же шаблон и оформление, что у каталога комментариев ДС (Design-System/components-web/comments.html):
-     стили и компоненты Design-System. Данные — облако комментариев ДС (comments/config.json → api)
-     + локальные неотправленные из этого браузера (protoComments:v1); список обновляется сам. -->
+     стили и компоненты Design-System. Данные — снимок истории и шина прототипов (comments/config.json → bus, snapshot)
+     + локальные неотправленные из этого браузера (ds-comments:v1:proto/… общего модуля ДС и старая карта protoComments:v1);
+     список обновляется сам. -->
 <link rel="stylesheet" href="../Design-System/components-web/font.css">
 <link rel="stylesheet" href="../Design-System/components-web/tokens.css">
 <link rel="stylesheet" href="../Design-System/components-web/styles.css">
@@ -191,6 +192,7 @@
   'use strict';
   var PREFIX = 'proto/';
   var STORE_KEY = 'protoComments:v1';
+  var DS_STORE = 'ds-comments:v1:';   /* общий модуль ДС (components-web/guide/comments.js) хранит заметки страниц прототипов здесь */
   var SNAP_KEY = 'protoComments:snap:v1';
   var OUTBOX_KEY = 'protoComments:out:v1';
   var DEFAULT_BUS = 'https://ntfy.sh/iikods-proto-comments-9xh4k2m7';
@@ -237,10 +239,21 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(map)); } catch (e) {}
   }
   function readPage(page) {
+    try {
+      var rawDs = localStorage.getItem(DS_STORE + page);
+      if (rawDs !== null) { var aDs = JSON.parse(rawDs); if (Array.isArray(aDs)) return aDs; }
+    } catch (e) {}
     var arr = readMap()[page];
     return Array.isArray(arr) ? arr : [];
   }
   function savePage(page, arr) {
+    try {
+      if (localStorage.getItem(DS_STORE + page) !== null) {
+        if (arr && arr.length) localStorage.setItem(DS_STORE + page, JSON.stringify(arr));
+        else localStorage.removeItem(DS_STORE + page);
+        return;
+      }
+    } catch (e) {}
     var map = readMap();
     if (arr && arr.length) map[page] = arr; else delete map[page];
     writeMap(map);
@@ -253,6 +266,20 @@
         if (c && c.id && c.body) out.push({ c: c, page: c.page || page, remote: false });
       });
     });
+    /* локальные заметки страниц прототипов из общего модуля ДС: ключи ds-comments:v1:proto/… */
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (!key || key.indexOf(DS_STORE) !== 0) continue;
+        var page = key.slice(DS_STORE.length);
+        if (page.indexOf(PREFIX) !== 0) continue;
+        var arr = [];
+        try { arr = JSON.parse(localStorage.getItem(key) || '[]') || []; } catch (e2) {}
+        (Array.isArray(arr) ? arr : []).forEach(function (c) {
+          if (c && c.id && c.body) out.push({ c: c, page: c.page || page, remote: false });
+        });
+      }
+    } catch (e3) {}
     return out;
   }
   /* ── перенос локальных комментариев из старых ключей (docsComments / vitComments / kdsComboComments) ──
