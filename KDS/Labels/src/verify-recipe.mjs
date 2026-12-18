@@ -5,7 +5,7 @@ const LBL_STATES = [
   'lbl-catalog', 'lbl-all', 'lbl-types', 'lbl-search', 'lbl-search-article', 'lbl-search-empty',
   'lbl-long', 'lbl-single', 'lbl-variants', 'lbl-qty-base', 'lbl-qty-11', 'lbl-pack', 'lbl-pack-tirage',
   'lbl-invalid', 'lbl-invalid-tirage', 'lbl-sending', 'lbl-ok', 'lbl-fail', 'lbl-barcode',
-  'lbl-noprinter', 'lbl-neworder'
+  'lbl-noprinter', 'lbl-neworder', 'lbl-neworder-card'
 ];
 const ALL_STATES = ['base', 'base-head', 'base-off', 'base-personal', ...LBL_STATES, 'lbl-closed', 'icons', 'story'];
 
@@ -100,7 +100,7 @@ checks.push({
 
 checks.push({
   id: 'lbl-detail-fit', severity: 'error',
-  onlyStates: ['lbl-single', 'lbl-variants', 'lbl-qty-base', 'lbl-qty-11', 'lbl-pack', 'lbl-pack-tirage', 'lbl-invalid', 'lbl-invalid-tirage', 'lbl-sending', 'lbl-barcode', 'lbl-fail', 'lbl-noprinter'],
+  onlyStates: ['lbl-single', 'lbl-variants', 'lbl-qty-base', 'lbl-qty-11', 'lbl-pack', 'lbl-pack-tirage', 'lbl-invalid', 'lbl-invalid-tirage', 'lbl-sending', 'lbl-barcode', 'lbl-fail', 'lbl-noprinter', 'lbl-neworder-card'],
   title: 'Карточка позиции без прокрутки в рабочих состояниях; «Печать» видна целиком',
   expr: `(() => { ${PRE}
   const p = q('.lbl-detail');
@@ -280,17 +280,25 @@ const stateChecks = {
     if (!n) out.push('нет строки');
     else {
       if (n.textContent.trim() !== LN) out.push('имя: ' + n.textContent.trim());
-      if (n.getAttribute('data-full') !== LN) out.push('нет data-full с полным именем');
+      if (n.getAttribute('data-full')) out.push('у имени строки остался data-full — тап показывает подсказку вместо карточки');
       if (n.scrollWidth <= n.clientWidth) out.push('нет обрезки многоточием (scrollWidth ' + n.scrollWidth + ' ≤ clientWidth ' + n.clientWidth + ')');
       if (getComputedStyle(n).textOverflow !== 'ellipsis') out.push('text-overflow: ' + getComputedStyle(n).textOverflow);
       n.click();
-      const tip = q('.kds-tip');
-      if (!tip) out.push('нет .kds-tip');
+      if (has('.lbl-catalog') || !has('.lbl-detail')) out.push('тап по длинному названию не открыл карточку позиции');
+      const ttl = q('.lbl-pop__title');
+      if (!ttl) out.push('нет заголовка карточки');
       else {
-        if (getComputedStyle(tip).display !== 'block') out.push('.kds-tip не показан по тапу');
-        if (tip.textContent.trim() !== LN) out.push('текст .kds-tip: ' + tip.textContent.trim());
+        if (ttl.textContent.trim() !== LN) out.push('заголовок карточки: ' + ttl.textContent.trim().slice(0, 40));
+        if (ttl.getAttribute('data-full') !== LN) out.push('у заголовка карточки нет data-full с полным именем');
+        if (ttl.scrollWidth <= ttl.clientWidth) out.push('заголовок карточки без обрезки многоточием (scrollWidth ' + ttl.scrollWidth + ' ≤ clientWidth ' + ttl.clientWidth + ')');
+        ttl.click();
+        const tip = q('.kds-tip');
+        if (!tip) out.push('нет .kds-tip');
+        else {
+          if (getComputedStyle(tip).display !== 'block') out.push('.kds-tip не показан по тапу по заголовку');
+          if (tip.textContent.trim() !== LN) out.push('текст .kds-tip: ' + tip.textContent.trim().slice(0, 40));
+        }
       }
-      if (has('.lbl-row.is-sel')) out.push('тап по имени выбрал позицию вместо подсказки');
     }`,
   'lbl-single': `
     if (T('.lbl-pop__title') !== 'Соус чили') out.push('заголовок карточки: ' + T('.lbl-pop__title'));
@@ -411,6 +419,16 @@ const stateChecks = {
     if (!has('.lbl-live.is-new')) out.push('счётчик не в состоянии is-new');
     if (!has('.lbl-pop')) out.push('окно закрылось при новом заказе');
     if (!has('.lbl-pop .lbl-catalog')) out.push('каталог пропал');`,
+  'lbl-neworder-card': `
+    if (T('.lbl-banner--new') !== 'Новый заказ №1029 · 3 блюда — экран продолжает обновляться') out.push('баннер в карточке: ' + T('.lbl-banner--new'));
+    if (!q('.lbl-pop__head .lbl-banner--new')) out.push('баннер нового заказа не в шапке карточки');
+    if (!has('.lbl-live.is-new')) out.push('счётчик не в состоянии is-new');
+    if (!has('.lbl-detail')) out.push('карточка позиции не открыта');
+    if (T('.lbl-pop__title') !== 'Соус песто') out.push('заголовок карточки: ' + T('.lbl-pop__title'));
+    if (T('.lbl-sum') !== 'К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)') out.push('итог: ' + T('.lbl-sum'));
+    const f = qa('.lbl-field');
+    if (f.length !== 2 || f[0].value !== '3' || f[1].value !== '2') out.push('значения не сохранены при новом заказе');
+    if (q('.lbl-print').disabled) out.push('«Печать» недоступна при новом заказе');`,
   'story': `
     if (!document.body.classList.contains('show-mode')) out.push('нет show-mode');
     const rail = q('.kds-rail');
@@ -471,7 +489,7 @@ checks.push({
 
 checks.push({
   id: 'lbl-layouts', severity: 'error', onlyStates: ['base'],
-  title: 'layouts.js: 28 шагов, номера 1..28, ключи = 28 состояний SCREENS',
+  title: 'layouts.js: 29 шагов, номера 1..29, ключи = 29 состояний SCREENS',
   expr: `(async () => { ${PRE}
   const expected = ${JSON.stringify(ALL_STATES)};
   let txt = '';
@@ -483,7 +501,7 @@ checks.push({
   if (!L.задача || L.задача.ключ !== 'PB-8407') out.push('задача: ' + JSON.stringify(L.задача));
   if (L.адаптив !== false) out.push('адаптив: ' + L.адаптив);
   const steps = L.шаги || [];
-  if (steps.length !== 28) out.push('шагов ' + steps.length + ' ≠ 28');
+  if (steps.length !== 29) out.push('шагов ' + steps.length + ' ≠ 29');
   const keys = steps.map(s => s.state);
   expected.forEach(k => { if (keys.indexOf(k) < 0) out.push('в layouts.js нет состояния ' + k); });
   steps.forEach((s, i) => {
@@ -522,10 +540,15 @@ checks.push({
   let inp = q('.lbl-search__input'); inp.value = 'соус'; inp.dispatchEvent(new Event('input', { bubbles: true }));
   if (qa2('.lbl-row').length !== 3) out.push('поиск «соус»: строк ' + qa2('.lbl-row').length + ' ≠ 3');
   if (!q('.lbl-search__x')) out.push('нет крестика очистки');
+  /* свёртка группы — без поиска: во время поиска группы раскрыты */
+  click('.lbl-search__x');
+  if (qa2('.lbl-row').length !== 3) out.push('после очистки поиска строк ' + qa2('.lbl-row').length + ' ≠ 3');
   click('[data-lbl="grp"]');
   if (!q('.lbl-grp.is-collapsed')) out.push('группа не свернулась');
   click('.lbl-grp.is-collapsed [data-lbl="grp"]');
   if (q('.lbl-grp.is-collapsed')) out.push('группа не развернулась');
+  inp = q('.lbl-search__input'); inp.value = 'соус'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+  if (qa2('.lbl-row').length !== 3) out.push('поиск «соус» после сворачивания: строк ' + qa2('.lbl-row').length + ' ≠ 3');
   click('[data-lbl="pick"][data-id="pesto"]');
   if (!q('.lbl-back')) out.push('тап по позиции не открыл карточку (нет «Назад»)');
   if (T('.lbl-pop__title') !== 'Соус песто') out.push('заголовок карточки: ' + T('.lbl-pop__title'));
@@ -593,8 +616,15 @@ checks.push({
   expr: `(async () => { ${PRE}
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   if (!q('.kds-rail')) return ['нет .kds-rail'];
-  await sleep(2700);
-  const on1 = q('.kds-rail__item.is-on');
+  const rb = q('.dsr-bar .kds-show-bar [data-lblshow="restart"]');
+  if (rb) rb.click();
+  let on1 = null;
+  for (let k = 0; k < 60; k++) {
+    const a = q('.kds-rail__item.is-on');
+    if (a && a.textContent.indexOf('Окно печати') >= 0) { on1 = a; break; }
+    if (k === 59) on1 = a;
+    await sleep(100);
+  }
   if (!on1) out.push('нет активного пункта после автоперехода');
   else if (on1.textContent.indexOf('Окно печати') < 0) out.push('автопереход: активен «' + on1.textContent.replace(/\\s+/g, ' ').trim() + '»');
   if (!has('.lbl-pop')) out.push('на шаге «Окно печати» нет окна печати');
@@ -804,6 +834,124 @@ checks.push({
 })()`
 });
 
+checks.push({
+  id: 'lbl-flow-variant-repeat', severity: 'error', onlyStates: ['lbl-pack-tirage'],
+  title: 'Повторный тап по выбранному варианту не сбрасывает количество и тираж; смена варианта — сбрасывает',
+  expr: `(() => { ${PRE}
+  const click = (s) => { const e = q(s); if (!e) { out.push('нет ' + s); return false; } e.click(); return true; };
+  const vals = () => (q('[data-lbl="qty"]') ? q('[data-lbl="qty"]').value : 'нет') + '/' + (q('[data-lbl="tirage"]') ? q('[data-lbl="tirage"]').value : 'нет');
+  if (!click('[data-lbl="var"][data-id="big"]')) return out;
+  if (vals() !== '3/2') out.push('повторный тап по выбранному варианту сбросил значения: ' + vals());
+  if (T('.lbl-sum') !== 'К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)') out.push('итог после повторного тапа: ' + T('.lbl-sum'));
+  if (T('.lbl-var.is-sel .lbl-var__name') !== 'пакет большой') out.push('выбранный вариант потерялся: ' + T('.lbl-var.is-sel .lbl-var__name'));
+  if (!click('[data-lbl="var"][data-id="sm"]')) return out;
+  if (vals() !== '1/1') out.push('смена варианта не сбросила значения: ' + vals());
+  if (T('.lbl-var.is-sel .lbl-var__name') !== 'пакет малый') out.push('выбран не тот вариант: ' + T('.lbl-var.is-sel .lbl-var__name'));
+  if (T('.lbl-sum') !== 'К печати: 1 экземпляр · на каждой 1 фасовка (5 шт.)') out.push('итог после смены варианта: ' + T('.lbl-sum'));
+  click('[data-lbl="var"][data-id="sm"]');
+  if (vals() !== '1/1') out.push('повторный тап по вновь выбранному сбросил значения: ' + vals());
+  return out;
+})()`
+});
+
+checks.push({
+  id: 'lbl-flow-busy-lock', severity: 'error', onlyStates: ['lbl-sending'],
+  title: 'Во время отправки вариант печати и «Назад» недоступны — параметры задания не меняются',
+  expr: `(() => { ${PRE}
+  window.DSReviewState('lbl-sending');
+  if (!q('.lbl-detail')) return ['после сброса состояния нет карточки позиции'];
+  const vars = qa('.lbl-var');
+  if (vars.length !== 4) out.push('вариантов ' + vars.length + ' ≠ 4');
+  const active = vars.filter(b => !b.disabled);
+  if (active.length) out.push('во время отправки активны варианты: ' + active.map(b => b.getAttribute('data-id')).join(','));
+  const base = q('[data-lbl="var"][data-id="base"]');
+  if (base) base.click();
+  if (T('.lbl-var.is-sel .lbl-var__name') !== 'пакет большой') out.push('тап по другому варианту во время отправки сменил вариант: ' + T('.lbl-var.is-sel .lbl-var__name'));
+  if (q('[data-lbl="qty"]').value !== '3' || q('[data-lbl="tirage"]').value !== '2') out.push('значения изменились во время отправки: ' + q('[data-lbl="qty"]').value + '/' + q('[data-lbl="tirage"]').value);
+  const back = q('[data-lbl="back"]');
+  if (!back) out.push('нет кнопки «Назад»');
+  else {
+    if (!back.disabled) out.push('кнопка «Назад» активна во время отправки');
+    back.click();
+    if (!has('.lbl-detail')) out.push('«Назад» во время отправки ушёл из карточки');
+  }
+  if (!q('.lbl-spin')) out.push('отправка прервалась');
+  return out;
+})()`
+});
+
+checks.push({
+  id: 'lbl-flow-search-expand', severity: 'error', onlyStates: ['lbl-search'],
+  title: 'Поиск раскрывает свёрнутые группы с найденными позициями; очистка поиска возвращает свёрнутость',
+  expr: `(() => { ${PRE}
+  const setQ = (v) => { const i = q('.lbl-search__input'); if (!i) { out.push('нет поля поиска'); return false; } i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); return true; };
+  if (!setQ('')) return out;
+  if (rows().length !== 3) out.push('старт без поиска: строк ' + rows().length + ' ≠ 3');
+  const grp = qa('.lbl-grp').find(g => g.querySelector('.lbl-grp__name') && g.querySelector('.lbl-grp__name').textContent.trim() === 'Заготовки цеха');
+  if (!grp) return out.concat(['нет группы «Заготовки цеха»']);
+  grp.querySelector('.lbl-grp__head').click();
+  if (qa('.lbl-grp.is-collapsed').length !== 1) out.push('группа не свернулась: свёрнутых ' + qa('.lbl-grp.is-collapsed').length);
+  if (rows().length !== 2) out.push('после сворачивания строк ' + rows().length + ' ≠ 2');
+  setQ('соу');
+  if (qa('.lbl-grp.is-collapsed').length !== 0) out.push('поиск не раскрыл свёрнутую группу: свёрнутых ' + qa('.lbl-grp.is-collapsed').length);
+  if (rows().length !== 3) out.push('поиск при свёрнутой группе: строк ' + rows().length + ' ≠ 3');
+  const x = q('.lbl-search__x');
+  if (!x) return out.concat(['нет крестика очистки']);
+  x.click();
+  if (qa('.lbl-grp.is-collapsed').length !== 1) out.push('после очистки поиска свёрнутость группы не вернулась: свёрнутых ' + qa('.lbl-grp.is-collapsed').length);
+  if (rows().length !== 2) out.push('после очистки поиска строк ' + rows().length + ' ≠ 2');
+  return out;
+})()`
+});
+
+checks.push({
+  id: 'lbl-flow-barcode-variant', severity: 'error', onlyStates: ['lbl-barcode'],
+  title: 'Предупреждение о штрихкоде не переносится на другой вариант; повторный тап по выбранному варианту не сбрасывает значения',
+  expr: `(async () => { ${PRE}
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const click = (s) => { const e = q(s); if (!e) { out.push('нет ' + s); return false; } e.click(); return true; };
+  window.DSReviewState('lbl-barcode');
+  await sleep(60);
+  if (!click('[data-lbl="barcode-cancel"]')) return out;
+  if (has('.lbl-dlg')) return out.concat(['диалог не закрылся по «Отменить»']);
+  click('[data-lbl="var"][data-id="big"]');
+  if (q('[data-lbl="qty"]').value !== '3' || q('[data-lbl="tirage"]').value !== '2') out.push('повторный тап по выбранному варианту сбросил значения: ' + q('[data-lbl="qty"]').value + '/' + q('[data-lbl="tirage"]').value);
+  click('.lbl-print');
+  if (!q('.lbl-dlg')) out.push('на варианте с непригодным штрихкодом предупреждение не показано повторно');
+  else { const c = q('[data-lbl="barcode-cancel"]'); if (c) c.click(); }
+  click('[data-lbl="var"][data-id="v1"]');
+  if (q('[data-lbl="qty"]').value !== '1' || q('[data-lbl="tirage"]').value !== '1') out.push('смена варианта не сбросила значения: ' + q('[data-lbl="qty"]').value + '/' + q('[data-lbl="tirage"]').value);
+  click('.lbl-print');
+  if (q('.lbl-dlg')) out.push('предупреждение о штрихкоде перенеслось на другой вариант печати');
+  if (!q('.lbl-spin')) out.push('печать другого варианта не началась (нет «Отправка…»)');
+  window.DSReviewState('lbl-barcode');
+  await sleep(60);
+  click('[data-lbl="barcode-cancel"]');
+  click('[data-lbl="var"][data-id="v1"]');
+  click('[data-lbl="var"][data-id="big"]');
+  click('.lbl-print');
+  if (!q('.lbl-dlg')) out.push('при возврате к варианту с непригодным штрихкодом предупреждение не показано');
+  return out;
+})()`
+});
+
+checks.push({
+  id: 'lbl-flow-neworder', severity: 'error', onlyStates: ['lbl-neworder'],
+  title: 'Новый заказ виден и в карточке позиции: баннер и пульсирующий счётчик сохраняются при переходе в карточку и обратно',
+  expr: `(() => { ${PRE}
+  const pick = q('[data-lbl="pick"][data-id="pesto"]');
+  if (!pick) return ['нет строки «Соус песто»'];
+  pick.click();
+  if (!has('.lbl-detail')) return out.concat(['карточка не открылась']);
+  if (!has('.lbl-banner--new')) out.push('в карточке позиции нет баннера нового заказа');
+  if (!has('.lbl-live.is-new')) out.push('в карточке счётчик не пульсирует (нет is-new)');
+  q('[data-lbl="back"]').click();
+  if (!has('.lbl-catalog')) return out.concat(['не вернулись в каталог']);
+  if (!has('.lbl-banner--new')) out.push('после возврата в каталог баннер пропал');
+  return out;
+})()`
+});
+
 export default {
   states: ALL_STATES,
   widths: [1440],
@@ -827,6 +975,7 @@ export default {
     { name: 'lbl-barcode', state: 'lbl-barcode', width: 1440, height: 900 },
     { name: 'lbl-noprinter', state: 'lbl-noprinter', width: 1440, height: 900 },
     { name: 'lbl-neworder', state: 'lbl-neworder', width: 1440, height: 900 },
+    { name: 'lbl-neworder-card', state: 'lbl-neworder-card', width: 1440, height: 900 },
     { name: 'icons', state: 'icons', width: 1440, height: 900 },
     { name: 'story', state: 'story', width: 1440, height: 900 }
   ]

@@ -26,6 +26,7 @@
     width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: #3b3b43; color: #fff; cursor: pointer; }
   .lbl-back .material-icons { font-size: 24px; }
   .lbl-back:active { background: linear-gradient(rgba(255, 255, 255, .08), rgba(255, 255, 255, .08)), #3b3b43; }
+  .lbl-back[disabled] { opacity: .38; cursor: default; }
   .lbl-live { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px;
     border: 1px solid #616161; border-radius: 16px; font-size: 14px; line-height: 20px; color: #d6d6d6; white-space: nowrap; }
   .lbl-live__dot { width: 8px; height: 8px; border-radius: 50%; background: #14b456; flex: 0 0 auto; }
@@ -143,6 +144,7 @@
     border-radius: 8px; background: #212121; color: #fff; cursor: pointer; text-align: left; box-sizing: border-box; }
   .lbl-var:active { background: rgba(255, 255, 255, .08); }
   .lbl-var.is-sel { box-shadow: inset 0 0 0 1px #ffab40; }
+  .lbl-var[disabled] { opacity: .38; cursor: default; }
   .lbl-var__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   .lbl-var__name { font: 500 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

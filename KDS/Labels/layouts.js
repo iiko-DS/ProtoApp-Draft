@@ -35,8 +35,9 @@ window.dsLayouts = {
     { file: 'kds-labels.html', state: 'lbl-barcode', title: '23. Предупреждение о штрихкоде' },
     { file: 'kds-labels.html', state: 'lbl-noprinter', title: '24. Принтер не настроен или недоступен' },
     { file: 'kds-labels.html', state: 'lbl-neworder', title: '25. Окно открыто · новый заказ' },
-    { file: 'kds-labels.html', state: 'lbl-closed', title: '26. Окно закрыто во время постановки' },
-    { file: 'kds-labels.html', state: 'icons', title: '27. Пиктограммы (кандидаты, не утверждены)' },
-    { file: 'kds-labels.html', state: 'story', title: '28. Прогон сценариев · 16 пунктов' }
+    { file: 'kds-labels.html', state: 'lbl-neworder-card', title: '26. Окно открыто · новый заказ в карточке позиции' },
+    { file: 'kds-labels.html', state: 'lbl-closed', title: '27. Окно закрыто во время постановки' },
+    { file: 'kds-labels.html', state: 'icons', title: '28. Пиктограммы (кандидаты, не утверждены)' },
+    { file: 'kds-labels.html', state: 'story', title: '29. Прогон сценариев · 16 пунктов' }
   ]
 };

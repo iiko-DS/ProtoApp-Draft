@@ -133,6 +133,7 @@
         tirage: c.tirage == null ? '1' : String(c.tirage),
         busy: !!c.busy,
         barcodeWarn: !!c.barcodeWarn,
+        warnVar: null,
         tip: c.tip || null,
         dialog: c.dialog || null,
         banner: c.banner || null,
@@ -146,6 +147,8 @@
         for (var i = 0; i < LBL_POS.length; i++) if (LBL_POS[i].id === st.sel) p = LBL_POS[i];
         if (p && p.variants.length === 1) st.variant = p.variants[0].id;
       }
+      /* предупреждение о непригодном штрихкоде относится к конкретному варианту печати */
+      st.warnVar = st.barcodeWarn ? st.variant : null;
       return st;
     }
 
@@ -157,9 +160,8 @@
     }
 
     function lblRowHtml(t, p) {
-      var full = p.long ? ' data-full="' + esc(p.name) + '"' : '';
       return '<button class="lbl-row' + (t.sel === p.id ? ' is-sel' : '') + '" type="button" data-lbl="pick" data-id="' + p.id + '">' +
-        '<span class="lbl-row__main"><span class="lbl-row__name"' + full + '>' + esc(p.name) + '</span>' +
+        '<span class="lbl-row__main"><span class="lbl-row__name">' + esc(p.name) + '</span>' +
         '<span class="lbl-row__sub">' + esc(p.art + ' · ' + LBL_TYPE_ONE[p.type]) + '</span></span></button>';
     }
 
@@ -221,7 +223,8 @@
         list = '<div class="lbl-empty"><div class="lbl-empty__t">Ничего не найдено</div><div class="lbl-empty__s">Измените запрос или отбор</div></div>';
       } else {
         list = lblGrouped(rows).map(function (g) {
-          var col = !!(t.collapsed && t.collapsed[g.name]);
+          /* во время поиска группы раскрыты: найденное не должно прятаться в свёрнутой группе */
+          var col = !t.q && !!(t.collapsed && t.collapsed[g.name]);
           return '<div class="lbl-grp' + (col ? ' is-collapsed' : '') + '">' +
             '<button class="lbl-grp__head" type="button" data-lbl="grp" data-grp="' + esc(g.name) + '" aria-expanded="' + (col ? 'false' : 'true') + '">' +
               '<span class="material-icons lbl-grp__chev">' + (col ? 'keyboard_arrow_right' : 'keyboard_arrow_down') + '</span>' +
@@ -236,7 +239,7 @@
 
     function lblVarHtml(t, x) {
       var sub = x.qty + ' ' + x.unit + ' · ' + (x.barcode || 'без штрихкода');
-      return '<button class="lbl-var' + (t.variant === x.id ? ' is-sel' : '') + '" type="button" data-lbl="var" data-id="' + x.id + '">' +
+      return '<button class="lbl-var' + (t.variant === x.id ? ' is-sel' : '') + '" type="button" data-lbl="var" data-id="' + x.id + '"' + (t.busy ? ' disabled' : '') + '>' +
         '<span class="lbl-var__main"><span class="lbl-var__name">' + esc(x.name) + '</span>' +
         '<span class="lbl-var__sub">' + esc(sub) + '</span></span></button>';
     }
@@ -310,26 +313,26 @@
       var t = RT.lbl;
       var live = '<span class="lbl-live' + (t.newOrder ? ' is-new' : '') + '"><span class="lbl-live__dot"></span>Заказов: 34</span>';
       var closeBtn = '<button class="lbl-iconbtn" type="button" data-lbl="close" aria-label="Закрыть окно и вернуться к заказам"><span class="material-icons">close</span></button>';
+      var headBanner = t.headBanner
+        ? '<div class="lbl-banner lbl-banner--new"><span class="material-icons">notifications_active</span><span>Новый заказ <b>№1029</b> · 3 блюда — экран продолжает обновляться</span></div>'
+        : '';
       var p = t.sel ? lblSelPos(t) : null;
-      /* карточка позиции: шапка «назад + имя позиции», как в карточке тех. карты */
+      /* карточка позиции: шапка «назад + имя позиции», как в карточке тех. карты; новый заказ показывается и здесь */
       if (p) {
         return '<section class="lbl-pop" role="dialog" aria-label="Этикетка: ' + esc(p.name) + '">' +
           '<header class="lbl-pop__head">' +
             '<div class="lbl-pop__titlerow">' +
-              '<button class="lbl-back" type="button" data-lbl="back" aria-label="Назад к каталогу"><span class="material-icons">arrow_back</span></button>' +
+              '<button class="lbl-back" type="button" data-lbl="back" aria-label="Назад к каталогу"' + (t.busy ? ' disabled' : '') + '><span class="material-icons">arrow_back</span></button>' +
               '<div class="lbl-ptitle">' +
                 '<h1 class="lbl-pop__title"' + (p.long ? ' data-full="' + esc(p.name) + '"' : '') + '>' + esc(p.name) + '</h1>' +
                 '<div class="lbl-pos__sub">' + esc(p.art + ' · ' + LBL_TYPE_ONE[p.type] + ' · ' + p.group) + '</div>' +
               '</div>' + live + closeBtn +
-            '</div>' +
+            '</div>' + headBanner +
           '</header>' +
           '<div class="lbl-pop__body">' + lblDetailHtml() + '</div>' +
           lblDialogHtml() +
         '</section>';
       }
-      var headBanner = t.headBanner
-        ? '<div class="lbl-banner lbl-banner--new"><span class="material-icons">notifications_active</span><span>Новый заказ <b>№1029</b> · 3 блюда — экран продолжает обновляться</span></div>'
-        : '';
       return '<section class="lbl-pop" role="dialog" aria-label="Этикетки">' +
         '<header class="lbl-pop__head">' +
           '<div class="lbl-pop__titlerow">' +
@@ -421,6 +424,7 @@
         if (RT.lbl !== t || RT._lblTok !== tok) return;
         t.busy = false; t.banner = 'ok';
         t.sel = null; t.variant = null; t.qty = '1'; t.tirage = '1';
+        t.barcodeWarn = false; t.warnVar = null; t.dialog = null;
         lblPaint();
         /* баннер успеха гаснет через 4 с или при следующем действии (§6.7) */
         clearTimeout(RT._lblOkTimer);
@@ -465,8 +469,9 @@
       }
       if (a === 'clear') { t.q = ''; t.tip = null; lblPaint(); return; }
       if (a === 'back') {
+        if (t.busy) return;
         t.sel = null; t.variant = null; t.qty = '1'; t.tirage = '1';
-        t.tip = null; t.dialog = null; t.barcodeWarn = false;
+        t.tip = null; t.dialog = null; t.barcodeWarn = false; t.warnVar = null;
         lblPaint(); return;
       }
       if (a === 'pick') {
@@ -478,21 +483,26 @@
         lblPaint(); return;
       }
       if (a === 'var') {
-        t.variant = el.getAttribute('data-id');
+        if (t.busy) return;
+        var vid = el.getAttribute('data-id');
+        /* повторный тап по уже выбранному варианту ничего не сбрасывает */
+        if (t.variant === vid) return;
+        t.variant = vid;
         t.qty = '1'; t.tirage = '1'; t.dialog = null;
         lblPaint(); return;
       }
-      if (a === 'qk') { t.qty = el.getAttribute('data-val'); lblPaint(); return; }
+      if (a === 'qk') { if (t.busy) return; t.qty = el.getAttribute('data-val'); lblPaint(); return; }
       if (a === 'print') {
         if (t.busy) return;
         var v = lblSelVar(t);
         if (!v) { lblPaint(); return; }
         var qc = lblQtyCheck(t), tc = lblTirageCheck(t);
         if (!qc.ok || !tc.ok) { lblPaint(); return; }
-        if (t.barcodeWarn) { t.dialog = 'barcode'; lblPaint(); return; }
+        /* предупреждение относится к тому варианту, у которого непригодный штрихкод */
+        if (t.barcodeWarn && (t.warnVar == null || t.warnVar === t.variant)) { t.dialog = 'barcode'; lblPaint(); return; }
         lblSend(); return;
       }
-      if (a === 'barcode-ok') { t.barcodeWarn = false; t.dialog = null; lblSend(); return; }
+      if (a === 'barcode-ok') { t.barcodeWarn = false; t.warnVar = null; t.dialog = null; lblSend(); return; }
       if (a === 'barcode-cancel') { t.dialog = null; lblPaint(); return; }
     }
 
@@ -588,8 +598,8 @@
         'Поиск по артикулу: найдена одна позиция «Соус песто».'),
       'lbl-search-empty': lblScreen('Поиск без результатов', { mode: 'all', q: 'пицца' },
         'Пустой результат поиска: «Ничего не найдено / Измените запрос или отбор».'),
-      'lbl-long': lblScreen('Длинное название · многоточие и подсказка', { mode: 'sale', longDemo: true },
-        'Длинное название в строке 52 обрезается многоточием; полное — подсказкой по тапу (data-full).'),
+      'lbl-long': lblScreen('Длинное название · многоточие, карточка и подсказка', { mode: 'sale', longDemo: true },
+        'Длинное название в строке 52 обрезается многоточием; тап по строке открывает карточку позиции, в её заголовке имя тоже с многоточием, полное — подсказкой по тапу по заголовку (data-full).'),
       'lbl-single': lblScreen('Позиция с единственным вариантом', { mode: 'sale', sel: 'chili' },
         'Соус чили: единственный вариант «Базовая единица» выбран автоматически; поля «Количество на этикетке», «Тираж», итог и «Печать».'),
       'lbl-variants': lblScreen('Позиция · базовая единица, 1:1 и фасовки', { mode: 'sale', sel: 'pesto' },
@@ -618,6 +628,8 @@
         'Принтер недоступен: баннер «Принтер этикеток не настроен или недоступен. Задание в очередь не поставлено. Обратитесь к администратору.».'),
       'lbl-neworder': lblScreen('Окно открыто · новый заказ', { mode: 'sale', headBanner: true, newOrder: true },
         'Окно открыто, приходит новый заказ: баннер «Новый заказ №1029 · 3 блюда — экран продолжает обновляться», живой счётчик пульсирует; окно не закрывается.'),
+      'lbl-neworder-card': lblScreen('Окно открыто · новый заказ в карточке позиции', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', headBanner: true, newOrder: true },
+        'Новый заказ приходит, когда открыта карточка позиции: баннер «Новый заказ №1029 · 3 блюда — экран продолжает обновляться» и пульсирующий счётчик видны и в карточке; введённые значения не сбрасываются.'),
       'story': lblScreen('Прогон сценариев · 16 пунктов', { off: true },
         'Анимированный прогон сквозных сценариев (16 шагов): вход, каталог, отбор, поиск, выбор позиции, параметры, штрихкод, очередь, ошибка, отказ, повтор, повторное открытие, новый заказ. Клик по номеру шага — переход.')
     };
