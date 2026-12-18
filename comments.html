@@ -510,6 +510,7 @@
   function loadConfig() {
     var q = new URLSearchParams(location.search).get('api');
     if (q) { BUS = q.trim(); return Promise.resolve(); }
+    if (location.protocol === 'file:') return Promise.resolve();
     return fetchTimeout('comments/config.json?t=' + Date.now(), { cache: 'no-store' }, 30000)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cfg) {
@@ -1292,16 +1293,14 @@
     }
   });
 
-  var LOCAL_ONLY = location.protocol === 'file:';
+  var LOCAL_ONLY = false;
   BUS = DEFAULT_BUS;
-  try { SNAPSHOT_URL = new URL('comments/data.json', location.href).href; } catch (e) {}
+  try {
+    SNAPSHOT_URL = location.protocol === 'file:'
+      ? 'https://iiko-ds.github.io/ProtoApp-Draft/comments/data.json'
+      : new URL('comments/data.json', location.href).href;
+  } catch (e) {}
   try { migrateLegacyLocal(); } catch (e) {}
-  if (LOCAL_ONLY) {
-    BUS = '';
-    serverState = 'локальный файл (без облака)';
-    render();
-    return;
-  }
   render();
   refresh(true).then(function () { subscribeLive(); });
   loadConfig();
