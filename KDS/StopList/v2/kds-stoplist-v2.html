@@ -869,25 +869,28 @@
      геометрию, отступы 12, зазор 8, радиус 12 и состояния берём у компонента,
      а цвета задаём через его же переменные значениями из палитры КДС */
   .kds-ssearch {
-    --ds-color-search-background: transparent;
+    --ds-color-search-background: #212121;
     --ds-color-search-default-border-color: var(--kds-line);
     --ds-color-search-hover-border-color: var(--kds-line);
     --ds-color-search-focus-border-color: var(--kds-ic-accent);
-    --ds-color-search-default-text-color: var(--kds-text-3);
-    --ds-color-search-focus-text-color: var(--kds-text-3);
+    --ds-color-search-default-text-color: #bdbdbd;
+    --ds-color-search-focus-text-color: #bdbdbd;
     --ds-color-text-primary: var(--kds-text);
     --ds-color-icon-primary: var(--kds-text-2);
+    background: #212121;
   }
   /* Поле в шапке: постоянная ширина, прижато к правому краю блока шапки */
   .kds-ssearch--tb { flex: 0 1 480px; min-width: 160px; width: 480px; margin-left: auto; }
   /* Кнопки полосы — всегда у правого края, даже если поле поиска не растягивается */
   .kds-shead__btns { margin-left: auto; }
   .kds-ssearch .material-icons { font-size: 20px; }
-  /* Плейсхолдер поиска — ТА ЖЕ типографика, что у Input number в строке: 16/24 · 500,
-     Empty — --kds-text-3, Focus — --kds-text-2 (Form-Field-Input ДС, fixes.css п.16) */
-  .kds-ssearch .ds-search__label::placeholder { font-size: 16px; line-height: 24px; font-weight: 500;
-    letter-spacing: .25px; color: var(--kds-text-3); }
-  .kds-ssearch .ds-search__label:focus::placeholder { color: var(--kds-text-2); }
+  .kds-ssearch .ds-search__icon { color: var(--kds-text-2); }
+  .kds-ssearch .ds-search__label { color: #fff; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
+  .kds-ssearch .ds-search__clear .material-icons { color: var(--kds-text-2); }
+  /* Плейсхолдер поиска — 16/24 · 500; единый вид Search ДС: #bdbdbd, в фокусе #9e9e9e */
+  .kds-ssearch .ds-search__label::placeholder { font: 500 16px/24px 'Roboto', Arial, sans-serif;
+    letter-spacing: .25px; color: #bdbdbd; }
+  .kds-ssearch .ds-search__label:focus::placeholder { color: #9e9e9e; }
   /* Голосовой поиск — второй слот right-icon (сенсорный терминал может быть без клавиатуры) */
   .kds-ssearch.is-listen { border-color: var(--kds-ic-negative); }
   .kds-ssearch.is-listen .kds-ssearch__mic { color: var(--kds-ic-negative); }

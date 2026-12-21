@@ -45,7 +45,7 @@
     font: 400 14px/20px 'Roboto', 'Helvetica Neue', Arial, sans-serif;
     color: #616161; margin: 0 0 12px; max-width: 1280px;
   }
-  .kds-fit { position: relative; overflow-x: auto; }
+  .kds-fit { position: relative; overflow-x: auto; overflow-y: hidden; }
   /* Корпус планшета вокруг кадра — как в kds-screen.html (ux-прототип KDS):
      светлый кант → тёмный безель → экран, камера сверху по центру.
      Тени нет: вокруг скруглённых углов на белом фоне она даёт серый ореол */
@@ -749,6 +749,33 @@
   /* Вариант «снимок»: время снимка в подзаголовке шапки (на согласование) */
   .kds-view--plan-snapshot .plan-title { font-size: 22px; line-height: 28px; }
   .plan-title__s { font-size: 16px; font-weight: 400; line-height: 24px; letter-spacing: .5px; color: var(--kds-text-2); }
+  /* Поиск — единый компонент Search ДС (.kds-ssearch): тёмное поле #212121, рамка #616161, r12, h48;
+     один и тот же вид в шапке 6-го экрана и в ячейке «Название блюда» 11-го, как в TechCard/Labels */
+  .kds-ssearch {
+    --ds-color-search-background: #212121;
+    --ds-color-search-default-border-color: var(--kds-line);
+    --ds-color-search-hover-border-color: var(--kds-line);
+    --ds-color-search-focus-border-color: var(--kds-ic-accent);
+    --ds-color-search-default-text-color: #bdbdbd;
+    --ds-color-search-focus-text-color: #bdbdbd;
+    --ds-color-text-primary: var(--kds-text);
+    --ds-color-icon-primary: var(--kds-text-2);
+    height: 48px; min-height: 48px; padding: 11px 12px; border-radius: 12px; box-sizing: border-box;
+    background: #212121; border: 1px solid var(--kds-line);
+  }
+  .kds-ssearch--tb { flex: 0 1 480px; min-width: 160px; width: 480px; margin-left: auto; }
+  .kds-ssearch .material-icons { font-size: 20px; }
+  .kds-ssearch .ds-search__icon { flex: 0 0 20px; width: 20px; height: 20px; color: #9e9e9e; }
+  .kds-ssearch .ds-search__label { height: 100%; padding: 0; margin: 0; border: 0; outline: none; background: transparent;
+    color: #fff; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; }
+  /* Кнопки очистки/микрофона — визуально 24, цель касания 44×44 (тач-панель) */
+  .kds-ssearch .ds-search__clear { position: relative; }
+  .kds-ssearch .ds-search__clear::after { content: ''; position: absolute; inset: -10px; }
+  .kds-ssearch .ds-search__clear:active { background: rgba(255, 255, 255, .08); border-radius: 50%; }
+  .kds-ssearch .ds-search__clear .material-icons { color: #9e9e9e; }
+  .kds-ssearch .ds-search__label::placeholder { font: 500 16px/24px 'Roboto', Arial, sans-serif;
+    letter-spacing: .25px; color: #bdbdbd; }
+  .kds-ssearch .ds-search__label:focus::placeholder { color: #9e9e9e; }
   .plan-tb-right { flex: 0 0 auto; display: flex; align-items: center; gap: 16px; margin-left: auto; }
   .plan-clock { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; color: #fff; white-space: nowrap; }
   .plan-tb-div { position: absolute; left: 0; right: 0; top: calc(100% + 8px); height: 1px; background: #424242; pointer-events: none; }
@@ -770,12 +797,21 @@
   .kds-view--plan-1024 .plan-windowcap { grid-template-columns: 44px 1fr 44px; }
   .kds-view--plan-1024 .plan-windowcap__l { font-size: 13px; line-height: 18px; }
   .kds-view--plan-1024 .plan-windowcap__sub { font-size: 11px; line-height: 14px; }
-  .plan-table { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; width: 100%;
-    overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
-    scrollbar-color: #616161 transparent; overscroll-behavior: contain; touch-action: pan-y; }
-  .plan-table::-webkit-scrollbar { width: 8px; height: 8px; }
-  .plan-table::-webkit-scrollbar-thumb { background: #616161; border-radius: 4px; }
-  .plan-thead, .plan-row { display: grid; grid-template-columns: var(--plan-cols); align-items: stretch; width: 100%; }
+  /* 11-й экран (вариант на согласование): подпись окна и стрелки ←/→ — в шапке, по центру между «План» и временем */
+  .kds-view--plan-headcap .kds-plan-topbar .plan-windowcap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: 32px; margin: 0; min-height: 0; padding: 0; }
+  .plan-table-wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: row; align-items: stretch;
+    gap: var(--ds-space-2x, 8px); }
+  .plan-table { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; min-height: 0;
+    overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
+  .plan-table::-webkit-scrollbar { display: none; }
+  /* Полоса прокрутки таблицы — инстанс Scroll ДС (ds-scroll--v) рядом с таблицей, как в стоп-листе v3:
+     полоса 12 и зазор 8 от правого края, ползунок 8 #616161 на прозрачном треке */
+  .plan-table-scroll { flex: none; align-self: stretch;
+    --ds-color-scroll-default-background: transparent;
+    --ds-color-scroll-default-knob-color: var(--kds-line);
+    --ds-color-scroll-hover-background: var(--ds-palette-neutral-900, #333333); }
+  .plan-thead, .plan-row { display: grid; grid-template-columns: var(--plan-cols); align-items: stretch; width: 100%; border-right: 1px solid transparent; }
   .plan-thead { position: sticky; top: 0; z-index: 2; flex: 0 0 auto; height: 64px; margin-bottom: 0; padding-bottom: 8px; background: #121212; }
   .plan-thead::after { content: ''; position: absolute; left: 0; right: 0; bottom: 8px; height: 1px; background: var(--kds-line); pointer-events: none; }
   .plan-th { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
@@ -786,7 +822,7 @@
   .plan-th--now::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
     background: var(--kds-ic-accent); }
   .plan-cell--now { background: rgba(68, 138, 255, .06); }
-  .plan-th--dish { align-items: flex-start; padding-left: 34px; text-align: left; font-size: 14px; line-height: 20px; }
+  .plan-th--dish { align-items: flex-start; padding-left: 16px; text-align: left; font-size: 14px; line-height: 20px; }
   .kds-view--plan-1024 .plan-th--dish { font-size: 13px; line-height: 18px; }
   .plan-th--total { padding: 0; color: #fff; font-size: var(--plan-total-fs); line-height: var(--plan-total-lh);
     letter-spacing: .2px; font-weight: 500; white-space: nowrap; }
@@ -805,10 +841,28 @@
 
   .plan-rows { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px;
     overflow: visible; }
+  .plan-rows.is-hidden, .plan-row--hidden, .plan-table.is-hidden { display: none !important; }
   .plan-row { flex: 0 0 auto; min-height: 52px; background: var(--kds-row); border-radius: 8px; overflow: hidden; }
+  .plan-search-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 0 24px; min-height: 200px; }
+  .plan-search-empty[hidden] { display: none !important; }
+  /* Поиск в ячейке «Название блюда» (11-й экран): в свёрнутом виде — иконка справа, по клику раскрывается поле Search ДС */
+  .plan-th--dish.is-searchable { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 0 4px 0 16px; }
+  .plan-th-dish__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .plan-th-search-btn { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px;
+    background: transparent; color: #bdbdbd; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .plan-th-search-btn .material-icons { font-size: 24px; width: 24px; height: 24px; }
+  .plan-th-search-btn:active { background: rgba(255, 255, 255, .08); }
+  .plan-th-search-btn:focus-visible { outline: 2px solid var(--kds-ic-accent); outline-offset: -2px; }
+  .plan-th-search { display: none; flex: 1 1 auto; min-width: 0; width: auto; max-width: none; margin: 0 2px 0 4px; }
+  .plan-th--dish.is-search-open { padding: 0 6px 0 10px; }
+  .plan-th--dish.is-search-open .plan-th-dish__label,
+  .plan-th--dish.is-search-open .plan-th-search-btn { display: none; }
+  .plan-th--dish.is-search-open .plan-th-search { display: flex; }
   .plan-row, .plan-row * { cursor: default; }
   .plan-cell { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 3px 0; }
-  .plan-cell--dish { position: relative; flex-direction: column; align-items: flex-start; justify-content: center; padding: 3px 12px 3px 34px; text-align: left; }
+  .plan-cell--dish { position: relative; flex-direction: column; align-items: flex-start; justify-content: center; padding: 3px 12px 3px 16px; text-align: left; }
   .plan-dish-name { font-size: var(--plan-dish-fs); font-weight: 500; line-height: var(--plan-dish-lh); letter-spacing: .25px;
     color: #fff; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
   .plan-dish-meta { font-size: 14px; font-weight: 400; line-height: 18px; letter-spacing: .2px; color: var(--kds-text-2); }
@@ -817,8 +871,6 @@
   .plan-dash { font-size: var(--plan-num-fs); font-weight: 400; line-height: var(--plan-num-lh); color: #757575; }
   .plan-total { font-size: var(--plan-num-fs); font-weight: 700; line-height: var(--plan-num-lh); letter-spacing: .25px;
     color: #fff; font-variant-numeric: tabular-nums; }
-  .plan-colorbar { position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
-    display: block; width: 6px; height: 32px; border-radius: 3px; }
 
   /* ── Пустой план и недоступность данных — типографика как у состояний КДС (`.tc-state`) ── */
   .plan-state { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; }
@@ -1005,7 +1057,7 @@
       { name: 'Маргарита', size: '30 см', kitchen: 'Пицца', color: '#ffab40', cells: { 13: 5 } },
       { name: 'Бургер', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 12: 1, 14: 2 } },
       { name: 'Салат Цезарь', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 11: 2, 13: 1 } },
-      { name: 'Салат Цезарь', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 12: 1, 15: 1 } },
+      { name: 'Салат Цезарь', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 11: 1, 14: 1 } },
       { name: 'Салат с морепродуктами', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 11: 1.25 } }
     ];
     var PLAN_ROWS_HOT = PLAN_ROWS_KITCHENS.filter(function (r) { return r.kitchen === 'Горячий цех'; })
@@ -1043,8 +1095,8 @@
     });
 
     SCREENS['plan'] = {
-      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS, sortAsc: false, pill: 'План · данные',
-      anno: 'Экран «План»: 11:15, окно 11:00–23:00, 12 интервалов, 5 строк из сквозного примера; сортировка по «Итого» ↓. Над таблицей — стрелки ←/→, подпись «Сегодня · 11:00–23:00» и «Окно 12 часов»; текущий час 11:00–12:00 подсвечен в шапке и строках. Название с размером — в первой строке («Маргарита 30 см»), цех — во второй. Шапка таблицы закреплена, прокручиваются только строки.'
+      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE, sortAsc: false, pill: 'План · данные',
+      anno: 'Экран «План»: 11:15, окно 11:00–23:00, 12 интервалов, 30 строк (расширенный набор, как на экране 11); сортировка по «Итого» ↓, в шапке после «План» — поиск по блюду. Над таблицей — стрелки ←/→, подпись «Сегодня · 11:00–23:00» и «Окно 12 часов»; текущий час 11:00–12:00 подсвечен в шапке и строках. Название с размером — в первой строке («Маргарита 30 см»), цех — во второй. Шапка таблицы закреплена, прокручиваются только строки.'
     };
     SCREENS['plan-empty'] = {
       nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS, state: 'empty', pill: 'План · блюд нет',
@@ -1063,25 +1115,25 @@
       anno: 'Прямое открытие страницы плана в мобильной вёрстке: сообщение о недоступности функции, без таблицы и без кнопки входа.'
     };
     SCREENS['plan-dense'] = {
-      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE, sortAsc: false, dense: true,
+      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE, sortAsc: false, dense: true, headCap: true, headSearch: true,
       pill: 'План · плотная таблица · синтетические данные',
-      anno: 'Плотная таблица (30 синтетических строк): все 12 интервалов, несколько значений в строке, дроби, трёхзначные числа, равные итоги, длинные названия, одинаковые блюда разных размеров и цехов, цвет и без цвета. Синтетика — не данные из сценариев.'
+      anno: 'Плотная таблица (30 синтетических строк): все 12 интервалов, несколько значений в строке, дроби, трёхзначные числа, равные итоги, длинные названия, одинаковые блюда разных размеров и цехов, цвет и без цвета. Вариант на согласование: подпись окна «Сегодня · 11:00–23:00 / Окно 12 часов» и стрелки ←/→ — в шапке по центру, между «План» и временем; под таблицей строки подписи нет. Поиск по блюду — иконка справа в ячейке «Название блюда», по клику раскрывается поле Search ДС. Прокрутка — Scroll ДС. Синтетика — не данные из сценариев.'
     };
     SCREENS['plan-kitchens'] = {
-      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_KITCHENS, sortAsc: false,
+      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_KITCHENS, sortAsc: false, headCap: true,
       pill: 'План · несколько цехов на одном экране',
-      anno: 'Общий экран нескольких цехов (как g-kitchens в KDS/Combo): на одной ленте строки «Пицца» (#FFAB40), «Горячий цех» (#FF5252), «Холодный цех» (#448AFF). Одно и то же блюдо «Салат Цезарь» в холодном и горячем цехах — две отдельные строки с разными подписями и цветами, не суммируются. Цвета — PB-6800.'
+      anno: 'Общий экран нескольких цехов (как g-kitchens в KDS/Combo): на одной ленте строки «Пицца» (#FFAB40), «Горячий цех» (#FF5252), «Холодный цех» (#448AFF). Одно и то же блюдо «Салат Цезарь» в холодном и горячем цехах — две отдельные строки с разными подписями и цветами, не суммируются; связь — подпись «1 из 2» / «2 из 2» (одно блюдо, два цеха). В 11:00 «Салат Цезарь» идёт в обоих цехах: 2 в холодном и 1 в горячем; в 13:00 — 1 в холодном, в 14:00 — 1 в горячем. Цвета — PB-6800. Подпись окна и стрелки ←/→ — в шапке, как на 11-м экране.'
     };
     SCREENS['plan-snapshot'] = {
-      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS, sortAsc: false,
+      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS, sortAsc: false, headCap: true,
       now: '11:40', snapshot: '11:15', showSnapshot: true,
       pill: 'План · снимок времени (на согласование)',
-      anno: 'Вариант «снимок» на согласование: таблица — данные на 11:15, в шапке отдельно текущие часы 11:40 и подзаголовок «Данные на 11:15». Снимок не обновляется автоматически; исходный вариант — state=plan.'
+      anno: 'Вариант «снимок» на согласование: таблица — данные на 11:15, в шапке отдельно текущие часы 11:40 и подзаголовок «Данные на 11:15». Снимок не обновляется автоматически; исходный вариант — state=plan. Подпись окна и стрелки ←/→ — в шапке, как на 11-м экране.'
     };
     SCREENS['plan-columns'] = {
-      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE, sortAsc: false, dense: true, columnsVariant: 'b',
+      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE, sortAsc: false, dense: true, columnsVariant: 'b', headCap: true,
       pill: 'План · разделители колонок · вариант Б (на согласование)',
-      anno: 'Сравнительный вариант Б на плотных данных: деликатные вертикальные разделители часовых колонок #424242. Вариант А — state=plan-dense. Вариант В (подложки соседних колонок) отклонён: новые оттенки и визуальный шум. Решение — за продуктом/дизайном.'
+      anno: 'Сравнительный вариант Б на плотных данных: деликатные вертикальные разделители часовых колонок #424242. Вариант А — state=plan-dense. Вариант В (подложки соседних колонок) отклонён: новые оттенки и визуальный шум. Решение — за продуктом/дизайном. Подпись окна и стрелки ←/→ — в шапке, как на 11-м экране.'
     };
     SCREENS['story'] = {
       pill: 'Прогон сценариев', story: true,
@@ -1491,15 +1543,15 @@
       'base-dishes': { t: 'Экран «по блюдам»', s: 'вариант А · без индикатора', d: 'Режим «по блюдам» 1:1; кнопка «План» на том же месте в шапке. Возврат из плана — в это представление.' },
       'base-dishes-new': { t: 'Экран «по блюдам» · индикатор', s: 'вариант А', d: 'То же представление «по блюдам» с активной красной точкой на кнопке «План».' },
       'base-foot': { t: 'Экран заказов · вариант Б', s: '«План» в подвале, индикатор', d: 'Альтернативная точка входа: кнопка «План» 48 в подвале слева от «Отменить», красная точка у иконки.' },
-      'plan': { t: 'Экран «План»', s: '1280×800 · данные, сортировка Итого ↓', d: 'Таблица «блюдо × час»: окно 12 часов 11:00–23:00, над таблицей подпись «Сегодня · 11:00–23:00», «Окно 12 часов» и стрелки ←/→ для перехода по 12-часовым окнам; текущий час подсвечен в шапке и строках (без текстовой метки); 5 строк, название блюда с размером в первой строке, цех во второй, полоса цвета цеха, «Итого» 5 / 2 / 1,25 / 1 / 1; пустые ячейки — «—». Шапка таблицы закреплена, прокручиваются только строки. Тап по «Итого» переключает сортировку.' },
+      'plan': { t: 'Экран «План»', s: '1280×800 · данные, сортировка Итого ↓', d: 'Таблица «блюдо × час»: окно 12 часов 11:00–23:00, над таблицей подпись «Сегодня · 11:00–23:00», «Окно 12 часов» и стрелки ←/→ для перехода по 12-часовым окнам; текущий час подсвечен в шапке и строках (без текстовой метки); 30 строк (расширенный набор, как на экране 11), в шапке после заголовка «План» — поле поиска по блюду; название блюда с размером в первой строке, цех во второй, полоса цвета цеха; пустые ячейки — «—». Шапка таблицы закреплена, прокручиваются только строки. Тап по «Итого» переключает сортировку; поиск фильтрует строки по названию и не меняет данные и итоги.' },
       'plan-empty': { t: 'Экран «План» · блюд нет', s: '1280×800', d: 'Таблицы нет: «Запланированных блюд нет» и точный интервал окна без подходящих заказов доставки и самовывоза. Не ошибка: без красного и без слова «ошибка». Над сообщением — стрелки ←/→: следующее окно показывает свои данные.' },
       'plan-error': { t: 'Экран «План» · данные недоступны', s: '1280×800', d: 'Недоступность данных: «Не удалось загрузить план», пояснение и кнопка «Повторить»; первое нажатие в демо показывает повторную ошибку, второе — успешную загрузку. Отличается от пустого плана иконкой, текстом и кнопкой.' },
       'plan-tablet': { t: 'Экран «План» · планшет', s: '1024×768', d: 'Колонки 300 / 12×50 / 92; все 12 интервалов видны, названия переносятся, горизонтальной прокрутки нет.' },
       'plan-mob': { t: 'Мобильная вёрстка', s: 'прямое открытие страницы плана', d: 'Кадр 375×812: сообщение «План недоступен в мобильной версии»; таблицы и кнопки «План» нет.' },
-      'plan-dense': { t: 'Плотная таблица', s: 'синтетические данные · 30 строк', d: 'Проверка плотных данных: все 12 интервалов, несколько значений в строке, дроби, трёхзначные числа, равные итоги, длинные названия, одинаковые блюда разных размеров и цехов, цвет и без цвета. Данные синтетические.' },
-      'plan-kitchens': { t: 'План · несколько цехов на одном экране', s: 'общий экран · цвета PB-6800', d: 'На одном экране строки нескольких цехов; одинаковое блюдо в разных цехах — две строки с разными подписями и цветами, не суммируется.' },
-      'plan-snapshot': { t: 'План · снимок времени', s: 'на согласование', d: 'Вариант «снимок»: таблица — данные на 11:15, текущие часы 11:40 отдельно, в шапке подзаголовок «Данные на 11:15». Автообновления нет; исходный вариант — state=plan.' },
-      'plan-columns': { t: 'План · разделители колонок', s: 'вариант Б · на согласование', d: 'Сравнительный вариант Б на плотных данных: деликатные вертикальные разделители часовых колонок. Вариант А — state=plan-dense; вариант В (подложки колонок) отклонён.' },
+      'plan-dense': { t: 'Плотная таблица', s: 'синтетические данные · 30 строк', d: 'Проверка плотных данных: все 12 интервалов, несколько значений в строке, дроби, трёхзначные числа, равные итоги, длинные названия, одинаковые блюда разных размеров и цехов, цвет и без цвета. Вариант на согласование: подпись окна и стрелки ←/→ — в шапке. Данные синтетические.' },
+      'plan-kitchens': { t: 'План · несколько цехов на одном экране', s: 'общий экран · цвета PB-6800', d: 'На одном экране строки нескольких цехов; одинаковое блюдо в разных цехах — две строки с разными подписями и цветами, не суммируется; связь — подпись «1 из 2» / «2 из 2». В 11:00 «Салат Цезарь» в обоих цехах (2 холодный, 1 горячий). Подпись окна и стрелки ←/→ — в шапке.' },
+      'plan-snapshot': { t: 'План · снимок времени', s: 'на согласование', d: 'Вариант «снимок»: таблица — данные на 11:15, текущие часы 11:40 отдельно, в шапке подзаголовок «Данные на 11:15». Автообновления нет; исходный вариант — state=plan. Подпись окна и стрелки ←/→ — в шапке.' },
+      'plan-columns': { t: 'План · разделители колонок', s: 'вариант Б · на согласование', d: 'Сравнительный вариант Б на плотных данных: деликатные вертикальные разделители часовых колонок. Вариант А — state=plan-dense; вариант В (подложки колонок) отклонён. Подпись окна и стрелки ←/→ — в шапке.' },
       'story': { t: 'Прогон сценариев', s: 'основной сценарий', d: 'Прогон на общем рельсе базы (kds-rail): шаги с точкой, номером и подписью; пауза, стоп и «заново» — в шапке панели ревью (.dsr-bar .kds-show-bar). Шаги: экран заказов без индикатора → новая будущая позиция (точка) → открыли «План» → сортировка ↑ / ↓ → новая позиция при открытом плане → назад (точка снова) → повторное открытие с новыми данными → назад → «по блюдам» → «План» → возврат в «по блюдам».' },
       'story-hour': { t: 'Прогон · смена часа и границы окна', s: '11:59 → 12:00', d: 'Прогон на том же общем рельсе: 11:59 → план 11:59 (окно 11:00–23:00) → 12:00, открытый план — прежний снимок → назад, индикатор пересчитан по новому окну → повторное открытие 12:00–00:00, новые данные → без точки.' },
       'story-context': { t: 'Прогон · сохранение контекста', s: 'фильтр, статус, прокрутка', d: 'Прогон на том же общем рельсе: «по блюдам» с фильтром «В работе», изменённым статусом и прокруткой → открыли «План» → назад, контекст восстановлен → повторно открыли → назад, контекст снова восстановлен.' },
@@ -1640,8 +1692,30 @@
         cells += '<div class="' + cls + '" role="columnheader" aria-label="' + esc(a + ' – ' + b) + '"' + (isNow ? ' aria-current="time"' : '') + '>' +
           '<span>' + esc(a) + '</span><span>' + esc(b) + '</span></div>';
       }
-      return '<div class="plan-thead" role="row">' +
-        '<div class="plan-th plan-th--dish" role="columnheader">Название блюда</div>' + cells +
+      var dishHead = '<div class="plan-th plan-th--dish" role="columnheader">Название блюда</div>';
+      if (cfg && cfg.headSearch) {
+        var q = cfg.searchQuery || '';
+        dishHead = '<div class="plan-th plan-th--dish is-searchable' + (q ? ' is-search-open' : '') + '" role="columnheader">' +
+          '<span class="plan-th-dish__label">Название блюда</span>' +
+          '<button class="plan-th-search-btn" type="button" data-plan-search-open aria-label="Поиск по блюдам">' +
+            '<span class="material-icons" aria-hidden="true">search</span>' +
+          '</button>' +
+          '<label class="ds-search ds-search--m kds-ssearch plan-th-search">' +
+            '<span class="ds-search__icon"><span class="material-icons" aria-hidden="true">search</span></span>' +
+            '<input class="ds-search__label" type="text" data-plan-search value="' + esc(q) + '" placeholder="Название блюда" ' +
+              'autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="search">' +
+            '<span class="ds-search__right-icon">' +
+              '<button class="ds-search__clear" type="button" data-plan-search-close aria-label="Закрыть поиск">' +
+                '<span class="material-icons" aria-hidden="true">close</span>' +
+              '</button>' +
+              '<button class="ds-search__clear kds-ssearch__mic" type="button" aria-label="Голосовой поиск">' +
+                '<span class="material-icons" aria-hidden="true">mic</span>' +
+              '</button>' +
+            '</span>' +
+          '</label>' +
+        '</div>';
+      }
+      return '<div class="plan-thead" role="row">' + dishHead + cells +
         '<div class="plan-th plan-th--total" role="columnheader" aria-sort="' + (asc ? 'ascending' : 'descending') + '">' +
           '<button class="plan-sort" type="button" data-plan-sort aria-label="Сортировать по итогу по ' + (asc ? 'убыванию' : 'возрастанию') + '">' +
             '<span>Итого</span><span class="material-icons" aria-hidden="true">' + (asc ? 'arrow_drop_up' : 'arrow_drop_down') + '</span>' +
@@ -1652,6 +1726,10 @@
     function planRowsHtml(rows, asc, cfg) {
       var sorted = planSortedRows(rows || [], asc, cfg), hours = planHours(cfg), sep = cfg && cfg.columnsVariant === 'b';
       var nowHour = planNowHour(cfg);
+      /* одно блюдо в нескольких цехах: одинаковое название — одна позиция меню, строки — по цехам (§2.4);
+         в подписи цеха «N из M» — признак, что это то же блюдо, а не два разных */
+      var dishCount = {}, dishSeen = {};
+      sorted.forEach(function (r) { var t0 = planRowDisplay(r).title; dishCount[t0] = (dishCount[t0] || 0) + 1; });
       var html = sorted.map(function (r) {
         var cells = '', total = planRowTotal(r, cfg);
         for (var i = 0; i < hours.length; i++) {
@@ -1660,12 +1738,15 @@
             (sep && i > 0 ? ' plan-col--sep' : '') + (h === nowHour ? ' plan-cell--now' : '');
           cells += '<div class="' + cls + '" role="cell">' + (typeof v === 'number' ? '<span class="plan-num">' + fmtQty(v) + '</span>' : '<span class="plan-dash">—</span>') + '</div>';
         }
-        var bar = r.color ? '<span class="plan-colorbar" style="background:' + r.color + '" aria-hidden="true"></span>' : '';
         var d = planRowDisplay(r);
+        if (dishCount[d.title] > 1) {
+          dishSeen[d.title] = (dishSeen[d.title] || 0) + 1;
+          d.meta = d.meta + ' · ' + dishSeen[d.title] + ' из ' + dishCount[d.title];
+        }
         var metaHtml = d.meta ? '<div class="plan-dish-meta">' + esc(d.meta) + '</div>' : '';
         var rowLabel = [d.title, d.meta].filter(Boolean).join(', ') + ', итого ' + fmtQty(total);
-        return '<div class="plan-row" role="row" aria-label="' + esc(rowLabel) + '">' +
-          '<div class="plan-cell plan-cell--dish" role="cell">' + bar + '<div class="plan-dish-name">' + esc(d.title) + '</div>' + metaHtml + '</div>' +
+        return '<div class="plan-row" role="row" aria-label="' + esc(rowLabel) + '" data-plan-title="' + esc(d.title) + '"' + (r.color ? ' style="border-right-color:' + esc(r.color) + '"' : '') + '>' +
+          '<div class="plan-cell plan-cell--dish" role="cell"><div class="plan-dish-name">' + esc(d.title) + '</div>' + metaHtml + '</div>' +
           cells +
           '<div class="plan-cell plan-cell--total" role="cell"><span class="plan-total">' + fmtQty(total) + '</span></div>' +
         '</div>';
@@ -1704,8 +1785,36 @@
           '<button class="plan-state__btn" type="button" data-plan="retry">Повторить</button>' +
         '</div>';
       }
-      return planCaptionHtml(cfg) + '<div class="plan-table" role="table" aria-label="План приготовления блюд по часам: ' + esc(planWindowTitle(cfg)) + '">' +
-        planTheadHtml(!!cfg.sortAsc, cfg) + planRowsHtml(cfg.rows || [], !!cfg.sortAsc, cfg) + '</div>';
+      return (cfg.headCap ? '' : planCaptionHtml(cfg)) +
+        '<div class="plan-table-wrap">' +
+        '<div class="plan-table" role="table" aria-label="План приготовления блюд по часам: ' + esc(planWindowTitle(cfg)) + '">' +
+        planTheadHtml(!!cfg.sortAsc, cfg) + planRowsHtml(cfg.rows || [], !!cfg.sortAsc, cfg) +
+        '<div class="plan-state plan-search-empty" hidden>' +
+          '<span class="material-icons plan-state__ico" aria-hidden="true">search_off</span>' +
+          '<div class="plan-state__t">Ничего не найдено</div>' +
+          '<div class="plan-state__d">По запросу «<span data-search-q></span>» блюд нет. Измените запрос.</div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="ds-scroll ds-scroll--v ds-scroll--middle plan-table-scroll" aria-hidden="true" hidden>' +
+        '<div class="ds-scroll__background"><div class="ds-scroll__knob"></div></div>' +
+        '</div>' +
+        '</div>';
+    }
+    function planSearchHtml(cfg) {
+      var q = cfg.searchQuery || '';
+      return '<label class="ds-search ds-search--m kds-ssearch kds-ssearch--tb" data-plan-search-wrap>' +
+        '<span class="ds-search__icon"><span class="material-icons" aria-hidden="true">search</span></span>' +
+        '<input class="ds-search__label" type="text" data-plan-search value="' + esc(q) + '" placeholder="Название блюда" ' +
+          'autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="search">' +
+        '<span class="ds-search__right-icon">' +
+          '<button class="ds-search__clear kds-ssearch__x" type="button" data-plan-search-clear aria-label="Очистить поиск"' + (q ? '' : ' style="display:none"') + '>' +
+            '<span class="material-icons" aria-hidden="true">close</span>' +
+          '</button>' +
+          '<button class="ds-search__clear kds-ssearch__mic" type="button" aria-label="Голосовой поиск">' +
+            '<span class="material-icons" aria-hidden="true">mic</span>' +
+          '</button>' +
+        '</span>' +
+      '</label>';
     }
     function planTopbarHtml(cfg) {
       var title = cfg.showSnapshot
@@ -1716,6 +1825,7 @@
         time: cfg.now || nowHHMM(),
         back: KDSTopbar.back({ cls: 'plan-back', attrs: 'data-plan-back', label: 'Назад', text: 'Назад' }),
         title: title,
+        extra: cfg.headCap ? planCaptionHtml(cfg) : ((cfg.state === 'empty' || cfg.state === 'error') ? '' : planSearchHtml(cfg)),
         rightClass: 'plan-tb-right',
         clockClass: 'plan-clock',
         dividerClass: 'plan-tb-div'
@@ -1731,6 +1841,7 @@
       if (w <= 1024) cls += ' kds-view--plan-1024';
       if (cfg.columnsVariant === 'b') cls += ' kds-view--plan-cols';
       if (cfg.showSnapshot) cls += ' kds-view--plan-snapshot';
+      if (cfg.headCap) cls += ' kds-view--plan-headcap';
       return '<div class="' + cls + '" style="width:' + w + 'px;height:' + h + 'px">' +
         '<div class="kds-zoom">' + planTopbarHtml(cfg) +
         '<div class="plan-body">' + planBodyHtml(cfg) + '</div>' + planFooterHtml() + '</div></div>';
@@ -1852,7 +1963,7 @@
       var curIdx = planWindowIndex(RT.cfg);
       var asc = !RT.cfg.sortAsc;
       var target = RT.curId;
-      var opts = { sortAsc: asc, __keepWork: !!RT.work };
+      var opts = { sortAsc: asc, searchQuery: RT.planQuery || '', __keepWork: !!RT.work };
       if (curIdx > 0) {
         opts.windowIndex = curIdx;
         opts.rows = planRowsForWindow((SCREENS[target] && SCREENS[target].rows) || [], curIdx);
@@ -1877,7 +1988,7 @@
       var id = RT.curId;
       var sc = SCREENS[id];
       if (!sc || !sc.rows) return;
-      var opts = { windowIndex: next, sortAsc: !!RT.cfg.sortAsc, scrollTop: 0, __keepWork: !!RT.work };
+      var opts = { windowIndex: next, sortAsc: !!RT.cfg.sortAsc, scrollTop: 0, searchQuery: RT.planQuery || '', __keepWork: !!RT.work };
       opts.rows = next > 0 ? planRowsForWindow(sc.rows, next) : sc.rows;
       render(id, opts);
     }
@@ -2062,7 +2173,7 @@
       var view = shell.querySelector('.kds-view');
       RT.curId = 'story'; RT.view = view; RT.layer = view ? view.querySelector('.kds-zoom') : null; RT.cfg = built.cfg;
       if (view) {
-        bindTips(view); bindPan(view); bindInteractive(view);
+        bindTips(view); bindPan(view); bindPlanScroll(view); bindInteractive(view);
         view.addEventListener('pointerdown', function () { storyPauseManual(); }, true);
       }
       RT.hist = []; RT.filter = restoreCtx ? null : (built.cfg.filterPre || null);
@@ -2173,6 +2284,7 @@
         bindPan(RT.view);
         bindScrollStrip(RT.view);
         bindVScroll(RT.view);
+        bindPlanScroll(RT.view);
         bindInteractive(RT.view);
       }
       sortBoard();
@@ -2180,6 +2292,7 @@
       applyCounts(); syncUndo(); applyTheme(); applyZoom(); paintShift(); startTicker();
       fitScale();
       syncMobClass();
+      if (cfg.page === 'plan' && RT.view) applyPlanSearch(RT.view, cfg.searchQuery || '');
       if (saved && RT.view) {
         var b0 = RT.view.querySelector('.kds-board'), l0 = RT.view.querySelector('.kds-dlist');
         var putWorkScroll = function () {
@@ -2215,6 +2328,7 @@
       if (!SCREENS[id]) id = 'base';
       var keepWork = !!(opts && opts.__keepWork);
       if (!keepWork) RT.work = null;
+      RT.planQuery = (opts && opts.searchQuery != null) ? String(opts.searchQuery) : '';
       var built = buildViewHtml(id, opts);
       mountScreen(id, built.cfg, built.html, null);
     }
@@ -2370,6 +2484,105 @@
       list.addEventListener('scroll', upd);
       window.addEventListener('resize', upd);
       upd();
+    }
+
+    /* ── Таблица плана: полоса Scroll ДС (ds-scroll--v) рядом с таблицей, как в стоп-листе v3.
+    Родная полоса скрыта; ползунок от 24 px, колесо над полосой крутит таблицу, ползунок тянется мышью ── */
+    function planScrollSync(view) {
+      if (!view || !view.isConnected) return;
+      var table = view.querySelector('.plan-table');
+      var strip = view.querySelector('.plan-table-scroll');
+      if (!table || !strip) return;
+      var can = table.scrollHeight > table.clientHeight + 1;
+      strip.hidden = !can;
+      if (!can) return;
+      var track = strip.querySelector('.ds-scroll__background');
+      var knob = strip.querySelector('.ds-scroll__knob');
+      if (!track || !knob) return;
+      var trackH = track.clientHeight;
+      var knobH = Math.max(24, Math.round(trackH * table.clientHeight / table.scrollHeight));
+      var maxTop = trackH - knobH;
+      var ratio = table.scrollTop / Math.max(1, table.scrollHeight - table.clientHeight);
+      knob.style.height = knobH + 'px';
+      knob.style.marginTop = Math.round(maxTop * ratio) + 'px';
+    }
+    function bindPlanScroll(view) {
+      if (!view) return;
+      var table = view.querySelector('.plan-table');
+      var strip = view.querySelector('.plan-table-scroll');
+      if (!table || !strip) return;
+      table.addEventListener('scroll', function () { planScrollSync(view); });
+      if (!strip.__planWired) {
+        strip.__planWired = true;
+        strip.addEventListener('wheel', function (e) {
+          var t = view.querySelector('.plan-table');
+          if (!t) return;
+          t.scrollTop += e.deltaY;
+          planScrollSync(view);
+          e.preventDefault();
+        }, { passive: false });
+        strip.addEventListener('mousedown', function (e) {
+          var knob = strip.querySelector('.ds-scroll__knob');
+          var track = strip.querySelector('.ds-scroll__background');
+          var t = view.querySelector('.plan-table');
+          if (!knob || !track || !t || e.target !== knob) return;
+          e.preventDefault();
+          var startY = e.clientY, startTop = t.scrollTop;
+          var range = Math.max(1, track.clientHeight - knob.offsetHeight);
+          var max = t.scrollHeight - t.clientHeight;
+          function move(ev) {
+            t.scrollTop = startTop + (ev.clientY - startY) * max / range;
+            planScrollSync(view);
+          }
+          function up() {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', up);
+          }
+          document.addEventListener('mousemove', move);
+          document.addEventListener('mouseup', up);
+        });
+      }
+      planScrollSync(view);
+      window.addEventListener('resize', function () { planScrollSync(view); });
+      setTimeout(function () { planScrollSync(view); }, 0);
+      setTimeout(function () { planScrollSync(view); }, 350);
+    }
+    /* ── Поиск по блюду на экране плана: фильтрует строки таблицы по названию (с размером), не меняя данные/итоги ── */
+    function applyPlanSearch(view, raw) {
+      if (!view || !view.isConnected) return;
+      var q = raw == null ? (RT.planQuery || '') : String(raw);
+      RT.planQuery = q;
+      var input = view.querySelector('[data-plan-search]');
+      if (input && input.value !== q) input.value = q;
+      var clearBtn = view.querySelector('[data-plan-search-clear]');
+      if (clearBtn) clearBtn.style.display = q ? '' : 'none';
+      var norm = q.trim().toLowerCase().replace(/ё/g, 'е');
+      var rows = Array.prototype.slice.call(view.querySelectorAll('.plan-table .plan-row'));
+      var shown = 0;
+      rows.forEach(function (row) {
+        var hay = (row.getAttribute('data-plan-title') || '').toLowerCase().replace(/ё/g, 'е');
+        var ok = !norm || hay.indexOf(norm) !== -1;
+        row.classList.toggle('plan-row--hidden', !ok);
+        if (ok) shown++;
+      });
+      var table = view.querySelector('.plan-table');
+      var rowsWrap = view.querySelector('.plan-rows');
+      var empty = view.querySelector('.plan-search-empty');
+      var noMatch = !!(norm && shown === 0);
+      if (table && input) table.scrollTop = 0;
+      if (rowsWrap) rowsWrap.classList.toggle('is-hidden', noMatch);
+      if (empty) {
+        empty.hidden = !noMatch;
+        var qEl = empty.querySelector('[data-search-q]');
+        if (qEl) qEl.textContent = q.trim();
+      }
+      var headSearch = view.querySelector('.plan-th--dish.is-searchable');
+      if (headSearch && norm) headSearch.classList.add('is-search-open');
+      if (table && !noMatch) planScrollSync(view);
+      else {
+        var strip = view.querySelector('.plan-table-scroll');
+        if (strip) strip.hidden = true;
+      }
     }
 
     /* ══════════ Работающий макет: состояние, статусы, шапка, селекты, футер ══════════ */
@@ -3086,6 +3299,45 @@
       view.addEventListener('click', function (e) {
         var t = e.target;
         if (!t || !t.closest) return;
+        var planClear = t.closest('[data-plan-search-clear]');
+        if (planClear) {
+          e.stopPropagation();
+          var sInput = view.querySelector('[data-plan-search]');
+          if (sInput) { sInput.value = ''; applyPlanSearch(view, ''); sInput.focus(); }
+          return;
+        }
+        var planSearchClose = t.closest('[data-plan-search-close]');
+        if (planSearchClose) {
+          e.stopPropagation();
+          var hdClose = planSearchClose.closest('.plan-th--dish');
+          var inpClose = hdClose ? hdClose.querySelector('[data-plan-search]') : null;
+          if (inpClose) inpClose.value = '';
+          applyPlanSearch(view, '');
+          if (hdClose) {
+            hdClose.classList.remove('is-search-open');
+            var openBtn = hdClose.querySelector('[data-plan-search-open]');
+            if (openBtn) openBtn.focus();
+          }
+          return;
+        }
+        var planSearchOpen = t.closest('[data-plan-search-open]');
+        if (planSearchOpen) {
+          e.stopPropagation();
+          var hdOpen = planSearchOpen.closest('.plan-th--dish');
+          if (hdOpen) {
+            hdOpen.classList.add('is-search-open');
+            var inpOpen = hdOpen.querySelector('[data-plan-search]');
+            if (inpOpen) { inpOpen.focus(); try { inpOpen.select(); } catch (err) {} }
+          }
+          return;
+        }
+        var hdOpenSearch = view.querySelector('.plan-th--dish.is-searchable.is-search-open');
+        if (hdOpenSearch && !t.closest('.plan-th-search')) {
+          var hsInp = hdOpenSearch.querySelector('[data-plan-search]');
+          if (hsInp) hsInp.value = '';
+          applyPlanSearch(view, '');
+          hdOpenSearch.classList.remove('is-search-open');
+        }
         var planOpen = t.closest('[data-plan="open"]');
         if (planOpen) { e.stopPropagation(); handlePlanOpen(); return; }
         var planBack = t.closest('[data-plan-back]');
@@ -3127,8 +3379,25 @@
         }
         closePop();
       });
+      view.addEventListener('input', function (e) {
+        var t = e.target;
+        if (t && t.matches && t.matches('[data-plan-search]')) applyPlanSearch(view, t.value);
+      });
       view.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closePop();
+        if (e.key === 'Escape') {
+          var s = e.target;
+          if (s && s.matches && s.matches('[data-plan-search]')) {
+            if (s.value) { s.value = ''; applyPlanSearch(view, ''); }
+            var hd = s.closest('.plan-th--dish.is-searchable');
+            if (hd) {
+              hd.classList.remove('is-search-open');
+              var ob = hd.querySelector('[data-plan-search-open]');
+              if (ob) ob.focus();
+            }
+            return;
+          }
+          closePop();
+        }
       });
       bindThumb(view);
     }
