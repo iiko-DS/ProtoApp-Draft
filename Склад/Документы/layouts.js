@@ -13,12 +13,32 @@
    Список с чекбоксами выборочного проведения: полоса app-table-header-actions в режиме
    выделения (вариант 2) — «Выбрано: N» + крестик «Очистить выбор» и «Провести: N»;
    прогон сценариев — 9 шагов, 9-й — выбор 5 документов и «Провести: 5».
+   Копия задачи «Документы — массовое удаление позиций» (PB-8594) — 8 экранов в documents-mass-delete.html. */
 /* текущий файл: общий documents.html или копия задачи documents-<задача>.html — экраны ведут в него же */
 var __docsFile = (function () {
   var f = (location.pathname.split('/').pop() || '').split('?')[0];
   return /^documents(?:-[^/]+)?\.html$/i.test(f) ? f : 'documents.html';
 })();
-window.dsLayouts = {
+window.dsLayouts = __docsFile.toLowerCase() === 'documents-mass-delete.html' ? {
+  /* копия задачи «Документы — массовое удаление позиций»: 8 экранов */
+  проект: 'Склад · Документы',
+  задача: {
+    ключ: 'PB-8594',
+    название: 'Документы: массовое удаление позиций из табличной части',
+    url: 'https://jira.iiko.ru/browse/PB-8594'
+  },
+  адаптив: true,
+  шаги: [
+{ file: __docsFile, state: 'default', title: '1. Карточка ПН — 6 позиций' },
+{ file: __docsFile, state: 'checked', title: '2. Выбрано 3 — «Удалить: 3»' },
+{ file: __docsFile, state: 'allchecked', title: '3. Выбрано 6 — «Удалить: 6»' },
+{ file: __docsFile, state: 'confirm', title: '4. Диалог «Удалить позиции?»' },
+{ file: __docsFile, state: 'afterdelete', title: '5. Удалено 3 — итоги и снекбар' },
+{ file: __docsFile, state: 'empty', title: '6. Все удалены — пустое состояние' },
+{ file: __docsFile, state: 'readonly', title: '7. Проведённый документ — только чтение' },
+{ file: __docsFile, state: 'story', title: '8. Прогон сценариев' },
+  ]
+} : {
   проект: 'Склад · Документы',
   задача: {
     ключ: 'PB-8431',
