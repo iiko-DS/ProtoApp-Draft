@@ -13,6 +13,7 @@
   function svg(name, size, pad) {
     var it = SVG_PATHS[name];
     if (!it) return '';
+    if (typeof it === 'string') it = { vb: 20, d: it };
     var s = size || 24;
     var p = pad || 0;
     var vb = it.vb || 20;

@@ -196,8 +196,8 @@ async function main() {
           ok: Math.abs(vals.reduce((a, b) => a + b, 0) - total) < 1e-9,
           h: Math.round(r.getBoundingClientRect().height),
           title: nm ? nm.textContent.trim() : '', meta: mt ? mt.textContent.trim() : '',
+          ktColor: (() => { const cs = getComputedStyle(r); return cs.borderRightStyle !== 'none' && cs.borderRightColor !== 'rgba(0, 0, 0, 0)' ? cs.borderRightColor : null; })(),
           hasBar: !!r.querySelector('.plan-colorbar'),
-          barColor: (() => { const b = r.querySelector('.plan-colorbar'); return b ? getComputedStyle(b).backgroundColor : null; })(),
           nameClip: nm ? nm.scrollWidth > nm.clientWidth + 1 : false,
           metaFs: mt ? getComputedStyle(mt).fontSize : null,
           metaLh: mt ? getComputedStyle(mt).lineHeight : null };
@@ -256,6 +256,8 @@ async function main() {
         dot: !!document.querySelector('.kds-plan-dot'),
         planEntry: !!document.querySelector('[data-plan="open"]'),
         mobMob: !!document.querySelector('.kds-view--plan-mob .plan-mob'),
+        fitOverflowY: (() => { const f = document.querySelector('.kds-fit'); return f ? getComputedStyle(f).overflowY : null; })(),
+        fitScrollDelta: (() => { const f = document.querySelector('.kds-fit'); return f ? f.scrollHeight - f.clientHeight : null; })(),
         storyRail: !!document.getElementById('planStoryRail'),
         storySteps: document.querySelectorAll('[data-story-step]').length,
         storyTitle: texts('.plan-rail__title').join(' '),
@@ -270,6 +272,8 @@ async function main() {
 
     if (st === 'plan-mob') {
       check('states', 'plan-mob: сообщение о недоступности и нет таблицы/кнопки входа', info.mobMob && !info.emptyTable && !info.planEntry);
+      check('states', 'plan-mob: у обёртки кадра нет вертикального скролла/серой полосы', info.fitOverflowY === 'hidden' && info.fitScrollDelta <= 0,
+        JSON.stringify({ overflowY: info.fitOverflowY, delta: info.fitScrollDelta }));
       continue;
     }
     if (!info.view.cls.includes('kds-view--plan')) continue; // base-состояния проверяются в интерактивных сценариях
@@ -301,12 +305,12 @@ async function main() {
       const same = info.rowMetrics.filter((r) => r.title === 'Салат Цезарь');
       const pizza = info.rowMetrics.find((r) => r.title === 'Маргарита 30 см');
       const burger = info.rowMetrics.find((r) => r.title === 'Бургер');
-      const colorsOk = info.rowMetrics.every((r) => !r.hasBar || r.barColor === 'rgb(68, 138, 255)' || r.barColor === 'rgb(255, 82, 82)' || r.barColor === 'rgb(255, 171, 64)');
+      const colorsOk = info.rowMetrics.every((r) => !r.hasBar && (!r.ktColor || r.ktColor === 'rgb(68, 138, 255)' || r.ktColor === 'rgb(255, 82, 82)' || r.ktColor === 'rgb(255, 171, 64)'));
       check('data', 'plan-kitchens: несколько цехов на одном экране; одно блюдо в разных цехах — две строки, не суммируются; цвета PB-6800',
-        same.length === 2 && new Set(same.map((r) => r.meta)).size === 2 && new Set(same.map((r) => r.barColor)).size === 2 &&
-        !!pizza && pizza.meta === 'Пицца' && pizza.barColor === 'rgb(255, 171, 64)' &&
-        !!burger && burger.meta === 'Горячий цех' && burger.barColor === 'rgb(255, 82, 82)' && colorsOk,
-        JSON.stringify({ same: same.map((r) => [r.meta, r.barColor, r.total]), pizza: pizza && [pizza.meta, pizza.barColor], burger: burger && [burger.meta, burger.barColor], colorsOk }));
+        same.length === 2 && new Set(same.map((r) => r.meta)).size === 2 && new Set(same.map((r) => r.ktColor)).size === 2 &&
+        !!pizza && pizza.meta === 'Пицца' && pizza.ktColor === 'rgb(255, 171, 64)' &&
+        !!burger && burger.meta === 'Горячий цех' && burger.ktColor === 'rgb(255, 82, 82)' && colorsOk,
+        JSON.stringify({ same: same.map((r) => [r.meta, r.ktColor, r.total]), pizza: pizza && [pizza.meta, pizza.ktColor], burger: burger && [burger.meta, burger.ktColor], colorsOk }));
     }
     if (st === 'plan-snapshot') {
       await sleep(1100);
@@ -327,7 +331,7 @@ async function main() {
         longName: info.rowMetrics.some((r) => r.title.length > 30),
         sameDishSizes: new Set(info.rowMetrics.filter((r) => r.title.startsWith('Маргарита')).map((r) => r.title + '|' + r.meta)).size >= 3,
         sameDishKitchens: new Set(info.rowMetrics.filter((r) => r.title === 'Салат Цезарь').map((r) => r.meta)).size === 2,
-        noColorRows: info.rowMetrics.filter((r) => !r.hasBar).length,
+        noColorRows: info.rowMetrics.filter((r) => !r.ktColor).length,
         equalTotals: (() => { const m = {}; info.rowMetrics.forEach((r) => m[r.total] = (m[r.total] || 0) + 1); return Object.values(m).some((n) => n > 1); })(),
         minCells: Math.min(...info.rowMetrics.map((r) => r.vals.filter((v) => v > 0).length)),
         scrollable: info.rowsScroll.sh > info.rowsScroll.ch
@@ -434,10 +438,10 @@ async function main() {
   await clickReal('.kds-plan-entry');
   let stAfterOpen = await evalJson(`window.PB8536Demo.getState()`);
   let rowsPlan = await b.eval(`document.querySelectorAll('.plan-row').length`);
-  check('interactions', 'base-new → «План»: открыт план (5 строк, сортировка ↓), рабочее состояние сохранено', stAfterOpen.curId === 'plan' && stAfterOpen.workSaved && rowsPlan === 5, JSON.stringify(stAfterOpen));
+  check('interactions', 'base-new → «План»: открыт план (30 строк, сортировка ↓), рабочее состояние сохранено', stAfterOpen.curId === 'plan' && stAfterOpen.workSaved && rowsPlan === 30, JSON.stringify(stAfterOpen) + ' rows=' + rowsPlan);
   await clickReal('[data-plan-sort]');
-  let sortAsc = await evalJson(`({ s: document.querySelector('.plan-th--total').getAttribute('aria-sort'), first: document.querySelector('.plan-row').getAttribute('aria-label') })`);
-  check('interactions', 'Сортировка в плане: тап по «Итого» → ascending, первая строка с итогом 1', sortAsc.s === 'ascending' && /итого 1$/.test(sortAsc.first), JSON.stringify(sortAsc));
+  let sortAsc = await evalJson(`(() => { const totals = [...document.querySelectorAll('.plan-row .plan-total')].map(e => Number(e.textContent.trim().replace(',', '.'))); return { s: document.querySelector('.plan-th--total').getAttribute('aria-sort'), first: document.querySelector('.plan-row').getAttribute('aria-label'), totals }; })()`);
+  check('interactions', 'Сортировка в плане: тап по «Итого» → ascending, итоги по возрастанию', sortAsc.s === 'ascending' && sortAsc.totals.every((v, i, a) => i === 0 || a[i - 1] <= v), JSON.stringify({ s: sortAsc.s, first: sortAsc.first }));
   await clickReal('[data-plan-back]');
   let stBack = await evalJson(`window.PB8536Demo.getState()`);
   let dotBack = await b.eval(`!!document.querySelector('.kds-plan-dot')`);
@@ -446,8 +450,8 @@ async function main() {
   check('interactions', 'base-new → план → сортировка → назад: нет JS/console ошибок', errsFlow.length === 0, errsFlow.join(' | '));
   // повторное открытие сбрасывает сортировку
   await clickReal('.kds-plan-entry');
-  let reopen = await evalJson(`({ s: document.querySelector('.plan-th--total').getAttribute('aria-sort'), first: document.querySelector('.plan-row').getAttribute('aria-label') })`);
-  check('interactions', 'Повторное открытие плана сбрасывает сортировку на ↓', reopen.s === 'descending' && /итого 5$/.test(reopen.first), JSON.stringify(reopen));
+  let reopen = await evalJson(`(() => { const row = document.querySelector('.plan-row'); return { s: document.querySelector('.plan-th--total').getAttribute('aria-sort'), first: row ? row.getAttribute('aria-label') : '' }; })()`);
+  check('interactions', 'Повторное открытие плана сбрасывает сортировку на ↓', reopen.s === 'descending' && /итого 400$/.test(reopen.first), JSON.stringify(reopen));
   await clickReal('[data-plan-back]');
 
   // base-foot и base-dishes-new
@@ -470,7 +474,7 @@ async function main() {
   await goto(`${baseUrl}?state=plan`, 450);
   let pg0 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], day: document.querySelectorAll('.plan-col--day').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, nowHead: document.querySelectorAll('.plan-th--now').length, nowCells: document.querySelectorAll('.plan-cell--now').length }; })()`);
   await clickReal('[data-plan-page="1"]');
-  let pg1 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); const row = [...document.querySelectorAll('.plan-row')].find(r => r.getAttribute('aria-label').includes('Маргарита')); const cells = row ? [...row.querySelectorAll('.plan-cell--num')].map(c => c.textContent.trim()) : []; return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], vals: cells, day: document.querySelectorAll('.plan-col--day').length, nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, nextDisabled: document.querySelector('[data-plan-page="1"]').disabled }; })()`);
+  let pg1 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); const row = [...document.querySelectorAll('.plan-row')].find(r => r.getAttribute('data-plan-title') === 'Маргарита 30 см'); const cells = row ? [...row.querySelectorAll('.plan-cell--num')].map(c => c.textContent.trim()) : []; return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], vals: cells, day: document.querySelectorAll('.plan-col--day').length, nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, nextDisabled: document.querySelector('[data-plan-page="1"]').disabled }; })()`);
   await clickReal('[data-plan-sort]');
   let pg1Sort = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { first: ths[0], last: ths[11], sort: document.querySelector('.plan-th--total').getAttribute('aria-sort'), title: document.querySelector('.plan-windowcap__l').textContent }; })()`);
   await clickReal('[data-plan-sort]');
@@ -479,10 +483,10 @@ async function main() {
   await clickReal('[data-plan-page="-1"]');
   await clickReal('[data-plan-page="-1"]');
   let pgBack = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled }; })()`);
-  check('interactions', 'Стрелка →: с 11:15 открывается окно 23:00–11:00 следующего дня, видна позиция на 02:00 и линия смены суток; сортировка не сбрасывает окно',
-    pg0.title === 'Сегодня · 11:00–23:00' && pg0.prevDisabled && pg0.day === 0 && pg0.nowHead === 1 && pg0.nowCells === 5 &&
+  check('interactions', 'Стрелка →: с 11:15 открывается окно 23:00–11:00 следующего дня, видны данные следующего окна и линия смены суток; сортировка не сбрасывает окно',
+    pg0.title === 'Сегодня · 11:00–23:00' && pg0.prevDisabled && pg0.day === 0 && pg0.nowHead === 1 && pg0.nowCells === 30 &&
     pg1.title === 'Сегодня → завтра · 23:00–11:00' && pg1.first === '23:00 – 00:00' && pg1.last === '10:00 – 11:00' &&
-    pg1.vals[3] === '5' && pg1.day === 6 && pg1.nowHead === 0 && pg1.prevDisabled === false && pg1.nextDisabled === false &&
+    pg1.vals[3] === '2' && pg1.day > 0 && pg1.nowHead === 0 && pg1.prevDisabled === false && pg1.nextDisabled === false &&
     pg1Sort.title === pg1.title && pg1Sort.first === '23:00 – 00:00' && pg1Sort.sort === 'ascending',
     JSON.stringify({ pg0, pg1, pg1Sort, vals3: pg1.vals[3] }));
   check('interactions', 'Стрелка → ещё раз: 11:00–23:00 следующего дня; ← возвращает окна, текущий час снова подсвечен',
@@ -505,6 +509,95 @@ async function main() {
     JSON.stringify({ pe0, pe1, peBack }));
   check('errors', 'plan-empty навигация без JS/console ошибок', drainErrors().length === 0);
 
+  // ── 4.7. Поиск по блюду в шапке экрана «План» ──
+  await goto(`${baseUrl}?state=plan`, 350);
+  let s0 = await evalJson(`(() => { const box = document.querySelector('[data-plan-search-wrap]'), inp = document.querySelector('[data-plan-search]'), title = document.querySelector('.plan-title'), right = document.querySelector('.plan-tb-right');
+    const b = box ? box.getBoundingClientRect() : null, r = right ? right.getBoundingClientRect() : null;
+    const clear = document.querySelector('[data-plan-search-clear]'), mic = document.querySelector('.kds-ssearch__mic');
+    const cs = box ? getComputedStyle(box) : null, icon = box ? box.querySelector('.ds-search__icon') : null;
+    const ics = icon ? getComputedStyle(icon) : null, phs = inp ? getComputedStyle(inp, '::placeholder') : null, tx = inp ? getComputedStyle(inp) : null;
+    return { box: !!box, input: !!inp, ph: inp ? inp.placeholder : '', afterTitle: !!(box && title && (title.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      h: b ? Math.round(b.height) : 0, w: b ? Math.round(b.width) : 0, noOverlap: !!(b && r && b.right <= r.left + 1), rightGap: b && r ? Math.round(r.left - b.right) : null,
+      bg: cs ? cs.backgroundColor : null, border: cs ? cs.borderTopColor : null, radius: cs ? cs.borderRadius : null,
+      iconColor: ics ? ics.color : null, phColor: phs ? phs.color : null, txColor: tx ? tx.color : null, txFont: tx ? tx.font : null,
+      rows: document.querySelectorAll('.plan-row').length, clearHidden: clear ? getComputedStyle(clear).display === 'none' : null,
+      clearHit: clear ? getComputedStyle(clear, '::after').top : null, micHit: mic ? getComputedStyle(mic, '::after').top : null,
+      mic: !!mic, cls: box ? box.className : '' }; })()`);
+  check('interactions', 'plan: Search ДС — единый вид как в TechCard/Labels: фон #212121, рамка #616161, r12, 48px, иконка #9e9e9e, плейсхолдер #bdbdbd, текст #fff; 480×48, прижат вправо перед часами; цели касания 44×44; 30 строк',
+    s0.box && s0.input && s0.ph === 'Название блюда' && s0.afterTitle && s0.h === 48 && s0.w === 480 && s0.noOverlap && s0.rightGap <= 40 && s0.rows === 30 &&
+    s0.bg === 'rgb(33, 33, 33)' && s0.border === 'rgb(97, 97, 97)' && s0.radius === '12px' &&
+    s0.iconColor === 'rgb(158, 158, 158)' && s0.phColor === 'rgb(189, 189, 189)' && s0.txColor === 'rgb(255, 255, 255)' &&
+    s0.clearHidden === true && s0.mic && s0.clearHit === '-10px' && s0.micHit === '-10px' && s0.cls === 'ds-search ds-search--m kds-ssearch kds-ssearch--tb', JSON.stringify(s0));
+  let s1 = await evalJson(`(() => { const i = document.querySelector('[data-plan-search]'); i.value = 'Салат'; i.dispatchEvent(new Event('input', { bubbles: true }));
+    const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none');
+    return { n: vis.length, titles: vis.map(r => r.getAttribute('data-plan-title')), allMatch: vis.every(r => /салат/i.test(r.getAttribute('data-plan-title') || '')), clearVisible: getComputedStyle(document.querySelector('[data-plan-search-clear]')).display !== 'none', tableHidden: document.querySelector('.plan-table').classList.contains('is-hidden') }; })()`);
+  check('interactions', 'plan: поиск фильтрует строки по названию блюда (без учёта регистра), крестик очистки появляется',
+    s1.n >= 2 && s1.n < 30 && s1.allMatch && s1.clearVisible === true && s1.tableHidden === false, JSON.stringify({ n: s1.n, titles: s1.titles.slice(0, 4) }));
+  let s2 = await evalJson(`(() => { const i = document.querySelector('[data-plan-search]'); i.value = 'неттакого'; i.dispatchEvent(new Event('input', { bubbles: true }));
+    const e = document.querySelector('.plan-search-empty');
+    return { empty: !!(e && !e.hidden), tableHidden: document.querySelector('.plan-table').classList.contains('is-hidden'), rowsHidden: document.querySelector('.plan-rows').classList.contains('is-hidden'), text: e ? e.textContent.replace(/\\s+/g, ' ').trim() : '' }; })()`);
+  check('interactions', 'plan: при отсутствии совпадений — «Ничего не найдено» с запросом, строки скрыты, шапка таблицы остаётся',
+    s2.empty && s2.tableHidden === false && s2.rowsHidden && /Ничего не найдено/.test(s2.text) && /неттакого/.test(s2.text), JSON.stringify(s2));
+  await clickReal('[data-plan-search-clear]');
+  let s3 = await evalJson(`(() => { const i = document.querySelector('[data-plan-search]'); const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none'); const e = document.querySelector('.plan-search-empty');
+    return { val: i.value, n: vis.length, emptyHidden: !!(e && e.hidden), rowsHidden: document.querySelector('.plan-rows').classList.contains('is-hidden'), clearHidden: getComputedStyle(document.querySelector('[data-plan-search-clear]')).display === 'none' }; })()`);
+  check('interactions', 'plan: крестик очищает поиск — снова все 30 строк, пустое сообщение и крестик скрыты',
+    s3.val === '' && s3.n === 30 && s3.emptyHidden && s3.rowsHidden === false && s3.clearHidden === true, JSON.stringify(s3));
+  await evalJson(`(() => { const i = document.querySelector('[data-plan-search]'); i.value = 'Маргарита 30 см'; i.dispatchEvent(new Event('input', { bubbles: true })); return i.value; })()`);
+  await clickReal('[data-plan-sort]');
+  let s4 = await evalJson(`(() => { const inp = document.querySelector('[data-plan-search]'); const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none'); return { val: inp ? inp.value : null, n: vis.length, title: vis[0] ? vis[0].getAttribute('data-plan-title') : '', sort: document.querySelector('.plan-th--total').getAttribute('aria-sort') }; })()`);
+  check('interactions', 'plan: поиск сохраняется при сортировке по «Итого»', s4.val === 'Маргарита 30 см' && s4.n === 1 && s4.title === 'Маргарита 30 см' && s4.sort === 'ascending', JSON.stringify(s4));
+  check('errors', 'plan: поиск и сортировка без JS/console ошибок', drainErrors().length === 0);
+
+  // ── 4.8. 11-й экран (плотная таблица): поиск раскрывается из иконки в ячейке «Название блюда» ──
+  await goto(`${baseUrl}?state=plan-dense`, 350);
+  let hs0 = await evalJson(`(() => { const th = document.querySelector('.plan-th--dish'), btn = th ? th.querySelector('[data-plan-search-open]') : null, inp = th ? th.querySelector('[data-plan-search]') : null;
+    const tr = th ? th.getBoundingClientRect() : null, br = btn ? btn.getBoundingClientRect() : null, ir = inp ? inp.getBoundingClientRect() : null;
+    const lab = th ? th.querySelector('.plan-th-dish__label') : null;
+    return { searchable: !!(th && th.classList.contains('is-searchable')), open: !!(th && th.classList.contains('is-search-open')), label: lab ? lab.textContent.trim() : '',
+      btn: br ? { w: Math.round(br.width), h: Math.round(br.height), rightGap: Math.round(tr.right - br.right) } : null,
+      inputHidden: ir ? getComputedStyle(inp).display === 'none' || ir.width === 0 || getComputedStyle(inp.parentElement).display === 'none' : null,
+      topbarSearch: !!document.querySelector('.kds-plan-topbar [data-plan-search]') }; })()`);
+  check('interactions', 'plan-dense: в ячейке «Название блюда» иконка поиска 44×44 справа; поле скрыто до клика; в верхней шапке поиска нет',
+    hs0.searchable && hs0.open === false && hs0.label === 'Название блюда' && hs0.btn && hs0.btn.w === 44 && hs0.btn.h === 44 && hs0.btn.rightGap <= 12 && hs0.inputHidden === true && hs0.topbarSearch === false,
+    JSON.stringify(hs0));
+  await clickReal('.plan-th--dish [data-plan-search-open]');
+  let hs1 = await evalJson(`(() => { const th = document.querySelector('.plan-th--dish'), btn = th.querySelector('[data-plan-search-open]'), inp = th.querySelector('[data-plan-search]'), box = th.querySelector('.plan-th-search');
+    const ir = inp.getBoundingClientRect(), br = box.getBoundingClientRect(), tr = th.getBoundingClientRect(), cs = getComputedStyle(box);
+    const close = th.querySelector('[data-plan-search-close]'), mic = box.querySelector('.kds-ssearch__mic'), icon = box.querySelector('.ds-search__icon');
+    const ics = icon ? getComputedStyle(icon) : null, phs = getComputedStyle(inp, '::placeholder'), tx = getComputedStyle(inp);
+    return { open: th.classList.contains('is-search-open'), focused: document.activeElement === inp, btnHidden: getComputedStyle(btn).display === 'none',
+      w: Math.round(br.width), h: Math.round(br.height), inpW: Math.round(ir.width), fits: br.left >= tr.left - 1 && br.right <= tr.right + 1, cellW: Math.round(tr.width),
+      bg: cs.backgroundColor, border: cs.borderTopColor, radius: cs.borderRadius, cls: box.className,
+      iconColor: ics ? ics.color : null, phColor: phs ? phs.color : null, txColor: tx ? tx.color : null,
+      mic: !!mic, closeHit: close ? getComputedStyle(close, '::after').top : null, micHit: mic ? getComputedStyle(mic, '::after').top : null }; })()`);
+  check('interactions', 'plan-dense: по клику поле Search ДС раскрывается внутри ячейки, фокус в поле, 48px, тот же вид, что в шапке 6-го: фон #212121, иконка #9e9e9e, плейсхолдер в фокусе #9e9e9e, рамка фокуса #448aff, r12; крестик и микрофон с целью 44×44',
+    hs1.open && hs1.focused && hs1.btnHidden && hs1.h === 48 && hs1.w >= 300 && hs1.inpW >= 180 && hs1.fits && hs1.cellW >= 300 &&
+    hs1.bg === 'rgb(33, 33, 33)' && hs1.border === 'rgb(68, 138, 255)' && hs1.radius === '12px' &&
+    hs1.iconColor === 'rgb(158, 158, 158)' && hs1.phColor === 'rgb(158, 158, 158)' && hs1.txColor === 'rgb(255, 255, 255)' &&
+    hs1.mic && hs1.closeHit === '-10px' && hs1.micHit === '-10px' && hs1.cls === 'ds-search ds-search--m kds-ssearch plan-th-search', JSON.stringify(hs1));
+  await evalJson(`(() => { const i = document.querySelector('.plan-th--dish [data-plan-search]'); i.value = 'Салат'; i.dispatchEvent(new Event('input', { bubbles: true })); return i.value; })()`);
+  let hs2 = await evalJson(`(() => { const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none'); return { n: vis.length, allMatch: vis.every(r => /салат/i.test(r.getAttribute('data-plan-title') || '')), headerVisible: document.querySelector('.plan-th--dish').getBoundingClientRect().height > 0 }; })()`);
+  check('interactions', 'plan-dense: поиск фильтрует 30 строк по названию, шапка остаётся на месте', hs2.n >= 2 && hs2.n < 30 && hs2.allMatch && hs2.headerVisible, JSON.stringify(hs2));
+  await evalJson(`(() => { const i = document.querySelector('.plan-th--dish [data-plan-search]'); i.value = 'неттакого'; i.dispatchEvent(new Event('input', { bubbles: true })); return i.value; })()`);
+  let hs3 = await evalJson(`(() => { const e = document.querySelector('.plan-search-empty'), inp = document.querySelector('.plan-th--dish [data-plan-search]'); return { empty: !!(e && !e.hidden), rowsHidden: document.querySelector('.plan-rows').classList.contains('is-hidden'), inputVisible: inp.getBoundingClientRect().height > 0, tableVisible: document.querySelector('.plan-table').getBoundingClientRect().height > 0 }; })()`);
+  check('interactions', 'plan-dense: нет совпадений — сообщение, строки скрыты, поле и шапка остаются доступны', hs3.empty && hs3.rowsHidden && hs3.inputVisible && hs3.tableVisible, JSON.stringify(hs3));
+  await clickReal('.plan-th--dish [data-plan-search-close]');
+  let hs4 = await evalJson(`(() => { const th = document.querySelector('.plan-th--dish'), inp = th.querySelector('[data-plan-search]'), btn = th.querySelector('[data-plan-search-open]');
+    const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none');
+    return { open: th.classList.contains('is-search-open'), val: inp.value, btnVisible: getComputedStyle(btn).display !== 'none', n: vis.length, labelVisible: getComputedStyle(th.querySelector('.plan-th-dish__label')).display !== 'none' }; })()`);
+  check('interactions', 'plan-dense: крестик очищает поиск и сворачивает поле обратно в «Название блюда» + иконку',
+    hs4.open === false && hs4.val === '' && hs4.btnVisible && hs4.n === 30 && hs4.labelVisible, JSON.stringify(hs4));
+  await clickReal('[data-plan-search-open]');
+  await evalJson(`(() => { const i = document.querySelector('.plan-th--dish [data-plan-search]'); i.value = 'Салат'; i.dispatchEvent(new Event('input', { bubbles: true })); return i.value; })()`);
+  await clickReal('.plan-row:not(.plan-row--hidden)');
+  let hs5 = await evalJson(`(() => { const th = document.querySelector('.plan-th--dish'), inp = th.querySelector('[data-plan-search]'), btn = th.querySelector('[data-plan-search-open]');
+    const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none');
+    return { open: th.classList.contains('is-search-open'), val: inp.value, btnVisible: getComputedStyle(btn).display !== 'none', n: vis.length }; })()`);
+  check('interactions', 'plan-dense: клик мимо поля сворачивает поиск и сбрасывает фильтр (как Esc)',
+    hs5.open === false && hs5.val === '' && hs5.btnVisible && hs5.n === 30, JSON.stringify(hs5));
+  check('errors', 'plan-dense: поиск в ячейке шапки без JS/console ошибок', drainErrors().length === 0);
+
   // ── 5. Главный сценарий сохранения контекста (base-dishes) ──
   await goto(`${baseUrl}?state=base-dishes`, 450);
   await clickReal('.kds-dlist [data-rid] .kds-dl-btn');
@@ -522,7 +615,7 @@ async function main() {
   check('context', 'Контекст: включена светлая тема', ctxTheme);
   await clickReal('.kds-plan-entry');
   let ctxPlan = await evalJson(`({ st: window.PB8536Demo.getState(), rows: document.querySelectorAll('.plan-row').length, sort: document.querySelector('.plan-th--total').getAttribute('aria-sort') })`);
-  check('context', 'Контекст: из рабочего экрана открыт свежий снимок плана (тёмная тема, сортировка ↓)', ctxPlan.st.curId === 'plan' && ctxPlan.st.workSaved && ctxPlan.rows === 5 && ctxPlan.sort === 'descending', JSON.stringify(ctxPlan));
+  check('context', 'Контекст: из рабочего экрана открыт свежий снимок плана (тёмная тема, сортировка ↓)', ctxPlan.st.curId === 'plan' && ctxPlan.st.workSaved && ctxPlan.rows === 30 && ctxPlan.sort === 'descending', JSON.stringify(ctxPlan));
   await clickReal('[data-plan-sort]');
   await clickReal('[data-plan-back]');
   await sleep(420);
@@ -545,7 +638,7 @@ async function main() {
   check('interactions', 'Повторная ошибка после «Повторить»: остаётся экран ошибки с уточнённым текстом', retry1.isError && retry1.title === 'Не удалось загрузить план' && retry1.desc.includes('Повторная попытка'), JSON.stringify(retry1));
   await clickReal('[data-plan="retry"]');
   let retry2 = await evalJson(`({ table: !!document.querySelector('.plan-table'), rows: document.querySelectorAll('.plan-row').length })`);
-  check('interactions', 'Успешная загрузка после повторной ошибки: открывается таблица плана', retry2.table && retry2.rows === 5, JSON.stringify(retry2));
+  check('interactions', 'Успешная загрузка после повторной ошибки: открывается таблица плана', retry2.table && retry2.rows === 30, JSON.stringify(retry2));
   let errsRetry = drainErrors();
   check('errors', 'Сценарий ошибки/повтора без JS-ошибок', errsRetry.length === 0, errsRetry.join(' | '));
 
