@@ -62,6 +62,14 @@
   #panel.panel > .apph { flex: 0 0 auto; }
   #panel.panel > .frame { flex: 1 1 auto; min-height: 0; height: auto; display: flex; flex-direction: column; overflow: hidden; }
   #panel.panel .page { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+  /* подвал с итогами — molecules.documents.totals (Table footer): фиксированная полоса во всю ширину
+     рабочей области (от правого края левого меню до правого края кадра), прижата к низу — как в
+     журнале documents.html; --app-pf-left/right считает syncPanelTop */
+  #panel.panel > .frame > .pf { position: fixed; left: var(--app-pf-left, 0px); right: var(--app-pf-right, 0px); bottom: 24px; z-index: 3; }
+  body.mp-pf-on .page { padding-bottom: calc(64px + 1px + var(--ds-space-6x, 24px)); }
+  .pf[hidden] { display: none !important; }
+  /* ячейка «Итого:» без подписи — по нижней линии, на уровне значений (как в журнале) */
+  #tblFooter .pf__cell:not(:has(.pf__label)) { justify-content: flex-end; }
 
   /* шапка карточки — molecules.documents.header-content (H1 + Status + Button group) */
   .page > .hc { flex: 0 0 auto; }
@@ -86,7 +94,7 @@
   .mp-mark__row { color: var(--ds-color-text-primary, #333333); }
 
   /* ── таблица (Table ДС): журнал, «Продукты», проводки ──────────────────── */
-  .mp-tbl { overflow-x: auto; overflow-y: hidden; min-width: 0; }
+  .mp-tbl { position: relative; overflow-x: auto; overflow-y: hidden; min-width: 0; }
   .mp-tbl .ds-table-header-row,
   .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
   .mp-tbl .ds-table-content-cell { align-items: flex-start; }
@@ -97,6 +105,15 @@
   .mp-tbl .ds-table-content-cell.is-num .ds-table-content-cell__element { justify-content: flex-end; }
   .mp-tbl .ds-table-content-row.is-last { border-bottom: 0; }
   .c-actions { flex: 0 0 52px; width: 52px; min-width: 52px; justify-content: center; }
+  /* действия строки (⋮) — как в журнале documents.html: в закреплённой колонке видны сразу у всех строк */
+  .row-actions { display: inline-flex; opacity: 0; transition: opacity .12s ease; }
+  .ds-table-content-row:hover .row-actions,
+  .ds-table-content-row:focus-within .row-actions { opacity: 1; }
+  #ltbl.is-sticky-actions .row-actions { opacity: 1; }
+  /* изменение ширины столбца: зона захвата на стыке колонок и синяя линия на всю высоту таблицы */
+  .th-resizer { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 6; }
+  .mp-resizeline { position: absolute; width: 2px; background: var(--ds-color-icon-accent, #448aff); pointer-events: none; z-index: 2; display: none; border-radius: 1px; }
+  .mp-resizeline.is-on { display: block; }
 
   /* номер-ссылка: цвет Text/UI Link; ховер-подчёркивание (ТЗ v3, колонка «Номер» проводок) */
   .mp-num-link { color: var(--ds-color-text-accent, #448aff); }
@@ -119,23 +136,36 @@
   .mp-colsettings { cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
   .mp-colsettings:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 0; border-radius: var(--ds-size-circular, 9999px); }
 
-  /* колонки таблицы журнала (8 колонок ТЗ v3; состав — из documents.html). Ширины подобраны так,
-     чтобы 8 колонок + «Столбцы» вставали в кадр 1440 без горизонтальной прокрутки; «Тип документа»,
-     «Поставщик», «Получатель» — тянущиеся (на 1280 сжимаются с многоточием) */
+  /* колонки таблицы журнала (8 колонок ТЗ v3; состав — из documents.html). Ширины — те же, что у
+     колонок журнала documents.html (COL_DEFS в documents-mass-post.js: c-num 96, c-type 180, c-date 140,
+     c-sup 152, c-rec 154, c-sum 112, c-conc 150, c-edo 62, c-actions 52): заголовки с иконкой сортировки
+     и значения не обрезаются. Как в журнале, строки — по содержимому (max-content), поэтому на узком
+     экране таблица прокручивается вбок, а не сжимает колонки; колонка действий закреплена справа */
   #ltbl .ds-table-header-row,
-  #ltbl .ds-table-content-row { width: 100%; }
+  #ltbl .ds-table-content-row { width: max-content; min-width: 100%; }
   /* колонка выбора — чекбокс у каждой строки, как в массовом проведении документов (44 px) */
   #ltbl .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: flex-start; }
   #ltbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
-  #ltbl .c-lnum { flex: 0 0 78px; width: 78px; min-width: 78px; }
-  #ltbl .c-ltype { flex: 1 1 170px; min-width: 118px; }
+  #ltbl .c-lnum { flex: 0 0 96px; width: 96px; min-width: 96px; }
+  #ltbl .c-ltype { flex: 1 1 180px; width: 180px; min-width: 180px; }
   #ltbl .c-ldate { flex: 0 0 140px; width: 140px; min-width: 140px; }
-  #ltbl .c-lsup { flex: 1 1 150px; min-width: 80px; }
-  #ltbl .c-lrec { flex: 1 1 150px; min-width: 80px; }
-  #ltbl .c-lsum { flex: 0 0 116px; width: 116px; min-width: 116px; }
-  #ltbl .c-lconc { flex: 0 0 90px; width: 90px; min-width: 90px; }
-  #ltbl .c-ledo { flex: 0 0 56px; width: 56px; min-width: 56px; }
-  #ltbl .c-actions { flex: 0 0 36px; width: 36px; min-width: 36px; }
+  #ltbl .c-lsup { flex: 1 1 152px; width: 152px; min-width: 152px; }
+  #ltbl .c-lrec { flex: 1 1 154px; width: 154px; min-width: 154px; }
+  #ltbl .c-lsum { flex: 0 0 112px; width: 112px; min-width: 112px; }
+  #ltbl .c-lconc { flex: 0 0 150px; width: 150px; min-width: 150px; }
+  #ltbl .c-ledo { flex: 0 0 62px; width: 62px; min-width: 62px; }
+  #ltbl .c-actions { flex: 0 0 52px; width: 52px; min-width: 52px; }
+  /* колонка действий закреплена справа при горизонтальной прокрутке — правила журнала documents.html */
+  #ltbl.is-sticky-actions .ds-table-header-cell.c-actions,
+  #ltbl.is-sticky-actions .ds-table-content-cell.c-actions { position: sticky; right: 0; }
+  #ltbl.is-sticky-actions .ds-table-header-row { overflow: visible; }   /* overflow:hidden шапки из fixes.css не даёт ячейке закрепиться справа */
+  #ltbl.is-sticky-actions .ds-table-header-cell.c-actions { z-index: 4; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); border-top-right-radius: var(--ds-table-row-header-border-radius-top-right, 8px); }
+  #ltbl.is-sticky-actions .ds-table-content-cell.c-actions { z-index: 2; background: var(--ds-color-table-row-content-default-background, #ffffff); }
+  #ltbl.is-sticky-actions .ds-table-content-row--selected .ds-table-content-cell.c-actions,
+  #ltbl.is-sticky-actions .ds-table-content-row--selected:hover .ds-table-content-cell.c-actions { background: var(--ds-palette-accent-5, #f8f9fc); }
+  #ltbl.is-sticky-actions .ds-table-content-row:hover .ds-table-content-cell.c-actions { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
+  #ltbl.is-sticky-actions.is-xr .ds-table-header-cell.c-actions,
+  #ltbl.is-sticky-actions.is-xr .ds-table-content-cell.c-actions { box-shadow: -2px 0 0 var(--ds-color-stroke-default, #e0e0e0); }
   #ltbl .ds-table-content-cell__label,
   #ltbl .ds-table-content-cell .ds-text-ui__list-item { white-space: nowrap; }
   /* текст в Text/UI колонки «Тип документа» и заголовки не выезжают в соседние ячейки на 1280 */
@@ -291,14 +321,13 @@
   </div>
 
   <!-- Вкладка «Продукты» — molecules.documents.table-toolbar (профиль table) + табличная часть
-       (6 колонок ТЗ v3) + итоги molecules.documents.totals (профиль card) -->
+       (6 колонок ТЗ v3); итоги — фиксированный подвал #goodsTotals (molecules.documents.totals, профиль card) -->
   <div class="mp-pane" id="paneProducts" role="tabpanel" aria-labelledby="tabProducts" hidden>
     <div id="ptblBar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="table" data-doc-title="Продукты"></div>
     <div class="mp-tbl" id="goodsTbl">
       <div class="ds-table-header-row" id="gtHead"></div>
       <div id="gtBody"></div>
     </div>
-    <div id="goodsTotals" data-ds-block="molecules.documents.totals" data-doc-totals="card"></div>
   </div>
 
   <!-- Вкладка «ЭДО» — состояние УПД: статус, текст блокировки, ссылки «Просмотр УПД» / «Скачать XML» -->
@@ -317,11 +346,11 @@
       <h1 class="ds-text-header-m-24-normal-medium mp-h1" id="postingsTitle">Проводки документа: № 510108</h1>
     </div>
     <div class="mp-ph__actions">
-      <!-- «Фильтры» — правая панель organisms.documents.filter-panel: Тип, Корр. счёт,
+      <!-- «Все фильтры» — иконка-кнопка ДС (Button icon M outlined), как в шапке журнала
+           (btnHeaderFilters): правая панель organisms.documents.filter-panel — Тип, Корр. счёт,
            Шеф-контрагент, Корр.-контрагент, Концепции, Статья ДДС (ТЗ v3) -->
-      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnOpenFilters" aria-haspopup="dialog">
-        <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span>
-        <span class="ds-btn__label">Фильтры</span>
+      <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" id="btnOpenFilters" aria-haspopup="dialog" aria-label="Все фильтры" title="Все фильтры">
+        <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span>
       </button>
     </div>
   </div>
@@ -352,11 +381,18 @@
 <!-- Диалог подтверждения удаления проводки оплаты — molecules.documents.alert-dialog (профиль delete-position) -->
 <div id="delPostingDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="delete-position"></div>
 
+<!-- Подвалы с итогами — DSBlock molecules.documents.totals (база molecules.base.totals-footer): фиксированная
+полоса внизу рабочей области, как в журнале documents.html.
+#tblFooter — журнал (профиль journal: «Итого:» + Сумма), показывается, когда в списке один тип документа;
+#goodsTotals — табличная часть карточки (профиль card: Сумма (с НДС) · Сумма НДС · Сумма без НДС), вкладка «Продукты» -->
+<div id="tblFooter" data-ds-block="molecules.documents.totals" data-doc-totals="journal" hidden></div>
+<div id="goodsTotals" data-ds-block="molecules.documents.totals" data-doc-totals="card" hidden></div>
+
 <!-- Снекбар «Проводка удалена» — molecules.base.snackbar (single) -->
 <div id="snack" data-ds-block="molecules.base.snackbar"></div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-accounts-postings.js?v=6"></script>
+<script src="documents-accounts-postings.js?v=9"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/Склад/Документы/documents-accounts-postings.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>

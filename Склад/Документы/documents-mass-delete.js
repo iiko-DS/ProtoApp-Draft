@@ -265,18 +265,181 @@
     h._arrow.style.transform = shift ? 'translateX(' + shift + 'px)' : '';
   }
 
+  /* ── паттерны таблицы ДС (как у журнала documents.html): сортировка по клику на шапку,
+     «Столбцы» (шестерёнка + molecules.base.menu), изменение ширины столбцов (th-resizer) ── */
+  var PAT = { cols: COLS, locked: ['num'], visible: {}, order: null, widths: {}, sort: null };
+  function patCols() {
+    var keys = PAT.order && PAT.order.length ? PAT.order : PAT.cols.map(function (c) { return c.key; });
+    var out = [];
+    keys.forEach(function (k) {
+      PAT.cols.forEach(function (c) { if (c.key === k && PAT.visible[k] !== false) out.push(c); });
+    });
+    return out.length ? out : PAT.cols.slice();
+  }
+  function patSortValue(r, col, origIdx) {
+    if (col.key === 'num') return origIdx;
+    if (col.num) {
+      var c = calcRow(r);
+      if (col.key === 'qty2') return c.base;
+      if (col.key === 'net') return c.net;
+      if (col.key === 'vatsum') return c.vatSum;
+      if (col.key === 'total') return c.total;
+      return Number(r[col.key]) || 0;
+    }
+    return cellText(r, col.key, 0).toLowerCase();
+  }
+  function patRows() {
+    var rows = state.rows.slice();
+    if (!PAT.sort) return rows;
+    var col = null;
+    PAT.cols.forEach(function (c) { if (c.key === PAT.sort.key) col = c; });
+    if (!col) return rows;
+    var idx = {};
+    state.rows.forEach(function (r, i) { idx[String(r.uid)] = i; });
+    var dir = PAT.sort.dir === 'asc' ? 1 : -1;
+    return rows.sort(function (a, b) {
+      var va = patSortValue(a, col, idx[String(a.uid)]), vb = patSortValue(b, col, idx[String(b.uid)]);
+      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+      return String(va).localeCompare(String(vb), 'ru') * dir;
+    });
+  }
+  function togglePatSort(key) {
+    if (PAT.sort && PAT.sort.key === key) PAT.sort.dir = PAT.sort.dir === 'asc' ? 'desc' : 'asc';
+    else PAT.sort = { key: key, dir: 'asc' };
+    flushEdit();
+    render();
+  }
+  function patHeadCell(col) {
+    var active = PAT.sort && PAT.sort.key === col.key;
+    var th = el('div', 'ds-table-header-cell th-sort ' + col.cls + (col.num ? ' is-num' : ''));
+    th.setAttribute('data-col', col.key);
+    th.setAttribute('role', 'button');
+    th.setAttribute('tabindex', '0');
+    th.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
+    if (active) th.setAttribute('aria-sort', PAT.sort.dir === 'asc' ? 'ascending' : 'descending');
+    var ec = el('div', 'ds-element-cell ds-element-cell--text-ui');
+    var ui = el('div', 'ds-text-ui');
+    var content = el('div', 'ds-text-ui__content');
+    content.appendChild(el('span', 'ds-text-ui__list-item', col.title));
+    var right = el('span', 'ds-text-ui__element-right');
+    var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (active ? ' is-on' : ''));
+    var glyph = el('span', 'material-icons', active && PAT.sort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
+    glyph.setAttribute('aria-hidden', 'true');
+    ico.appendChild(glyph);
+    right.appendChild(ico);
+    ui.appendChild(content);
+    ui.appendChild(right);
+    ec.appendChild(ui);
+    th.appendChild(ec);
+    var rz = el('span', 'th-resizer');
+    rz.setAttribute('data-resize', col.key);
+    rz.setAttribute('title', 'Изменить ширину столбца');
+    th.appendChild(rz);
+    th.addEventListener('click', function () { togglePatSort(col.key); });
+    th.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePatSort(col.key); }
+    });
+    return th;
+  }
+  function patGearCell() {
+    var cell = el('div', 'ds-table-header-cell c-actions');
+    var gear = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state mp-colsettings');
+    gear.id = 'btnColSettings';
+    gear.setAttribute('role', 'button');
+    gear.setAttribute('tabindex', '0');
+    gear.setAttribute('aria-haspopup', 'menu');
+    gear.setAttribute('aria-label', 'Настройки столбцов');
+    gear.setAttribute('title', 'Настройки столбцов');
+    var glyph = el('span', 'material-icons', 'settings');
+    glyph.setAttribute('aria-hidden', 'true');
+    gear.appendChild(glyph);
+    gear.addEventListener('click', function (e) { e.stopPropagation(); openColumnsMenu(gear); });
+    gear.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openColumnsMenu(gear); }
+    });
+    cell.appendChild(gear);
+    return cell;
+  }
+  function openColumnsMenu(anchor) {
+    var host = document.getElementById('colsMenu');
+    if (!host || !anchor || !window.Menu) return;
+    window.Menu.open(host, anchor, {
+      title: 'Столбцы', align: 'end', checkable: true, reorderable: true, requireOne: true,
+      footer: { reset: 'Сбросить', apply: 'Применить', resetStyle: 'neutral-text' },
+      closeOnReset: false,
+      items: COLS.map(function (c) {
+        return { key: c.key, label: c.title, checked: PAT.visible[c.key] !== false, disabled: PAT.locked.indexOf(c.key) !== -1 };
+      })
+    });
+  }
+  function applyPatColWidth(key) {
+    var w = PAT.widths[key];
+    if (!w) return;
+    var nodes = document.querySelectorAll('#tbl [data-col="' + key + '"]');
+    Array.prototype.forEach.call(nodes, function (n) {
+      n.style.flex = '0 0 ' + w + 'px';
+      n.style.width = w + 'px';
+      n.style.minWidth = w + 'px';
+    });
+  }
+  function applyPatColWidths() {
+    Object.keys(PAT.widths).forEach(applyPatColWidth);
+  }
+  var patResize = null;
+  function resizeLine(thCell) {
+    var tbl = document.getElementById('tbl');
+    if (!tbl || !thCell) return null;
+    var line = tbl.querySelector('.mp-resizeline');
+    if (!line) { line = el('div', 'mp-resizeline'); tbl.appendChild(line); }
+    var tr = tbl.getBoundingClientRect();
+    var cr = thCell.getBoundingClientRect();
+    line.style.left = Math.round(cr.right - tr.left + tbl.scrollLeft - 1) + 'px';
+    line.style.top = '0px';
+    line.style.height = Math.round(tbl.scrollHeight) + 'px';
+    line.classList.add('is-on');
+    return line;
+  }
+  function hideResizeLine() {
+    var tbl = document.getElementById('tbl');
+    var line = tbl ? tbl.querySelector('.mp-resizeline') : null;
+    if (line) line.classList.remove('is-on');
+  }
+  function startPatResize(ev, rz) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    var key = rz.getAttribute('data-resize');
+    var thCell = rz.closest('.ds-table-header-cell');
+    if (!key || !thCell) return;
+    var startX = ev.clientX;
+    var startW = Math.round(thCell.getBoundingClientRect().width);
+    patResize = { key: key };
+    resizeLine(thCell);
+    function move(e2) {
+      PAT.widths[key] = Math.max(60, Math.round(startW + e2.clientX - startX));
+      applyPatColWidth(key);
+      var th2 = document.querySelector('#thead [data-col="' + key + '"]');
+      if (th2) resizeLine(th2);
+    }
+    function up() {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      patResize = null;
+      hideResizeLine();
+      syncTableSticky();
+    }
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  }
+
   /* ── таблица ───────────────────────────────────────────────────────────── */
   function buildHeader() {
     var head = document.getElementById('thead');
     if (!head) return;
     head.innerHTML = '';
     head.appendChild(checkAllCell());
-    COLS.forEach(function (col) {
-      var th = el('div', 'ds-table-header-cell ' + col.cls + (col.num ? ' is-num' : ''));
-      th.appendChild(el('span', 'ds-table-header-cell__label', col.title));
-      head.appendChild(th);
-    });
-    head.appendChild(el('div', 'ds-table-header-cell c-actions'));
+    patCols().forEach(function (col) { head.appendChild(patHeadCell(col)); });
+    head.appendChild(patGearCell());
+    applyPatColWidths();
   }
   /* ячейка данных: редактируемая (Input cell ДС) или нередактируемая; обе доступны стрелкам,
      в Tab-порядок входят только редактируемые (tabindex 0) */
@@ -324,7 +487,7 @@
     var tb = document.getElementById('tbody');
     if (!tb) return;
     tb.innerHTML = '';
-    var rows = state.rows;
+    var rows = patRows();
     if (!rows.length) {
       var empty = el('div', 'ds-table-content-row is-last');
       var c = el('div', 'ds-table-content-cell mp-empty-cell');
@@ -333,41 +496,34 @@
       tb.appendChild(empty);
       return;
     }
+    var cols = patCols();
     rows.forEach(function (r, i) {
       var isSel = !state.readonly && !!state.selected[String(r.uid)];
       var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : '') +
         (isSel ? ' ds-table-content-row--selected' : ''));
       row.setAttribute('data-row-id', String(r.uid));
       row.appendChild(checkCell(r));
-      COLS.forEach(function (col) {
+      cols.forEach(function (col) {
         row.appendChild(dataCell(r, col, i));
       });
       row.appendChild(rowActionsCell(r));
       tb.appendChild(row);
     });
+    applyPatColWidths();
   }
   function buildFooter() {
-    var tf = document.getElementById('tfoot');
-    if (!tf) return;
-    tf.innerHTML = '';
-    if (!state.rows.length) return;
+    /* итоги табличной части — фиксированный подвал molecules.documents.totals (профиль card:
+       Сумма (с НДС) · Сумма НДС · Сумма без НДС), как в журнале documents.html */
+    var host = document.getElementById('tblFooter');
+    if (!host) return;
+    var show = state.rows.length > 0;
+    host.hidden = !show;
+    document.body.classList.toggle('mp-pf-on', show);
+    if (!show) return;
     var tot = calcTotals(state.rows);
-    var foot = el('div', 'ds-table-content-row ds-table-content-row--footer is-last');
-    foot.appendChild(el('div', 'ds-table-content-cell c-check'));
-    COLS.forEach(function (col) {
-      var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
-      var box = el('div', 'ds-table-content-cell__element');
-      var text = '';
-      if (col.key === 'name') text = 'Итого:';
-      else if (col.key === 'net') text = fmtMoney(tot.net);
-      else if (col.key === 'vatsum') text = fmtMoney(tot.vat);
-      else if (col.key === 'total') text = fmtMoney(tot.total);
-      if (text) box.appendChild(el('span', 'ds-table-content-cell__label', text));
-      td.appendChild(box);
-      foot.appendChild(td);
+    if (window.DocumentsTotals) window.DocumentsTotals.apply(host, {
+      profile: 'card', values: { sumVat: tot.total, vat: tot.vat, noVat: tot.net }
     });
-    foot.appendChild(el('div', 'ds-table-content-cell c-actions'));
-    tf.appendChild(foot);
   }
 
   /* ── DSBlocks-хосты: шапка, вкладки, полоса действий, диалог ───────────── */
@@ -386,8 +542,8 @@
       mode: 'edit', type: 'purchase-invoice', number: '23460', status: 'draft',
       parts: { arrow: false, subtitle: false, status: true, after: false, search: false, actions: true, menu: false },
       actionOverrides: {
-        save: { label: 'СОХРАНИТЬ', style: 'neutral-outlined', domId: 'btnSave', primary: false },
-        post: { label: 'ПРОВЕСТИ', style: 'accent-filled', domId: 'btnPostDoc' }
+        save: { label: 'Сохранить', style: 'neutral-outlined', domId: 'btnSave', primary: false },
+        post: { label: 'Провести', style: 'accent-filled', domId: 'btnPostDoc' }
       }
     };
   }
@@ -1220,6 +1376,12 @@
     document.documentElement.style.setProperty('--app-panel-bottom', panelBottom + 'px');
     document.documentElement.style.setProperty('--app-panel-w', visW + 'px');
     document.documentElement.style.setProperty('--app-panel-h', visH + 'px');
+  /* подвал с итогами (molecules.documents.totals) — fixed по границам кадра: слева — правый край
+     левого меню (левая граница .frame), справа — до правого края кадра (как в журнале documents.html) */
+  var frameEl0 = hostPanel.querySelector('.frame');
+  var frameLeft = frameEl0 ? Math.max(0, Math.round(frameEl0.getBoundingClientRect().left)) : panelLeft;
+  document.documentElement.style.setProperty('--app-pf-left', frameLeft + 'px');
+  document.documentElement.style.setProperty('--app-pf-right', panelRight + 'px');
     hostPanel.style.setProperty('height', Math.max(0, Math.round(window.innerHeight - top - 24)) + 'px', 'important');
     observeLayoutEl(panelEl());
     observeLayoutEl(hostPanel.querySelector('.frame'));
@@ -1247,6 +1409,37 @@
   }
   var tblEl = document.getElementById('tbl');
   if (tblEl) tblEl.addEventListener('scroll', syncTableSticky);
+
+  /* ресайз столбцов — паттерн журнала documents.html: зона захвата .th-resizer + синяя линия */
+  document.addEventListener('pointerdown', function (e) {
+    var rz = e.target.closest ? e.target.closest('#tbl .th-resizer') : null;
+    if (rz) startPatResize(e, rz);
+  });
+  document.addEventListener('pointerover', function (e) {
+    if (patResize) return;
+    var rz = e.target.closest ? e.target.closest('#tbl .th-resizer') : null;
+    if (rz) resizeLine(rz.closest('.ds-table-header-cell'));
+  });
+  document.addEventListener('pointerout', function (e) {
+    if (patResize) return;
+    var rz = e.target.closest ? e.target.closest('#tbl .th-resizer') : null;
+    if (rz) hideResizeLine();
+  });
+  /* меню «Столбцы» — molecules.base.menu: порядок и видимость колонок табличной части */
+  var colsHost = document.getElementById('colsMenu');
+  if (colsHost) {
+    colsHost.addEventListener('menu-apply', function (e) {
+      var d = e.detail || {};
+      var values = d.value || [];
+      var keys = (d.order && d.order.length) ? d.order.filter(function (k) { return values.indexOf(k) !== -1; }) : values.slice();
+      if (!keys.length) return;
+      flushEdit();
+      PAT.order = keys;
+      PAT.visible = {};
+      COLS.forEach(function (c) { PAT.visible[c.key] = keys.indexOf(c.key) !== -1; });
+      render();
+    });
+  }
 
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('.frame')) storyPauseOnUser(e);
