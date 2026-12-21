@@ -1,5 +1,5 @@
 /* Документы · массовое проведение черновиков — поведение прототипа.
-   Состояния: ?state=plus|default|colfilter|check|panel|progress|progressbar|summary|empty|norights|story
+   Состояния: ?state=plus|default|colfilter|progress|progressbar|summary|empty|norights|story
    и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 (function () {
   'use strict';
@@ -10,17 +10,17 @@
      тип, номер, дата, сумма, статус — из API; колонки Поставщик, Получатель (rec),
      Концепция (conc) и признак комментария (cmt) — как отрисовано в таблице демо.
      o — приоритет проведения: 1 складские движения, 2 акты услуг (правило постановки);
-     st: draft | posted; flags: edo — заблокирован в ЭДО (в массовое проведение не входит и в проверке
-     не показывается), inv — инвентаризация,
+     st: draft | posted; flags: edo — заблокирован в ЭДО (в массовое проведение не входит, уведомление
+     об этом не показывается), inv — инвентаризация (черновик проводится как обычный черновик),
      noright — нет права проведения, block — не пройдена блокирующая проверка,
      priceWarn — отклонение цены от прайс-листа (предупреждение, не блокирует) —
      сценарные условия постановки (критерии 16–17) */
   var ORIGINAL = [
     { t: 'Приходная накладная', o: 1, n: '510007', sup: '—', rec: 'Склад Авроры_211', d: '30.12.2026 07:00', conc: 'Без концепции', s: 9982.91, st: 'draft', failRun: true, auto: 'Р', noVat: 8636.17, vat: 1346.74, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 9982.91, cmt: true, items: ["В Холодец из говядины гп", "В Суши бейк спайси гп", "В Рыба в кляре гп", "В Плов с говядиной гп", "В Печеночный торт гп", "В Оладьи печеночные гп", "В Мясо по-французски гп", "В Люля-кебаб гп", "В Курица по-португальски гп", "В Картофель Айдахо гп", "В Заливное Провансаль гп"] },
-    { t: 'Инвентаризация', o: 0, n: '510057', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '10.11.2026 23:59', conc: 'Без концепции', s: 137921.96, st: 'posted', auto: 'Р', noVat: 0.0, vat: 137921.96, discount: null, cost: null, surplus: 137921.96, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 137921.96, items: ["Перец черный молотый.", "Соль.", "Сметана.", "Масло растительное.", "Томатная паста.", "Говядина 1 сорт охл", "Штрудель с вишней  п/ф", "Лук репчатый х/о (для кафе и ДЦ)", "Бефстроганов п/ф (кафе)"] },
+    { t: 'Инвентаризация', o: 1, n: '510057', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '10.11.2026 23:59', conc: 'Без концепции', s: 137921.96, st: 'posted', auto: 'Р', noVat: 0.0, vat: 137921.96, discount: null, cost: null, surplus: 137921.96, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 137921.96, items: ["Перец черный молотый.", "Соль.", "Сметана.", "Масло растительное.", "Томатная паста.", "Говядина 1 сорт охл", "Штрудель с вишней  п/ф", "Лук репчатый х/о (для кафе и ДЦ)", "Бефстроганов п/ф (кафе)"] },
     { t: 'Приходная накладная', o: 1, n: '510291', sup: 'Магнит', rec: 'Склад Авроры_211', d: '25.09.2026 14:46', conc: 'Без концепции', s: 450, st: 'posted', auto: 'Р', noVat: 368.85, vat: 81.15, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 450.0, items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Акт реализации', o: 1, n: '510108', sup: 'Склад Авроры_211', rec: '—', d: '08.09.2026 23:00', conc: 'Без концепции', s: 908, st: 'posted', auto: 'АО', noVat: 891.89, vat: 16.11, discount: 132, cost: 0, surplus: null, shortage: null, cash: 1, session: 74, from: "Склад Авроры_211", to: "", account: "", rev: "Торговая выручка", dataS: 908.0, cmt: true, items: ["Яблочный кекс", "Coca-cola"] },
-    { t: 'Инвентаризация', o: 0, n: '510055', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '12.08.2026 23:59', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: 0, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, inv: true, items: ["Кальмар с/м", "ЗаготовкаТунца", "Камбала х/о"] },
+    { t: 'Инвентаризация', o: 1, n: '510055', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '12.08.2026 23:59', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: 0, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, inv: true, items: ["Кальмар с/м", "ЗаготовкаТунца", "Камбала х/о"] },
     { t: 'Возврат от покупателя', o: 1, n: '510017', sup: '—', rec: 'Склад Авроры_211', d: '28.07.2026 13:17', conc: 'Без концепции', s: 240, st: 'posted', auto: 'Р', noVat: 240.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 240.0, cmt: true, items: ["Coca-cola"] },
     { t: 'Акт списания', o: 1, n: '510113', sup: 'Склад кухни', rec: '—', d: '06.07.2026 23:00', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 0.0, edo: true, items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Приходная накладная', o: 1, n: '510287', sup: 'ИП Агеев Денис Александрович', rec: 'Склад Авроры_211', d: '06.07.2026 09:57', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, block: 'не пройдена проверка: не заполнено количество в строке «1 Котлета Гамбургер п/ф»', items: ["1 Котлета Гамбургер п/ф"] },
@@ -48,9 +48,6 @@
 
   /* вариант с фильтрами в шапке таблицы: иконка фильтра у столбца → меню значений */
   function colVariant() { return !!(document.body && document.body.classList.contains('mp-colfilter')); }
-  /* только 2-й экран (state=default): пустые ячейки выбора у непроводимых
-     строк, закреплённая справа колонка действий и всегда видимая иконка «⋮» у всех строк */
-  function isScreen2() { return screenState === 'default' && !colVariant(); }
   /* фильтр в шапке страницы: на 1-м экране (state=plus) и на всех экранах, кроме 2-го (быстрые
      селекты) и 3-го (фильтры в шапке таблицы) */
   function isHeaderFilter() { return isScreen1() || (!colVariant() && screenState !== 'default'); }
@@ -78,52 +75,44 @@
   var SCREEN_NOTES = {
     '1': {
       problem: 'Черновики проводятся по одному: нужно открыть документ, провести, вернуться к списку и выбрать следующий — при десятках накладных это занимает много времени.',
-      solution: 'Документы отмечаются чекбоксами в списке; над таблицей появляются «Выбрано: N» и кнопка «Провести: N» — проведение запускается сразу для выбранной пачки. Чекбоксы есть у всех строк, но активны только у черновиков, которые можно провести: у проведённых документов, инвентаризаций и документов, заблокированных в ЭДО, чекбокс неактивен, а причина — в подсказке при наведении. Так сразу видно, что можно провести, а что нет, и нельзя случайно отметить документ, который всё равно не проведётся.'
+      solution: 'Документы отмечаются чекбоксами в списке; над таблицей появляются «Выбрано: N» и кнопка «Провести: N» — проведение запускается сразу для отмеченной пачки, без проверки перед проведением. Чекбоксы активны у всех строк: проведённые документы просто не проводятся второй раз (это не ошибка), черновики инвентаризаций проводятся как обычные черновики; что не проведено и почему — в итоговой сводке.'
     },
     '2': {
       problem: 'Массово проводятся не все черновики: из десяти документов пользователю часто нужно провести только часть — пять, два или семь.',
-      solution: 'Чекбоксы только у черновиков, доступных к проведению; отметки ставятся вручную, фильтры и поиск их не добавляют.'
+      solution: 'Чекбоксы активны у всех документов списка; отметки ставятся вручную, фильтры и поиск их не добавляют.'
     },
     '3': {
       problem: 'Нужно отбирать документы по нескольким столбцам одновременно, а не искать по одному значению.',
       solution: 'Фильтры открываются из шапки таблицы у столбцов «Тип документа», «Поставщик», «Получатель», «Концепция»; несколько фильтров работают вместе.'
     },
     '4': {
-      problem: 'Перед проведением нужно понимать состав пачки: какие документы пройдут, на какую сумму и что провести нельзя.',
-      solution: 'Правая панель проверки: документы сгруппированы по типу (количество и сумма по группе), ниже — общая сумма; что провести нельзя — в блоке «Не будет проведено» с причиной.'
-    },
-    '5': {
-      problem: 'Нужно видеть проверку компактно по типам документов и при необходимости раскрывать состав.',
-      solution: 'Проверка на Expansion panel по типам документов: группы можно свернуть и развернуть, причины — красным, предупреждение о цене — баннером.'
-    },
-    '6': {
       problem: 'При проведении пачки документов нужно видеть ход операции: сколько обработано и сколько успешно проведено.',
       solution: 'Снекбар внизу экрана: «Обработано N из M · проведено K · P %»; повторный запуск во время прогона заблокирован.'
     },
-    '7': {
+    '5': {
       problem: 'Для длительного прогона прогресс должен обновляться не реже раза в 2 секунды.',
       solution: 'Полоса Linear progress в карточке над таблицей: «Обработано N из M · проведено K» и процент.'
     },
-    '8': {
+    '6': {
       problem: 'Непроведённые документы остаются черновиками и должны попасть в итог с причиной; документ, уже проведённый другим пользователем, не вызывает ошибки.',
       solution: 'Диалог итога: «Проведено N, не проведено M» и причина по каждому; статусы в списке обновляются без перезагрузки.'
     },
-    '9': {
+    '7': {
       problem: 'Когда под фильтром нет черновиков для проведения, кнопка проведения не должна предлагать действие.',
-      solution: 'При пустом отборе и активных фильтрах-чипсах кнопка «Провести» скрыта; в таблице — проведённые документы с неактивными чекбоксами.'
+      solution: 'При пустом отборе и активных фильтрах-чипсах кнопка «Провести» скрыта; в таблице — проведённые документы с активными чекбоксами, повторно они не проводятся.'
     },
-    '10': {
+    '8': {
       problem: 'Без права проведения массовое проведение недоступно.',
       solution: 'Черновики отмечены, кнопка «Провести: N» видна, но недоступна, с подсказкой «Нет права проведения».'
     },
-    '11': {
-      problem: 'Сценарии массового проведения нужно проверять на живом интерфейсе: выбор, проверка, запуск, прогресс, итог, фильтры, отсутствие права.',
-      solution: 'Прогон сценариев по шагам: строка пунктов, ▶ / ■ / ↻; 9-й шаг — выбор 5 из 10 черновиков и «Провести: 5».'
+    '9': {
+      problem: 'Сценарии массового проведения нужно проверять на живом интерфейсе: выбор, запуск, прогресс, итог, фильтры, отсутствие права.',
+      solution: 'Прогон сценариев по шагам: строка пунктов, ▶ / ■ / ↻; 9-й шаг — выбор 5 документов и «Провести: 5».'
     }
   };
-  var SCREEN_BY_STATE = { plus: '1', default: '2', colfilter: '3', check: '4', panel: '5', progress: '6', progressbar: '7', summary: '8', empty: '9', norights: '10', story: '11' };
+  var SCREEN_BY_STATE = { plus: '1', default: '2', colfilter: '3', progress: '4', progressbar: '5', summary: '6', empty: '7', norights: '8', story: '9' };
   function currentScreenKey() {
-    if (document.body && document.body.classList.contains('mp-story')) return '11';
+    if (document.body && document.body.classList.contains('mp-story')) return '9';
     if (isScreen1()) return '1';
     return SCREEN_BY_STATE[screenState] || '2';
   }
@@ -287,38 +276,38 @@
   function countVisibleFor(deleted) {
     return docs.filter(function (d) { return (!!d.deleted) === deleted && matchesBase(d); }).length;
   }
-  /* черновик, у которого чекбокс выбора активен: черновики под фильтром, участвующие в массовом проведении.
-     Инвентаризации и документы, заблокированные в ЭДО, в набор не входят; у проведённых чекбокс неактивен;
-     удалённые документы массово не проводятся */
-  function checkable(d) { return !d.deleted && d.st === 'draft' && !d.inv && !d.edo; }
-  /* причина, по которой чекбокс строки неактивен (везде, кроме экрана 2) */
+  /* 20.12.2026: чекбокс активен у каждой строки активного списка (кроме удалённых): проведённые
+     документы просто не проводятся второй раз — это не ошибка; черновики инвентаризаций проводятся
+     как обычные черновики. Удалённые документы массово не проводятся */
+  function checkable(d) { return !d.deleted; }
+  /* документ, участвующий в массовом проведении: черновик, кроме заблокированных в ЭДО
+     (про ЭДО уведомления нет — такие документы просто не проводятся) */
+  function postCandidate(d) { return !d.deleted && d.st === 'draft' && !d.edo; }
+  /* причина, по которой чекбокс строки неактивен (только удалённые) */
   function checkDisabledReason(d) {
     if (d.deleted) return 'Удалённый документ массово не проводится';
-    if (d.inv) return 'Инвентаризация массово не проводится';
-    if (d.edo) return 'Заблокирован в ЭДО';
-    if (d.st === 'posted') return 'Документ уже проведён';
     return '';
   }
-  function drafts() { return visible().filter(checkable); }
-  /* выбранные чекбоксами документы (только черновики текущего видимого списка) */
+  function selectableDocs() { return visible().filter(checkable); }
+  /* выбранные чекбоксами документы текущего видимого списка (ключ — уникальный _uid строки) */
   function selectedDocs() {
-    return visible().filter(function (d) { return checkable(d) && !!selectedIds[d.n]; });
+    return visible().filter(function (d) { return checkable(d) && !!selectedIds[d._uid]; });
   }
   function selectedCount() { return selectedDocs().length; }
   /* выбор — только ручной: фильтр, поиск и смена экрана строки лишь отбирают, чекбоксы сами ничего не
      отмечают. Смена отбора, поиск, переключение экрана и конец прогона сбрасывают отметки */
   function clearSelection() { selectedIds = {}; }
-  /* отметить все доступные черновики видимого списка — действие чекбокса в шапке */
-  function selectAllDrafts() {
-    visible().forEach(function (d) { if (checkable(d)) selectedIds[d.n] = true; });
+  /* отметить все доступные документы видимого списка — действие чекбокса в шапке */
+  function selectAllDocs() {
+    visible().forEach(function (d) { if (checkable(d)) selectedIds[d._uid] = true; });
   }
-  /* выбранные черновики, которые реально уйдут в проведение: с правом и без блокирующих ошибок проверки */
+  /* выбранные документы, которые реально уйдут в проведение: черновик с правом и без блокирующих ошибок */
   function selectedPostable() {
-    return selectedDocs().filter(function (d) { return !d.noright && !d.block; }).sort(byOrder);
+    return selectedDocs().filter(function (d) { return postCandidate(d) && !d.noright && !d.block; }).sort(byOrder);
   }
   /* выбранные черновики, которые не будут проведены до запуска: нет права, блокирующая проверка */
   function selectedBlocked() {
-    return selectedDocs().filter(function (d) { return d.noright || d.block; });
+    return selectedDocs().filter(function (d) { return postCandidate(d) && (d.noright || d.block); });
   }
   function counter() { return selectedCount(); }
 
@@ -344,7 +333,6 @@
     return 'Отклонение цены от прайс-листа: «' + w.item + '» — ' + fmt(w.doc) + ' против ' + fmt(w.list) +
       ' по прайс-листу (' + (pct > 0 ? '+' : '') + pct + ' %, допуск ' + w.tol + ' %)';
   }
-  function priceWarnDocs(list) { return (list || []).filter(function (d) { return !!d.priceWarn; }); }
 
   function filterOptions(kind) {
     if (kind === 'status') {
@@ -577,13 +565,12 @@
 
   /* ── выбор документов чекбоксами (гайд Table_DS, «Массовые действия над строками») ──
      Колонка выбора — первая, 44 px, служебная: её нет в «Столбцах», она не сортируется и не меняет ширину.
-     На 2-м экране чекбокс показывается только у черновиков, которые можно провести (checkable): у проведённых,
-     инвентаризаций и документов ЭДО ячейка колонки остаётся пустой, место сохраняется. На остальных экранах —
-     как раньше: неактивный чекбокс с причиной. */
-  /* чекбокс в шапке: отмечает все черновики списка; при частичном выборе — «минус» (indeterminate) */
+     Чекбокс активен у каждой строки активного списка (checkable): проведённые документы просто не проводятся
+     второй раз (это не ошибка), черновики инвентаризаций проводятся; неактивен только у удалённых. */
+  /* чекбокс в шапке: отмечает все документы списка; при частичном выборе — «минус» (indeterminate) */
   function checkAllCell() {
     var cell = el('div', 'ds-table-header-cell c-check');
-    var dr = drafts();
+    var dr = selectableDocs();
     var sel = selectedCount();
     var all = dr.length > 0 && sel === dr.length;
     var locked = runActive;
@@ -595,15 +582,15 @@
     inp.disabled = !dr.length || locked;
     inp.checked = all;
     inp.indeterminate = sel > 0 && sel < dr.length;
-    inp.setAttribute('aria-label', 'Отметить все черновики в списке');
-    var allTip = locked ? 'Идёт проведение документов' : (!dr.length ? 'Нет черновиков для проведения'
-      : (all ? 'Снять отметку со всех черновиков в списке' : 'Отметить все черновики в списке'));
+    inp.setAttribute('aria-label', 'Отметить все документы в списке');
+    var allTip = locked ? 'Идёт проведение документов' : (!dr.length ? 'Нет документов для проведения'
+      : (all ? 'Снять отметку со всех документов в списке' : 'Отметить все документы в списке'));
     if (!dr.length || locked) lab.setAttribute('data-hint', allTip); else lab.setAttribute('title', allTip);
     inp.setAttribute('title', allTip);
     inp.addEventListener('change', function () {
       if (runActive) { inp.checked = all; inp.indeterminate = sel > 0 && sel < dr.length; return; }
       var on = inp.checked;
-      drafts().forEach(function (d) { if (on) selectedIds[d.n] = true; else delete selectedIds[d.n]; });
+      selectableDocs().forEach(function (d) { if (on) selectedIds[d._uid] = true; else delete selectedIds[d._uid]; });
       render();
       var again = document.getElementById('checkAll');
       if (again && !again.disabled) again.focus();
@@ -627,13 +614,12 @@
   }
   function checkCell(d, can, isSel) {
     var td = el('div', 'ds-table-content-cell c-check');
-    if (isScreen2() && !can) return td;
     var locked = runActive;
     var lab = el('label', 'ds-checkbox' + ((!can || locked) ? ' ds-checkbox--disabled' : ''));
     var inp = document.createElement('input');
     inp.type = 'checkbox';
     inp.className = 'ds-checkbox__input';
-    inp.setAttribute('data-check-id', d.n);
+    inp.setAttribute('data-check-id', d._uid);
     inp.setAttribute('aria-label', 'Выбрать документ № ' + d.n);
     inp.disabled = !can || locked;
     inp.checked = isSel;
@@ -807,9 +793,8 @@
     var content = el('div', 'ds-text-ui__content');
     content.appendChild(el('span', 'ds-text-ui__list-item', d.t));
     var st = d.st === 'posted' ? 'Проведён' : 'Черновик';
-    var badge = el('span', 'ds-status ds-status--text ' + (d.st === 'posted' ? 'ds-status--positive' : (d.inv ? 'ds-status--neutral' : 'ds-status--warning')));
-    if (d.inv && d.st !== 'posted') badge.setAttribute('title', 'Массово не проводится');
-    else if (d.block) badge.setAttribute('title', d.block);
+    var badge = el('span', 'ds-status ds-status--text ' + (d.st === 'posted' ? 'ds-status--positive' : 'ds-status--warning'));
+    if (d.block) badge.setAttribute('title', d.block);
     else if (d.priceWarn) badge.setAttribute('title', priceWarnText(d));
     badge.appendChild(el('span', 'ds-status__label', st));
     var down = el('span', 'ds-text-ui__label-down');
@@ -858,7 +843,7 @@
 
     rows.forEach(function (d, i) {
       var can = checkable(d);
-      var isSel = can && !!selectedIds[d.n];
+      var isSel = can && !!selectedIds[d._uid];
       var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : '') +
         (isSel ? ' ds-table-content-row--selected' : ''));
       row.setAttribute('data-uid', d._uid);
@@ -1050,15 +1035,14 @@
   }
 
   function syncTabs() {
-    var a = document.getElementById('tabActive'), d = document.getElementById('tabDeleted');
-    if (a) {
-      a.classList.toggle('ds-tab--active', activeTab === 'active');
-      a.setAttribute('aria-selected', activeTab === 'active' ? 'true' : 'false');
-    }
-    if (d) {
-      d.classList.toggle('ds-tab--active', activeTab === 'deleted');
-      d.setAttribute('aria-selected', activeTab === 'deleted' ? 'true' : 'false');
-    }
+    var host = document.getElementById('docTabs');
+    if (host && window.DocumentsTabsBar) window.DocumentsTabsBar.setActive(host, activeTab);
+  }
+  function setTabLabel(id, text) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var label = el.querySelector('.ds-tab__label');
+    if (label) label.textContent = text; else el.textContent = text;
   }
   function switchTab(tab) {
     if (runActive || activeTab === tab) return;
@@ -1073,15 +1057,13 @@
     render();
   }
 
-  /* причина, по которой кнопка «Провести: N» недоступна: различаем «ничего не отмечено»,
-     «черновиков нет» и «только инвентаризации» */
+  /* причина, по которой кнопка «Провести: N» недоступна: различаем «ничего не отмечено» и «черновиков нет» */
   function postDisabledReason() {
     if (runActive) return 'Идёт проведение документов';
     if (noRights) return 'Нет права проведения';
     if (counter() > 0) return '';
-    if (drafts().length) return 'Отметьте черновики для проведения';
-    var inv = visible().filter(function (d) { return d.st === 'draft' && d.inv; });
-    return inv.length ? 'Черновики инвентаризаций массово не проводятся' : 'Нет черновиков под текущим фильтром';
+    if (visible().some(postCandidate)) return 'Отметьте документы для проведения';
+    return 'Нет черновиков под текущим фильтром';
   }
   function updateCounters(rows) {
     var n = counter();
@@ -1125,23 +1107,21 @@
     /* кнопка проведения показывается только при отмеченных черновиках; при активных фильтрах-чипсах
        и N = 0 кнопки в полосе нет */
     btn.hidden = !hasSel;
-    $('#tabActive').textContent = 'Активные (' + countVisibleFor(false) + ')';
-    var tabDel = document.getElementById('tabDeleted');
-    if (tabDel) tabDel.textContent = 'Удалённые (' + countVisibleFor(true) + ')';
+    setTabLabel('tabActive', 'Активные (' + countVisibleFor(false) + ')');
+    setTabLabel('tabDeleted', 'Удалённые (' + countVisibleFor(true) + ')');
     var live = document.getElementById('searchStatus');
     if (live) live.textContent = normSearch(searchQuery).trim() ? ('Найдено документов: ' + rows.length) : '';
     updateTotals(rows);
     if (restoreFilters) fitQuickFields();
   }
 
-  /* ── итоги в подвале страницы (организм app-page-footer, «Table footer»; PB-5217 / WEB-18114) ──
+  /* ── итоги в подвале страницы (molecules.documents.totals, «Table footer»; PB-5217 / WEB-18114) ──
      Подвал показывается, только если в текущем списке (после всех фильтров и поиска) ровно один
-     тип документа и видна хотя бы одна суммируемая колонка; в ячейках организма — «Итого:» и суммы
-     по всем видимым документам списка: подпись колонки + значение (как в примерах организма). */
+     тип документа и видна хотя бы одна суммируемая колонка; состав ячеек — «Итого:» и суммы
+     по всем видимым документам списка: подпись колонки + значение. */
   function updateTotals(rows) {
     var host = document.getElementById('tblFooter');
-    var totalsEl = document.getElementById('pfTotals');
-    if (!host || !totalsEl) return;
+    if (!host) return;
     var onlyType = null, mixed = false;
     for (var i = 0; i < rows.length; i++) {
       if (onlyType === null) onlyType = rows[i].t;
@@ -1157,23 +1137,17 @@
     host.hidden = !show;
     /* подвал показан → .page резервирует полосу под него (64 + 1 + 24); скрыт → отступ снизу 24 по гайду */
     document.body.classList.toggle('mp-pf-on', show);
-    totalsEl.innerHTML = '';
     if (!show) return;
     var totals = {};
     totalKeys.forEach(function (k) {
       totals[k] = rows.reduce(function (a, d) { return a + numVal(d, k); }, 0);
     });
-    var head = el('div', 'pf__cell');
-    head.appendChild(el('span', 'pf__value', 'Итого:'));
-    totalsEl.appendChild(head);
+    var items = [{ kind: 'head', text: 'Итого:' }];
     totalKeys.forEach(function (k) {
       var col = colByKey(k);
-      var cell = el('div', 'pf__cell');
-      cell.setAttribute('data-total-col', k);
-      cell.appendChild(el('span', 'pf__label', col ? col.title : k));
-      cell.appendChild(el('span', 'pf__value', fmt(totals[k])));
-      totalsEl.appendChild(cell);
+      items.push({ kind: 'cell', col: k, label: col ? col.title : k, value: fmt(totals[k]) });
     });
+    if (window.DocumentsTotals) window.DocumentsTotals.setItems(host, items);
   }
 
   /* ── быстрые фильтры в полосе над таблицей: Select form XS + Select container ──
@@ -1699,14 +1673,19 @@
     updatePanelFields();
   }
 
-  function filtersPanel() { return document.querySelector('.app-rp[data-rp="filters"]'); }
+  function filtersPanel() { return document.getElementById('filtersPanel'); }
+  /* organisms.base.right-panel: хост уже отрисован блоком; если блок ещё не отрисовал — рендерим с настройками */
+  function ensureRightPanels() {
+    var RP = window.RightPanel;
+    if (!RP) return;
+    var f = filtersPanel();
+    if (f && !f.__rpConfig) RP.render(f, { title: 'Фильтры', ariaLabel: 'Фильтры', width: '500px', parts: { close: true, footer: true } });
+  }
 
   function mountRightPanel(id) {
     var hostPanel = document.getElementById('panel') || document.querySelector('.panel');
-    var p = document.querySelector('.app-rp[data-rp="' + id + '"]');
-    var sc = document.querySelector('.app-rp-scrim[data-rp-scrim="' + id + '"]');
+    var p = id === 'filters' ? filtersPanel() : null;
     if (hostPanel && p && p.parentElement !== hostPanel) hostPanel.appendChild(p);
-    if (hostPanel && sc && sc.parentElement !== hostPanel) hostPanel.appendChild(sc);
   }
 
   function openFiltersPanel() {
@@ -1716,7 +1695,8 @@
     closePanelPop();
     mountRightPanel('filters');
     syncPanelTop();
-    if (window.AppRightPanel) AppRightPanel.open('filters'); else filtersPanel().hidden = false;
+    var p = filtersPanel();
+    if (window.RightPanel) window.RightPanel.open(p); else p.hidden = false;
     updatePanelFields();
   }
 
@@ -1725,7 +1705,7 @@
     Object.keys(panelFields).forEach(function (k) { panelFields[k].form.classList.remove('is-focused'); });
     var p = filtersPanel();
     if (p && !p.hidden) {
-      if (window.AppRightPanel) AppRightPanel.close('filters'); else p.hidden = true;
+      if (window.RightPanel) window.RightPanel.close(p, 'filters'); else p.hidden = true;
     }
     panelPending = pendingFromFilter();
     updatePanelFields();
@@ -1799,54 +1779,6 @@
     row.appendChild(dlgCell('mp-c-sum', sum));
     return row;
   }
-  /* строка-группа — такая же строка таблицы: «Тип: N шт.» в первой ячейке, сумма — в третьей.
-     шеврон — родной Button icon XS, как в гайде Table (раздел «Скрытие и раскрытие позиций») */
-  function groupRow(name, count, sum, key) {
-    var row = el('div', 'ds-table-content-row mp-grp');
-    row.setAttribute('role', 'button');
-    row.setAttribute('tabindex', '0');
-    row.setAttribute('aria-expanded', 'true');
-    row.setAttribute('data-group', key);
-    var first = el('div', 'ds-table-content-cell mp-c-doc');
-    var box = el('div', 'ds-table-content-cell__element');
-    var caret = el('button', 'ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text mp-grp__caret');
-    caret.type = 'button';
-    caret.setAttribute('aria-label', 'Свернуть группу');
-    caret.setAttribute('tabindex', '-1');
-    var caretIcon = el('span', 'ds-btn-icon__icon');
-    var caretSize = el('span', 'ds-icon-size ds-icon-size--4x');
-    var glyph = el('span', 'material-icons');
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.textContent = 'keyboard_arrow_right';
-    caretSize.appendChild(glyph);
-    caretIcon.appendChild(caretSize);
-    caret.appendChild(caretIcon);
-    box.appendChild(caret);
-    box.appendChild(el('span', 'ds-table-content-cell__label', name + ': ' + count));
-    first.appendChild(box);
-    row.appendChild(first);
-    row.appendChild(el('div', 'ds-table-content-cell mp-c-date'));
-    row.appendChild(dlgCell('mp-c-sum', sum));
-    return row;
-  }
-  /* строка раздела («Не будет проведено») — тоже строка таблицы: три ячейки, без шеврона */
-  function sectionRow(title, count, sum) {
-    var row = el('div', 'ds-table-content-row mp-grp mp-grp--static');
-    row.appendChild(dlgCell('mp-c-doc', title));
-    row.appendChild(dlgCell('mp-c-date', count));
-    row.appendChild(dlgCell('mp-c-sum', sum));
-    return row;
-  }
-  function toggleGroup(row) {
-    var expanded = row.getAttribute('aria-expanded') !== 'false';
-    var key = row.getAttribute('data-group');
-    row.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-    row.classList.toggle('is-collapsed', expanded);
-    var tbl = row.parentNode;
-    Array.prototype.forEach.call(tbl.querySelectorAll('[data-row-group="' + key + '"]'), function (r) {
-      r.hidden = expanded;
-    });
-  }
   function tableHead() {
     var row = el('div', 'ds-table-header-row');
     ['Документ', 'Дата', 'Сумма'].forEach(function (t, i) {
@@ -1856,43 +1788,11 @@
     });
     return row;
   }
-  /* «свернуть / развернуть все» в первой ячейке шапки — как в гайде Table (headerToggleAll) */
-  function addToggleAll(head) {
-    var cell = head.querySelector('.mp-c-doc');
-    if (!cell) return;
-    var btn = el('button', 'ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text mp-dlg-toggleall');
-    btn.type = 'button';
-    btn.title = 'Свернуть все группы';
-    btn.setAttribute('aria-label', 'Свернуть все группы');
-    var btnIcon = el('span', 'ds-btn-icon__icon');
-    var btnSize = el('span', 'ds-icon-size ds-icon-size--4x');
-    var glyph = el('span', 'material-icons');
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.textContent = 'unfold_less';
-    btnSize.appendChild(glyph);
-    btnIcon.appendChild(btnSize);
-    btn.appendChild(btnIcon);
-    cell.insertBefore(btn, cell.firstChild);
-  }
-  function toggleAllGroups(btn) {
-    var tbl = btn.closest('.mp-dlg-tbl');
-    var groups = tbl ? [].slice.call(tbl.querySelectorAll('.mp-grp')) : [];
-    if (!groups.length) return;
-    var anyOpen = groups.some(function (g) { return g.getAttribute('aria-expanded') !== 'false'; });
-    groups.forEach(function (g) {
-      var open = g.getAttribute('aria-expanded') !== 'false';
-      if (anyOpen ? open : !open) toggleGroup(g);
-    });
-    var glyph = btn.querySelector('.material-icons');
-    if (glyph) glyph.textContent = anyOpen ? 'unfold_more' : 'unfold_less';
-    btn.title = anyOpen ? 'Развернуть все группы' : 'Свернуть все группы';
-    btn.setAttribute('aria-label', btn.title);
-  }
   /* выравнивание колонок как в обычной таблице: ширину даты и суммы берём по самой широкой ячейке
      и ставим одинаковой во всех строках и во всех таблицах диалога (в ДС ячейка width: fit-content — колонки не связаны) */
   function alignDialogTables() {
     var rows = [];
-    [].slice.call(document.querySelectorAll('.mp-overlay.is-open .mp-dlg-tbl, .app-rp .mp-panel-tbl, .app-rp .mp-dlg-tbl')).forEach(function (t) {
+    [].slice.call(document.querySelectorAll('.mp-overlay.is-open .mp-dlg-tbl')).forEach(function (t) {
       rows = rows.concat([].slice.call(t.querySelectorAll('.ds-table-header-row, .ds-table-content-row')));
     });
     if (!rows.length) return;
@@ -1911,286 +1811,6 @@
     });
   }
 
-  /* подсказка в секции «Не будет проведено» (сразу под её заголовком) — Banners Warning ДС
-     (сплошной фон Banners/Warning/Background, иконка Banners/Warning/Icon color, крестик справа —
-     Icon/Primary, как в demo Banners); одно и то же в обоих вариантах проверки и в запасном диалоге */
-  function warnBanner(text) {
-    var note = el('div', 'ds-banner ds-banner--warning ds-banner--vertical');
-    var noteRow = el('div', 'ds-banner__row');
-    var noteIcon = el('span', 'ds-banner__icon');
-    var noteIconBox = el('span', 'ds-icon-size ds-icon-size--5x');
-    var noteGlyph = el('span', 'material-icons');
-    noteGlyph.setAttribute('aria-hidden', 'true');
-    noteGlyph.textContent = 'warning';
-    noteIconBox.appendChild(noteGlyph);
-    noteIcon.appendChild(noteIconBox);
-    noteRow.appendChild(noteIcon);
-    noteRow.appendChild(el('span', 'ds-banner__text',
-      text || 'Эти документы останутся в статусе «Черновик» и попадут в итоговую сводку с причиной.'));
-    var close = el('span', 'ds-banner__icon mp-banner-close');
-    close.setAttribute('role', 'button');
-    close.setAttribute('tabindex', '0');
-    close.setAttribute('aria-label', 'Закрыть сообщение');
-    var closeBox = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state');
-    var closeGlyph = el('span', 'material-icons');
-    closeGlyph.setAttribute('aria-hidden', 'true');
-    closeGlyph.textContent = 'close';
-    closeBox.appendChild(closeGlyph);
-    close.appendChild(closeBox);
-    noteRow.appendChild(close);
-    note.appendChild(noteRow);
-    function hide() { note.hidden = true; }
-    close.addEventListener('click', hide);
-    close.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hide(); }
-    });
-    return note;
-  }
-
-  /* баннеры-предупреждения (Banners Warning ДС) по документам с отклонением цены от прайс-листа:
-     показываются в проверке, проведение не блокируют */
-  function priceWarnBanners(list) {
-    return priceWarnDocs(list).map(function (d) {
-      return warnBanner('Предупреждение — ' + d.t + ' № ' + d.n + ': ' + priceWarnText(d) + '. Проведение не блокируется.');
-    });
-  }
-
-  /* ── проверка в правой панели (страница-копия экрана без модального окна) ──
-     Состав тот же, что в окне проверки, но разложен на Expansion panel ДС: один тип документа —
-     одна панель, «Не будет проведено» — своя панель: заголовки обычные, причина в строке — красная (Status). */
-  function panelHost() { return document.querySelector('.app-rp[data-rp="check"]'); }
-
-  function expansionPanel(id, title, open, titleClass) {
-    var exp = el('div', 'ds-expansion' + (open ? ' ds-expansion--open' : ''));
-    var head = el('div', 'ds-expansion__header');
-    head.setAttribute('role', 'button');
-    head.setAttribute('tabindex', '0');
-    head.setAttribute('aria-expanded', open ? 'true' : 'false');
-    head.setAttribute('aria-controls', id);
-    head.appendChild(el('span', 'ds-expansion__title' + (titleClass ? ' ' + titleClass : ''), title));
-    var arrow = el('span', 'ds-expansion__arrow');
-    var icon = el('span', 'ds-icon-size ds-icon-size--5x');
-    var glyph = el('span', 'material-icons');
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.textContent = 'keyboard_arrow_down';
-    icon.appendChild(glyph);
-    arrow.appendChild(icon);
-    head.appendChild(arrow);
-    var content = el('div', 'ds-expansion__content');
-    content.id = id;
-    exp.appendChild(head);
-    exp.appendChild(content);
-    return { root: exp, content: content };
-  }
-  function toggleExpansion(head) {
-    var exp = head.closest('.ds-expansion');
-    if (!exp) return;
-    var open = !exp.classList.contains('ds-expansion--open');
-    exp.classList.toggle('ds-expansion--open', open);
-    head.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-  function panelRow(name, date, sum, fail, warn) {
-    var row = el('div', 'ds-table-content-row');
-    row.appendChild(dlgCell('mp-c-doc', name, fail, warn));
-    row.appendChild(dlgCell('mp-c-date', date));
-    row.appendChild(dlgCell('mp-c-sum', sum));
-    return row;
-  }
-  function closePanelCheck() {
-    var p = panelHost();
-    if (!p) return;
-    if (window.AppRightPanel) AppRightPanel.close('check'); else p.hidden = true;
-  }
-  function openPanelCheck() {
-    var sel = selectedDocs();
-    willPost = selectedPostable();
-    cannot = selectedBlocked()
-      .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
-    var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
-
-    var body = $('#panelBody');
-    body.innerHTML = '';
-    /* описание — первым блоком контента (в макете шапка popup только с заголовком) */
-    body.appendChild(el('p', 'mp-panel-desc ds-text-body-s-14-normal-regular',
-      'Будет проведено ' + willPost.length + ' из ' + sel.length + ' ' +
-      plural(sel.length, ['выбранного черновика', 'выбранных черновиков', 'выбранных черновиков']) +
-      ' на ' + fmt(total) + '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.'));
-
-    var groups = {};
-    willPost.forEach(function (d) { (groups[d.t] = groups[d.t] || []).push(d); });
-    var order = ['Приходная накладная', 'Расходная накладная', 'Внутреннее перемещение', 'Возврат поставщику', 'Возврат от покупателя', 'Акт списания', 'Акт реализации', 'Акт переработки', 'Акт приготовления', 'Акт разбора', 'Акт приема услуг', 'Акт оказания услуг', 'Инвентаризация'];
-    var names = Object.keys(groups).sort(function (a, b) {
-      var oa = Math.min.apply(null, groups[a].map(function (x) { return x.o; }));
-      var ob = Math.min.apply(null, groups[b].map(function (x) { return x.o; }));
-      return oa - ob || order.indexOf(a) - order.indexOf(b);
-    });
-
-    var host = el('div', 'ds-expansion-group-panel');
-    names.forEach(function (name, gi) {
-      var rows = groups[name];
-      var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
-      var p = expansionPanel('pg' + gi, name + ': ' + rows.length + ' шт. · ' + (sum ? fmt(sum) : '—'), true);
-      var tbl = el('div', 'mp-panel-tbl');
-      rows.forEach(function (d) {
-        tbl.appendChild(panelRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, priceWarnText(d)));
-      });
-      p.content.appendChild(tbl);
-      host.appendChild(p.root);
-    });
-    var mainSect = el('div', 'mp-dlg-sect');
-    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Будет проведено — ' + willPost.length));
-    /* предупреждения (не блокируют): отклонение цены от прайс-листа — под заголовком секции, над содержимым,
-       как в проверке с таблицами и в диалоге */
-    priceWarnBanners(willPost).forEach(function (b) { mainSect.appendChild(b); });
-    mainSect.appendChild(host);
-    if (willPost.length) body.appendChild(mainSect);
-
-    if (cannot.length) {
-      /* «Не будет проведено» — в том же формате, что и «Будет проведено»: Expansion panel по типам
-         документов, заголовки обычного цвета, в строках — причина (нет права / блокирующая проверка) */
-      var cgroups = {};
-      cannot.forEach(function (d) { (cgroups[d.t] = cgroups[d.t] || []).push(d); });
-      var cnames = Object.keys(cgroups).sort(function (a, b) {
-        var oa = Math.min.apply(null, cgroups[a].map(function (x) { return x.o; }));
-        var ob = Math.min.apply(null, cgroups[b].map(function (x) { return x.o; }));
-        return oa - ob || order.indexOf(a) - order.indexOf(b);
-      });
-      var wrap = el('div', 'ds-expansion-group-panel');
-      cnames.forEach(function (name, gi) {
-        var rows = cgroups[name];
-        var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
-        var p = expansionPanel('pcf' + gi, name + ': ' + rows.length + ' шт. · ' + (sum ? fmt(sum) : '—'), true);
-        var ft = el('div', 'mp-panel-tbl');
-        rows.forEach(function (d) {
-          ft.appendChild(panelRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
-            'Не будет проведён: ' + cannotWhy(d), priceWarnText(d)));
-        });
-        p.content.appendChild(ft);
-        wrap.appendChild(p.root);
-      });
-      var failSect = el('div', 'mp-dlg-sect');
-      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не будет проведено — ' + cannot.length));
-      /* подсказка относится к этому списку — сразу под заголовком секции, над панелями (гайд Banners: баннер над содержимым) */
-      failSect.appendChild(warnBanner());
-      failSect.appendChild(wrap);
-      body.appendChild(failSect);
-    }
-
-     $('#panelTotal').textContent = totalText(willPost.length, total);
-     var confirmBtn = $('#btnConfirmPanel');
-     confirmBtn.textContent = 'Провести: ' + willPost.length;
-     confirmBtn.disabled = !willPost.length;
-     confirmBtn.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
-    openPanelNow(0);
-  }
-
-  /* ── проверка в правой панели — вариант 1: содержимое прежнего попапа (таблицы с группами) ── */
-  function openPanelCheckV1() {
-     var sel = selectedDocs();
-     willPost = selectedPostable();
-     cannot = selectedBlocked()
-      .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
-    var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
-
-    var body = $('#panelBody');
-    body.innerHTML = '';
-    body.appendChild(el('p', 'mp-panel-desc ds-text-body-s-14-normal-regular',
-       'Будет проведено ' + willPost.length + ' из ' + sel.length + ' ' +
-       plural(sel.length, ['выбранного черновика', 'выбранных черновиков', 'выбранных черновиков']) +
-       ' на ' + fmt(total) + '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.'));
-
-    var groups = {};
-    willPost.forEach(function (d) { (groups[d.t] = groups[d.t] || []).push(d); });
-    var order = ['Приходная накладная', 'Расходная накладная', 'Внутреннее перемещение', 'Возврат поставщику', 'Возврат от покупателя', 'Акт списания', 'Акт реализации', 'Акт переработки', 'Акт приготовления', 'Акт разбора', 'Акт приема услуг', 'Акт оказания услуг', 'Инвентаризация'];
-    var names = Object.keys(groups).sort(function (a, b) {
-      var oa = Math.min.apply(null, groups[a].map(function (x) { return x.o; }));
-      var ob = Math.min.apply(null, groups[b].map(function (x) { return x.o; }));
-      return oa - ob || order.indexOf(a) - order.indexOf(b);
-    });
-
-    var mainSect = el('div', 'mp-dlg-sect');
-    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Будет проведено — ' + willPost.length));
-    priceWarnBanners(willPost).forEach(function (b) { mainSect.appendChild(b); });
-    var tbl = el('div', 'mp-dlg-tbl');
-    var mainHead = tableHead();
-    addToggleAll(mainHead);
-    tbl.appendChild(mainHead);
-    names.forEach(function (name, gi) {
-      var rows = groups[name];
-      var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
-      var key = 'g' + gi;
-      tbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
-      rows.forEach(function (d) {
-        tbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, key, priceWarnText(d)));
-      });
-    });
-    mainSect.appendChild(tbl);
-    if (willPost.length) body.appendChild(mainSect);
-
-    if (cannot.length) {
-      var failSect = el('div', 'mp-dlg-sect');
-      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не будет проведено — ' + cannot.length));
-      /* подсказка относится к этому списку — сразу под заголовком секции, над таблицей (гайд Banners: баннер над содержимым) */
-      failSect.appendChild(warnBanner());
-      var failTbl = el('div', 'mp-dlg-tbl');
-      var failHead = tableHead();
-      addToggleAll(failHead);
-      failTbl.appendChild(failHead);
-      var fgroups = {};
-      cannot.forEach(function (d) { (fgroups[d.t] = fgroups[d.t] || []).push(d); });
-      var fnames = Object.keys(fgroups).sort(function (a, b) {
-        var oa = Math.min.apply(null, fgroups[a].map(function (x) { return x.o; }));
-        var ob = Math.min.apply(null, fgroups[b].map(function (x) { return x.o; }));
-        return oa - ob || order.indexOf(a) - order.indexOf(b);
-      });
-      fnames.forEach(function (name, gi) {
-        var rows = fgroups[name];
-        var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
-        var key = 'f' + gi;
-        failTbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
-        rows.forEach(function (d) {
-          failTbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
-            'Не будет проведён: ' + cannotWhy(d), key, priceWarnText(d)));
-        });
-      });
-      failSect.appendChild(failTbl);
-      body.appendChild(failSect);
-    }
-
-    $('#panelTotal').textContent = totalText(willPost.length, total);
-    var confirmBtn = $('#btnConfirmPanel');
-    confirmBtn.textContent = 'Провести: ' + willPost.length;
-    confirmBtn.disabled = !willPost.length;
-    confirmBtn.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
-    openPanelNow(0);
-  }  /* организм app-right-panel подключает connect.js: на первом кадре его может ещё не быть — ждём его,
-     затем открываем панель и считаем верхнюю границу от контентной области (.frame) */
-  function openPanelNow(tries) {
-    if (window.AppRightPanel) {
-      /* панель живёт в макете экрана (.panel), а не в кадре контента: так она выпадает из правого края макета */
-      var hostPanel = document.getElementById('panel') || document.querySelector('.panel');
-      var p = panelHost();
-      var scrim = document.querySelector('.app-rp-scrim[data-rp-scrim="check"]');
-      if (hostPanel && p && p.parentElement !== hostPanel) hostPanel.appendChild(p);
-      if (hostPanel && scrim && scrim.parentElement !== hostPanel) hostPanel.appendChild(scrim);
-      syncPanelTop();
-      AppRightPanel.open('check');
-      /* раскладка таблиц после открытия: строки уже в ширине панели */
-      [60, 300].forEach(function (t) { setTimeout(function () { syncPanelTop(); alignDialogTables(); }, t); });
-      if (!window.__mpPanelResize) {
-        window.__mpPanelResize = true;
-        window.addEventListener('resize', function () {
-          if (!panelHost() || panelHost().hidden) return;
-          syncPanelTop();
-          alignDialogTables();
-        });
-      }
-      return;
-    }
-    if (tries < 40) { setTimeout(function () { openPanelNow(tries + 1); }, 50); return; }
-    var fallback = panelHost();
-    if (fallback) fallback.hidden = false;
-  }
   /* верх макета, его переполнение справа и видимые границы макета: панель не уходит ниже окна и не обрезается
      за правым краем; границы нужны диалогам — они открываются внутри макета, а не на всё окно */
   function syncPanelTop() {
@@ -2216,7 +1836,7 @@
     /* высота кадра — ровно видимая область окна; ds-review пишет свой inline-height (814 от макета 1920),
        поэтому ставим размер сами и с !important — иначе кадр и подвал вылезают за окно */
     hostPanel.style.setProperty('height', Math.max(0, Math.round(window.innerHeight - top - 24)) + 'px', 'important');
-    /* подвал страницы (организм app-page-footer) — fixed по границам кадра: слева — правый край левого
+    /* подвал страницы (molecules.documents.totals) — fixed по границам кадра: слева — правый край левого
        меню (левая граница .frame), справа — расстояние до правого края кадра; пересчёт при смене ширины */
     var frameEl0 = hostPanel.querySelector('.frame');
     var frameLeft = frameEl0 ? Math.max(0, Math.round(frameEl0.getBoundingClientRect().left)) : panelLeft;
@@ -2236,9 +1856,15 @@
      при переносе строк и смене экрана: пересчитываем границы макета и кадра по любому из них */
   var layoutObserver = null;
   var layoutObserved = [];
+  var layoutRaf = 0;
   function observeLayoutEl(el) {
     if (!el || typeof ResizeObserver === 'undefined') return;
-    if (!layoutObserver) layoutObserver = new ResizeObserver(function () { syncPanelTop(); });
+    /* syncPanelTop меняет размеры/разметку кадра — из колбэка ResizeObserver откладываем в rAF,
+       иначе Chrome ругается «ResizeObserver loop completed with undelivered notifications» */
+    if (!layoutObserver) layoutObserver = new ResizeObserver(function () {
+      if (layoutRaf) return;
+      layoutRaf = requestAnimationFrame(function () { layoutRaf = 0; syncPanelTop(); });
+    });
     if (layoutObserved.indexOf(el) >= 0) return;
     layoutObserved.push(el);
     layoutObserver.observe(el);
@@ -2250,88 +1876,6 @@
     observeLayoutEl(document.querySelector('.dsr-bar'));
     observeLayoutEl(document.querySelector('.dsr-chrome'));
     observeLayoutEl(document.querySelector('.mp-railbar'));
-  }
-
-  /* ── окно проверки ─────────────────────────────────────────────────────── */
-  function openCheck() {
-    var sel = selectedDocs();
-    willPost = selectedPostable();
-    cannot = selectedBlocked()
-      .sort(function (a, b) { return dateKey(a.d) < dateKey(b.d) ? -1 : (dateKey(a.d) > dateKey(b.d) ? 1 : 0); });
-    var total = willPost.reduce(function (a, d) { return a + d.s; }, 0);
-
-    $('#checkDesc').textContent = 'Будет проведено ' + willPost.length + ' из ' + sel.length + ' ' +
-      plural(sel.length, ['выбранного черновика', 'выбранных черновиков', 'выбранных черновиков']) +
-      ' на ' + fmt(total) + '.\nПорядок: сначала складские движения, затем акты услуг; внутри — по дате документа.';
-
-    var body = $('#checkBody');
-    body.innerHTML = '';
-
-    var groups = {};
-    willPost.forEach(function (d) { (groups[d.t] = groups[d.t] || []).push(d); });
-    var order = ['Приходная накладная', 'Расходная накладная', 'Внутреннее перемещение', 'Возврат поставщику', 'Возврат от покупателя', 'Акт списания', 'Акт реализации', 'Акт переработки', 'Акт приготовления', 'Акт разбора', 'Акт приема услуг', 'Акт оказания услуг', 'Инвентаризация'];
-    var names = Object.keys(groups).sort(function (a, b) {
-      var oa = Math.min.apply(null, groups[a].map(function (x) { return x.o; }));
-      var ob = Math.min.apply(null, groups[b].map(function (x) { return x.o; }));
-      return oa - ob || order.indexOf(a) - order.indexOf(b);
-    });
-
-    /* блок «Будет проведено»: заголовок + своя таблица */
-    var mainSect = el('div', 'mp-dlg-sect');
-    mainSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Будет проведено — ' + willPost.length));
-    priceWarnBanners(willPost).forEach(function (b) { mainSect.appendChild(b); });
-    var tbl = el('div', 'mp-dlg-tbl');
-    var mainHead = tableHead();
-    addToggleAll(mainHead);
-    tbl.appendChild(mainHead);
-    names.forEach(function (name, gi) {
-      var rows = groups[name];
-      var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
-      var key = 'g' + gi;
-      tbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
-      rows.forEach(function (d) {
-        tbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), null, key, priceWarnText(d)));
-      });
-    });
-    mainSect.appendChild(tbl);
-    if (willPost.length) body.appendChild(mainSect);
-
-    if (cannot.length) {
-      var failSect = el('div', 'mp-dlg-sect');
-      failSect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не будет проведено — ' + cannot.length));
-      /* подсказка относится к этому списку — сразу под заголовком секции, над таблицей (гайд Banners: баннер над содержимым) */
-      failSect.appendChild(warnBanner());
-      var failTbl = el('div', 'mp-dlg-tbl');
-      var failHead = tableHead();
-      addToggleAll(failHead);
-      failTbl.appendChild(failHead);
-      var fgroups = {};
-      cannot.forEach(function (d) { (fgroups[d.t] = fgroups[d.t] || []).push(d); });
-      var fnames = Object.keys(fgroups).sort(function (a, b) {
-        var oa = Math.min.apply(null, fgroups[a].map(function (x) { return x.o; }));
-        var ob = Math.min.apply(null, fgroups[b].map(function (x) { return x.o; }));
-        return oa - ob || order.indexOf(a) - order.indexOf(b);
-      });
-      fnames.forEach(function (name, gi) {
-        var rows = fgroups[name];
-        var sum = rows.reduce(function (a, d) { return a + d.s; }, 0);
-        var key = 'f' + gi;
-        failTbl.appendChild(groupRow(name, rows.length + ' шт.', sum ? fmt(sum) : '—', key));
-        rows.forEach(function (d) {
-          failTbl.appendChild(tRow(d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s),
-            'Не будет проведён: ' + cannotWhy(d), key, priceWarnText(d)));
-        });
-      });
-      failSect.appendChild(failTbl);
-      body.appendChild(failSect);
-    }
-
-    $('#checkTotal').textContent = totalText(willPost.length, total);
-    var confirmDlg = $('#btnConfirm');
-    confirmDlg.textContent = 'Провести: ' + willPost.length;
-    confirmDlg.disabled = !willPost.length;
-    confirmDlg.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
-    open('ovCheck');
   }
 
   /* ── прогон и сводка ───────────────────────────────────────────────────── */
@@ -2355,15 +1899,9 @@
       btnPost.disabled = runActive || noRights || counter() === 0;
       btnPost.title = postDisabledReason();
     }
-    ['btnConfirm', 'btnConfirmPanel'].forEach(function (id) {
-      var b = document.getElementById(id);
-      if (b) { b.disabled = runActive || !willPost.length; b.setAttribute('aria-disabled', (runActive || !willPost.length) ? 'true' : 'false'); }
-    });
   }
   function run() {
     if (runActive) return;                 /* повторное нажатие во время операции игнорируется */
-    closePanelCheck();
-    close('ovCheck');
     closeQuickPop();
     closePanelPop();
     closeColMenu();
@@ -2373,7 +1911,12 @@
     var batch = willPost.slice();
     var batchCannot = cannot.slice();
     var total = batch.length;
-    if (!total) return;
+    if (!total) {
+      /* проводить нечего: все выбранные — непроводимые (нет права / блокирующая проверка) —
+         сразу показываем итог «Проведено 0, не проведено N» с причинами */
+      if (batchCannot.length) finish([], undefined, batch, batchCannot);
+      return;
+    }
     runActive = true;
     runBatch = batch;
     unlockRunUi();
@@ -2413,8 +1956,8 @@
     batchCannot = batchCannot || cannot;
     /* после прогона список изменился — выбор пересобираем по оставшимся черновикам этой пачки */
     lastRunLeftovers = batch.concat(batchCannot)
-      .filter(function (d) { return d.st === 'draft' && checkable(d); })
-      .map(function (d) { return d.n; });
+      .filter(function (d) { return postCandidate(d); })
+      .map(function (d) { return d._uid; });
     clearSelection();
     render();
     var posted = batch.length - failed.length;
@@ -2423,29 +1966,20 @@
     var body = $('#sumBody');
     body.innerHTML = '';
     if (failed.length || batchCannot.length) {
-      /* как в окне проверки: заголовок раздела + своя таблица с шапкой колонок */
-      if (failed.length) {
-        var fsect = el('div', 'mp-dlg-sect');
-        fsect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не проведено при выполнении — ' + failed.length));
-        var ft = el('div', 'mp-dlg-tbl');
-        ft.appendChild(tableHead());
-        failed.forEach(function (f) {
-          ft.appendChild(tRow(f.d.t + ' № ' + f.d.n + ' · ' + f.d.rec, shortDate(f.d.d), fmt(f.d.s), 'Не проведён: ' + f.why, null, priceWarnText(f.d)));
-        });
-        fsect.appendChild(ft);
-        body.appendChild(fsect);
-      }
-      if (batchCannot.length) {
-        var csect = el('div', 'mp-dlg-sect');
-        csect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не проведено до запуска — ' + batchCannot.length));
-        var ct = el('div', 'mp-dlg-tbl');
-        ct.appendChild(tableHead());
-        batchCannot.forEach(function (d) {
-          ct.appendChild(tRow(d.t + ' № ' + d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), 'Не будет проведён: ' + cannotWhy(d), null, priceWarnText(d)));
-        });
-        csect.appendChild(ct);
-        body.appendChild(csect);
-      }
+      /* 18.12.2026: все непроведённые — в один блок «Не проведено» (без отдельных блоков
+         «при выполнении» и «до запуска»): заголовок раздела + одна таблица с шапкой колонок */
+      var sect = el('div', 'mp-dlg-sect');
+      sect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не проведено — ' + notDone));
+      var tbl = el('div', 'mp-dlg-tbl');
+      tbl.appendChild(tableHead());
+      failed.forEach(function (f) {
+        tbl.appendChild(tRow(f.d.t + ' № ' + f.d.n + ' · ' + f.d.rec, shortDate(f.d.d), fmt(f.d.s), 'Не проведён: ' + f.why, null, priceWarnText(f.d)));
+      });
+      batchCannot.forEach(function (d) {
+        tbl.appendChild(tRow(d.t + ' № ' + d.n + ' · ' + d.rec, shortDate(d.d), fmt(d.s), 'Не проведён: ' + cannotWhy(d), null, priceWarnText(d)));
+      });
+      sect.appendChild(tbl);
+      body.appendChild(sect);
     } else {
       body.appendChild(el('div', 'ds-text-body-s-14-normal-regular', 'Все документы проведены.'));
     }
@@ -2461,8 +1995,7 @@
     syncRunButtons();
   }
 
-  /* ── снекбар: ход прогона (complex) и результат (single) ───────────────── */
-  var snackTimer = null;
+  /* ── снекбар: ход прогона (complex) и результат (single) — molecules.base.snackbar ───── */
   /* прогон полосой Linear progress (состояние progressbar) вместо снекбара */
   var runProgressMode = false;
   function plural(n, forms) {
@@ -2487,47 +2020,34 @@
     host.hidden = false;
     return true;
   }
+  /* снекбар — молекула molecules.base.snackbar (разметка, таймер и иконка — в блоке);
+     id внутренних узлов сохранены, чтобы проверки прототипа находили те же элементы */
+  var SNACK_IDS = { box: 'snackBox', title: 'snackTitle', description: 'snackDesc', icon: 'snackIcon', progress: 'snackBar' };
+  function snackShow(cfg) {
+    var host = document.getElementById('snack');
+    if (!host || !window.Snackbar) return null;
+    cfg.ids = SNACK_IDS;
+    return window.Snackbar.show(host, cfg);
+  }
   function showSnackLoading(processed, total, posted) {
     if (runProgressMode && setRunProgress(processed, total, posted)) return;
-    var box = $('#snack');
-    if (!box) return;
-    clearTimeout(snackTimer);
     var p = total ? Math.round(processed / total * 100) : 0;
-    $('#snackBox').classList.remove('ds-snackbar--single');
-    $('#snackBox').classList.add('ds-snackbar--complex');
-    var icon = $('#snackIcon');
-    icon.textContent = 'autorenew';
-    icon.classList.add('mp-spin');
-    $('#snackTitle').textContent = 'Проведение документов';
-    var desc = $('#snackDesc');
-    desc.hidden = false;
-    desc.textContent = 'Обработано ' + processed + ' из ' + total + ' · проведено ' + posted + ' · ' + p + ' %';
-    var bar = $('#snackBar');
-    bar.hidden = false;
-    bar.style.width = p + '%';
-    box.classList.add('is-open');
+    snackShow({
+      kind: 'complex',
+      title: 'Проведение документов',
+      description: 'Обработано ' + processed + ' из ' + total + ' · проведено ' + posted + ' · ' + p + ' %',
+      progress: p, icon: 'autorenew', spin: true, duration: 0
+    });
   }
-  function showSnackResult(text, persist) {
-    var box = $('#snack');
-    if (!box) return;
-    clearTimeout(snackTimer);
-    $('#snackBox').classList.remove('ds-snackbar--complex');
-    $('#snackBox').classList.add('ds-snackbar--single');
-    var icon = $('#snackIcon');
-    icon.textContent = 'check_circle';
-    icon.classList.remove('mp-spin');
-    $('#snackTitle').textContent = text;
-    $('#snackDesc').hidden = true;
-    var bar = $('#snackBar');
-    bar.hidden = true;
-    bar.style.width = '0';
-    box.classList.add('is-open');
-    if (!persist) snackTimer = setTimeout(hideSnack, 5000);
+  function showSnackResult(text, persist, duration) {
+    snackShow({
+      kind: 'single', title: text, icon: 'check_circle', spin: false,
+      duration: persist ? 0 : (duration || 5000)
+    });
   }
   function hideSnack() {
-    clearTimeout(snackTimer);
-    var box = $('#snack');
-    if (box) box.classList.remove('is-open');
+    var host = document.getElementById('snack');
+    if (host && window.Snackbar) window.Snackbar.hide(host);
   }
 
   /* ── оверлеи ───────────────────────────────────────────────────────────── */
@@ -2600,6 +2120,9 @@
 
   function applyState(id, fromStory) {
     storyCancelRun();
+    /* проверки перед проведением нет (заказчик 20.12.2026: «Не будет проверки перед проведением вообще») —
+       старые ссылки ?state=check|panel открывают список */
+    if (id === 'check' || id === 'panel') id = 'plus';
     runProgressMode = id === 'progressbar';
     screenState = id;
     document.body.classList.toggle('mp-colfilter', id === 'colfilter');
@@ -2619,14 +2142,12 @@
     /* экран 7 «нет черновиков под фильтром»: показываем список без черновиков — фильтр «Статус: Проведён» */
     if (id === 'empty') filter.status = ['posted'];
     clearSelection();
-    /* демо-состояния проверки, прогона, сводки и «без права» показывают пачку из всех черновиков:
-       для них отмечаем доступные черновики программно (обычный список открывается без отметок) */
-    if (id === 'panel' || id === 'check' || id === 'progress' || id === 'progressbar' || id === 'summary' || id === 'norights') selectAllDrafts();
+    /* демо-состояния прогона, сводки и «без права» показывают пачку из всех документов списка:
+       для них отмечаем все строки программно (обычный список открывается без отметок) */
+    if (id === 'progress' || id === 'progressbar' || id === 'summary' || id === 'norights') selectAllDocs();
     closeColMenu();
     closeCreateMenu();
     closeColFilterMenu();
-    close('ovCheck', true);
-    closePanelCheck();
     closeFiltersPanel();
     close('ovSummary', true);
     hideSnack();
@@ -2634,11 +2155,7 @@
     if (runBox) runBox.hidden = true;
     render();
 
-    if (id === 'panel' && counter() && panelHost()) {
-      openPanelCheck();
-    } else if (id === 'check' && counter()) {
-      if (panelHost()) openPanelCheckV1(); else openCheck();
-    } else if ((id === 'progress' || id === 'progressbar') && counter()) {
+    if ((id === 'progress' || id === 'progressbar') && counter()) {
       /* кадр загрузки: снекбар ДС со счётчиком и полосой, без автозавершения; на время показа
          проведение считается активным — кнопка «Провести: N» недоступна */
       prepareRun();
@@ -3157,12 +2674,12 @@
     { ms: 2400,
       cue: 'Документы: накопившиеся черновики в списке',
       run: function () { storyReset(); } },
+    { ms: 3000,
+      cue: 'Отметить все документы чекбоксом шапки — «Выбрано: 26», «Провести: 26»',
+      run: function () { storySelectAll(); } },
     { ms: 3600,
-      cue: 'Отметить черновики чекбоксом шапки и проверить состав пачки',
-      run: function () { storySelectAll(); storyClick('#btnPost'); } },
-    { ms: 3400,
-      cue: 'Запуск проведения и прогресс по документам',
-      run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnConfirmPanel'); } },
+      cue: 'Запуск проведения сразу по кнопке «Провести: 26» — прогресс по документам',
+      run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnPost'); } },
     { ms: 3600,
       cue: 'Итог прогона: что проведено, что нет и почему',
       run: function (instant) {
@@ -3187,7 +2704,7 @@
       cue: 'Без права проведения кнопка недоступна',
       run: function () { applyState('norights', true); } },
     { ms: 3400,
-      cue: 'Выбор нескольких черновиков: 5 из 10 и «Провести: 5»',
+      cue: 'Выбор нескольких документов: 5 и «Провести: 5»',
       run: function () { storySelectSome(); } }
   ];
 
@@ -3205,16 +2722,16 @@
   /* прогон сценариев идёт на том же экране списка, что и остальные экраны копии: 1-й экран
      «Список документов — фильтр в шапке страницы» (state=plus), а не старый список с полосой быстрых фильтров */
   function storyReset() { storyCancelRun(); applyState('plus', true); }
-  /* конечное состояние реального прогона — та же сводка «Проведено 7, не проведено 3» */
+  /* конечное состояние реального прогона — та же сводка «Проведено 8, не проведено 3» */
   function storySummary() { storyCancelRun(); applyState('summary', true); }
-  /* отметить все черновики списка — как клик по чекбоксу в шапке (сценарии 2 и 9) */
-  function storySelectAll() { selectedIds = {}; selectAllDrafts(); render(); }
-  /* выбор нескольких черновиков: отмечаем все 10 и снимаем 5 (2 заблокированных, 1 с предупреждением
-     и 2 проводимых) — остаются 5 проводимых, в шапке «минус», кнопка «Провести: 5» */
+  /* отметить все документы списка — как клик по чекбоксу в шапке (сценарии 2 и 9) */
+  function storySelectAll() { selectedIds = {}; selectAllDocs(); render(); }
+  /* выбор нескольких документов: 5 проводимых черновиков (510007, 510265, 510044, 510004, 510090) —
+     в шапке «минус», «Выбрано: 5», кнопка «Провести: 5» */
   function storySelectSome() {
     storyReset();
-    storySelectAll();
-    ['510154', '510206', '510259', '510287', '510271'].forEach(function (id) { delete selectedIds[id]; });
+    selectedIds = {};
+    [0, 16, 19, 23, 24].forEach(function (uid) { selectedIds[uid] = true; });
     render();
   }
   /* кадр хода проведения: снекбар «Проведение документов · Обработано N из 8 · проведено K · P %» */
@@ -3527,15 +3044,6 @@
       return;
     }
 
-    var grp = e.target.closest('.mp-grp');
-    if (grp) { toggleGroup(grp); return; }
-
-    var expHead = e.target.closest('.ds-expansion__header');
-    if (expHead) { toggleExpansion(expHead); return; }
-
-    var toggleAllBtn = e.target.closest('.mp-dlg-toggleall');
-    if (toggleAllBtn) { toggleAllGroups(toggleAllBtn); return; }
-
     var closer = e.target.closest('[data-close]');
     if (closer) { close(closer.getAttribute('data-close')); return; }
     if (e.target.classList.contains('ds-backdrop')) {
@@ -3545,16 +3053,6 @@
   });
 
   document.addEventListener('keydown', function (e) {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('mp-grp')) {
-      e.preventDefault();
-      toggleGroup(e.target);
-      return;
-    }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('ds-expansion__header')) {
-      e.preventDefault();
-      toggleExpansion(e.target);
-      return;
-    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('th-filter')) {
       e.preventDefault();
       e.stopPropagation();
@@ -3582,7 +3080,7 @@
       closeCreateMenu();
       closeColFilterMenu();
       if (searchUi && !searchUi.field.hidden) { searchUi.reset(); clearSelection(); render(); }
-      ['ovCheck', 'ovSummary'].forEach(function (id) {
+      ['ovSummary'].forEach(function (id) {
         var o = document.getElementById(id);
         if (o && o.classList.contains('is-open')) close(id);
       });
@@ -3607,68 +3105,59 @@
     if (rz) hideResizeLine();
   });
 
-  /* «Провести: N» открывает всплывающую правую панель проверки (организм ДС app-right-panel);
-     по умолчанию — вариант с таблицами по типам документов (не Expansion panel);
-     если организма на странице нет — обычное модальное окно */
-  $('#btnPost').addEventListener('click', function () {
-    if (runActive || !counter() || noRights) return;
-    if (panelHost() && window.AppRightPanel) openPanelCheckV1(); else openCheck();
-  });
-  var btnClearSel = document.getElementById('btnClearSel');
-  if (btnClearSel) btnClearSel.addEventListener('click', function () {
-    if (runActive) return;
-    selectedIds = {};
-    render();
-    var ca = document.getElementById('checkAll');
-    if (ca && !ca.disabled) ca.focus();
-  });
-  var btnRefresh = document.getElementById('btnRefresh');
-  if (btnRefresh) btnRefresh.addEventListener('click', function () {
-    if (runActive) return;
-    storyPauseOnUser();
-    render();
-    showSnackResult('Список обновлён', false);
-    if (snackTimer) { clearTimeout(snackTimer); snackTimer = setTimeout(hideSnack, 2000); }
-  });
-  var tabActiveEl = document.getElementById('tabActive');
-  if (tabActiveEl) tabActiveEl.addEventListener('click', function () { switchTab('active'); });
-  var tabDeletedEl = document.getElementById('tabDeleted');
-  if (tabDeletedEl) tabDeletedEl.addEventListener('click', function () { switchTab('deleted'); });
-  /* чекбоксы строк: отметка/снятие ведёт в общий список выбранных и перерисовывает таблицу
-     (шапка, подсветка строки, счётчик, кнопка); фокус остаётся на том же чекбоксе — Tab и Пробел работают дальше */
-  var tbodyCheck = document.getElementById('tbody');
-  if (tbodyCheck) tbodyCheck.addEventListener('change', function (e) {
-    var t = e.target;
-    var id = t && t.getAttribute ? t.getAttribute('data-check-id') : null;
-    if (!id) return;
-    if (runActive) { render(); return; }
-    if (t.checked) selectedIds[id] = true; else delete selectedIds[id];
-    render();
-    var again = document.querySelector('#tbody input[data-check-id="' + id + '"]');
-    if (again) again.focus();
-  });
-  var btnConfirm = document.getElementById('btnConfirm');
-  if (btnConfirm) btnConfirm.addEventListener('click', run);
-  var btnConfirmPanel = document.getElementById('btnConfirmPanel');
-  if (btnConfirmPanel) btnConfirmPanel.addEventListener('click', run);
-  var btnPanelCancel = document.getElementById('btnPanelCancel');
-  if (btnPanelCancel) btnPanelCancel.addEventListener('click', closePanelCheck);
-
-  /* пока сообщение читают — не скрываем (правило Snackbar) */
-  var snackBox = document.getElementById('snack');
-  if (snackBox) {
-    snackBox.addEventListener('mouseenter', function () { clearTimeout(snackTimer); });
-    snackBox.addEventListener('mouseleave', function () { clearTimeout(snackTimer); snackTimer = setTimeout(hideSnack, 2000); });
+  /* ── привязка органов управления после отрисовки DSBlocks-хостов ───────── */
+  function bindSearchUi() {
+    /* «Провести: N» сразу запускает проведение выбранной пачки — проверки перед проведением нет
+       (заказчик 20.12.2026: «Не будет проверки перед проведением вообще»): прогресс → итоговая сводка */
+    var btnPost = document.getElementById('btnPost');
+    if (btnPost) btnPost.addEventListener('click', function () {
+      if (runActive || !counter() || noRights) return;
+      prepareRun();
+      if (!willPost.length && !cannot.length) {
+        /* выбраны только проведённые (или заблокированные в ЭДО) — повторно они не проводятся, это не ошибка */
+        var sel = selectedDocs();
+        var allPosted = sel.length > 0 && sel.every(function (d) { return d.st === 'posted'; });
+        showSnackResult(allPosted ? 'Все выбранные документы уже проведены — повторно они не проводятся.' : 'Нет документов для проведения.', false, 2500);
+        return;
+      }
+      run();
+    });
+    var btnClearSel = document.getElementById('btnClearSel');
+    if (btnClearSel) btnClearSel.addEventListener('click', function () {
+      if (runActive) return;
+      selectedIds = {};
+      render();
+      var ca = document.getElementById('checkAll');
+      if (ca && !ca.disabled) ca.focus();
+    });
+    var btnRefresh = document.getElementById('btnRefresh');
+    if (btnRefresh) btnRefresh.addEventListener('click', function () {
+      if (runActive) return;
+      storyPauseOnUser();
+      render();
+      showSnackResult('Список обновлён', false, 2000);
+    });
+    var tabsEl = document.getElementById('docTabs');
+    if (tabsEl) tabsEl.addEventListener('documents-tabs-change', function (e) {
+      switchTab(e.detail && e.detail.id);
+    });
+    /* чекбоксы строк: отметка/снятие ведёт в общий список выбранных и перерисовывает таблицу
+       (шапка, подсветка строки, счётчик, кнопка); фокус остаётся на том же чекбоксе — Tab и Пробел работают дальше */
+    var tbodyCheck = document.getElementById('tbody');
+    if (tbodyCheck) tbodyCheck.addEventListener('change', function (e) {
+      var t = e.target;
+      var id = t && t.getAttribute ? t.getAttribute('data-check-id') : null;
+      if (!id) return;
+      if (runActive) { render(); return; }
+      if (t.checked) selectedIds[id] = true; else delete selectedIds[id];
+      render();
+      var again = document.querySelector('#tbody input[data-check-id="' + id + '"]');
+      if (again) again.focus();
+    });
   }
 
-  /* панель ревью: смена экрана не перезагружает страницу — состояние применяем по событию */
-  document.addEventListener('dsreview:state', function (e) {
-    applyState((e.detail && e.detail.id) || 'default');
-  syncPanelTop();
-  });
-
   /* поиск в шапке: круглая Search XS раскрывается в поле Search S шириной 360 px
-     (по образцу организма app-header-content); ищет по всем полям строки и составу документа,
+     (molecules.documents.header-content); ищет по всем полям строки и составу документа,
      работает вместе с фильтрами */
   function initSearch() {
     var btn = document.querySelector('.hc__search');
@@ -3722,7 +3211,6 @@
     };
   }
 
-  initSearch();
   /* DS Hint недоступного чекбокса: наведение на неактивный чекбокс в колонке выбора (шапка и строки).
      При прокрутке подсказка прячется и не всплывает заново под неподвижным курсором, пока мышь не сдвинут */
   document.addEventListener('mouseover', function (e) {
@@ -3740,51 +3228,118 @@
   window.addEventListener('scroll', function () { hintScrollAt = Date.now(); hideCheckHint(); }, true);
   window.addEventListener('resize', hideCheckHint);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideCheckHint(); });
-  buildQuickFilters();
-  fitQuickFields();
-  buildPanelFilters();
-  var btnAllFilters = document.getElementById('btnAllFilters');
-  if (btnAllFilters) btnAllFilters.addEventListener('click', function (e) { e.stopPropagation(); openFiltersPanel(); });
-  var btnHeaderFilters = document.getElementById('btnHeaderFilters');
-  if (btnHeaderFilters) btnHeaderFilters.addEventListener('click', function (e) { e.stopPropagation(); openFiltersPanel(); });
-  var btnFiltersCancel = document.getElementById('btnFiltersCancel');
-  if (btnFiltersCancel) btnFiltersCancel.addEventListener('click', closeFiltersPanel);
-  var btnFiltersApply = document.getElementById('btnFiltersApply');
-  if (btnFiltersApply) btnFiltersApply.addEventListener('click', applyFiltersPanel);
-  var btnResetFilters = document.getElementById('btnResetFilters');
-  if (btnResetFilters) btnResetFilters.addEventListener('click', resetAllFilters);
-  var filtersPanelEl = filtersPanel();
-  if (filtersPanelEl) {
-    filtersPanelEl.addEventListener('app-rp-close', function () {
-      closePanelPop();
-      panelPending = pendingFromFilter();
-      updatePanelFields();
-    });
-  }
-  /* без ?state=… открывается экран 1 «Список документов — фильтр в шапке страницы» (state=plus) — первый экран макета */
-  var initial = (location.search.match(/[?&]state=([a-z]+)/) || [])[1] || window.__mpDefaultState || 'plus';
-  applyState(initial);
-  var scrollHost = document.querySelector('#panel .frame') || document.querySelector('.frame');
-  if (scrollHost) scrollHost.addEventListener('scroll', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
-  var tblScrollHost = document.getElementById('tbl');
-  if (tblScrollHost) tblScrollHost.addEventListener('scroll', function () { syncTableSticky(); syncTableHeader(); });
-  window.addEventListener('resize', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
-  /* прокрутка страницы к описанию под макетом: на время прокрутки прячем фиксированный подвал,
-     чтобы он не перекрывал текст */
-  window.addEventListener('scroll', function () {
-    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
-    document.body.classList.toggle('mp-doc-scrolled', y > 2);
-  }, { passive: true });
 
-  /* каркас страницы: переменные CSS для кадра (верх / перелив вправо) нужны на любом экране,
-     не только когда открыта правая панель — иначе кадр не знает, сколько ему высоты.
-     ds-review достраивает шапку/плашку после загрузки, поэтому пересчитываем ещё несколько раз */
-  syncPanelTop();
-  [0, 120, 400, 1000].forEach(function (t) { setTimeout(syncPanelTop, t); });
-  /* стили ДС подключает connect.js асинхронно — ширину селектов перемеряем, когда они готовы */
-  window.addEventListener('load', fitQuickFields);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQuickFields);
-  [0, 120, 400, 1000].forEach(function (t) { setTimeout(fitQuickFields, t); });
-  window.addEventListener('resize', syncPanelTop);
-  window.addEventListener('resize', layoutQuickFilters);
+  var booted = false;
+  var pendingState = null;
+
+  function applySearchBlocks() {
+    var headerHost = document.getElementById('docHeader');
+    if (headerHost && window.DocumentsHeaderContent) window.DocumentsHeaderContent.apply(headerHost, {
+      mode: 'journal',
+      actionOverrides: {
+        refresh: { style: 'neutral-outlined' },
+        filters: {
+          style: 'neutral-outlined', ariaLabel: 'Все фильтры', title: 'Все фильтры', hidden: true,
+          badge: { className: 'ds-badge ds-badge--point ds-badge--negative filter-dot', id: 'filterDotHeader', hidden: true }
+        },
+        create: { style: 'accent-filled' }
+      }
+    });
+    var tabsHost = document.getElementById('docTabs');
+    if (tabsHost && window.DocumentsTabsBar) window.DocumentsTabsBar.apply(tabsHost, {
+      profile: 'journal', counters: false, active: activeTab,
+      items: [
+        { id: 'active', elId: 'tabActive', label: 'Активные (0)' },
+        { id: 'deleted', elId: 'tabDeleted', label: 'Удалённые (0)' }
+      ]
+    });
+    var barHost = document.getElementById('tblBar');
+    if (barHost && window.DocumentsTableToolbar) window.DocumentsTableToolbar.apply(barHost, {
+      profile: 'journal',
+      primaryAction: { attrs: { 'aria-haspopup': 'dialog' } }
+    });
+    var footerHost = document.getElementById('tblFooter');
+    if (footerHost && window.DocumentsTotals) window.DocumentsTotals.apply(footerHost, { profile: 'journal', items: [] });
+    ensureRightPanels();
+  }
+
+  function bindFilterPanelUi() {
+    var btnAllFilters = document.getElementById('btnAllFilters');
+    if (btnAllFilters) btnAllFilters.addEventListener('click', function (e) { e.stopPropagation(); openFiltersPanel(); });
+    var btnHeaderFilters = document.getElementById('btnHeaderFilters');
+    if (btnHeaderFilters) btnHeaderFilters.addEventListener('click', function (e) { e.stopPropagation(); openFiltersPanel(); });
+    var btnFiltersCancel = document.getElementById('btnFiltersCancel');
+    if (btnFiltersCancel) btnFiltersCancel.addEventListener('click', closeFiltersPanel);
+    var btnFiltersApply = document.getElementById('btnFiltersApply');
+    if (btnFiltersApply) btnFiltersApply.addEventListener('click', applyFiltersPanel);
+    var btnResetFilters = document.getElementById('btnResetFilters');
+    if (btnResetFilters) btnResetFilters.addEventListener('click', resetAllFilters);
+    var filtersPanelEl = filtersPanel();
+    if (filtersPanelEl) {
+      filtersPanelEl.addEventListener('right-panel-close', function () {
+        closePanelPop();
+        panelPending = pendingFromFilter();
+        updatePanelFields();
+      });
+    }
+  }
+
+  function bootSearch() {
+    if (booted) return;
+    booted = true;
+    applySearchBlocks();
+    bindSearchUi();
+    bindFilterPanelUi();
+    initSearch();
+    buildQuickFilters();
+    fitQuickFields();
+    buildPanelFilters();
+    /* без ?state=… открывается экран 1 «Список документов — фильтр в шапке страницы» (state=plus) — первый экран макета */
+    var initial = pendingState || (location.search.match(/[?&]state=([a-z]+)/) || [])[1] || window.__mpDefaultState || 'plus';
+    applyState(initial);
+    /* после переноса страницы в кадр поле поиска остаётся открытым, но фокус не в нём */
+    if (document.activeElement && document.activeElement.classList.contains('hc-search__input')) document.activeElement.blur();
+    var scrollHost = document.querySelector('#panel .frame') || document.querySelector('.frame');
+    if (scrollHost) scrollHost.addEventListener('scroll', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
+    var tblScrollHost = document.getElementById('tbl');
+    if (tblScrollHost) tblScrollHost.addEventListener('scroll', function () { syncTableSticky(); syncTableHeader(); });
+    window.addEventListener('resize', function () { closeColMenu(); closeCreateMenu(); closeColFilterMenu(); hideResizeLine(); });
+    /* прокрутка страницы к описанию под макетом: на время прокрутки прячем фиксированный подвал,
+       чтобы он не перекрывал текст */
+    window.addEventListener('scroll', function () {
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      document.body.classList.toggle('mp-doc-scrolled', y > 2);
+    }, { passive: true });
+
+    /* каркас страницы: переменные CSS для кадра (верх / перелив вправо) нужны на любом экране,
+       не только когда открыта правая панель — иначе кадр не знает, сколько ему высоты.
+       ds-review достраивает шапку/плашку после загрузки, поэтому пересчитываем ещё несколько раз */
+    syncPanelTop();
+    [0, 120, 400, 1000].forEach(function (t) { setTimeout(syncPanelTop, t); });
+    /* стили ДС подключает connect.js асинхронно — ширину селектов перемеряем, когда они готовы */
+    window.addEventListener('load', fitQuickFields);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQuickFields);
+    [0, 120, 400, 1000].forEach(function (t) { setTimeout(fitQuickFields, t); });
+    window.addEventListener('resize', syncPanelTop);
+    window.addEventListener('resize', layoutQuickFilters);
+  }
+
+  /* панель ревью: смена экрана не перезагружает страницу — состояние применяем по событию */
+  document.addEventListener('dsreview:state', function (e) {
+    var id = (e.detail && e.detail.id) || 'default';
+    if (!booted) { pendingState = id; return; }
+    applyState(id);
+    syncPanelTop();
+  });
+
+  document.addEventListener('dsblocks:ready', bootSearch);
+  var bootPoll = setInterval(function () {
+    var h = document.getElementById('docHeader');
+    var b = document.getElementById('tblBar');
+    if (h && h.hasAttribute('data-hc-rendered') && b && b.hasAttribute('data-tt-rendered')) {
+      clearInterval(bootPoll);
+      bootSearch();
+    }
+  }, 40);
+  setTimeout(function () { clearInterval(bootPoll); bootSearch(); }, 4000);
 })();
