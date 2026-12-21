@@ -17,7 +17,7 @@
 <script src="../table-resize.js"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/VIT/Banners/groups.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 <script>window.DSR_NO_CHROME = true;</script>
-<script src="../../../Design-System/connect.js?v=4" defer></script>
+<script src="../../../Design-System/connect.js?v=4" data-blocks="molecules.base.page-grid" defer></script>
 <link rel="stylesheet" href="../../../Design-System/organisms/app-header-content/header-content.css?v=1">
 <script src="../../../Design-System/organisms/app-header-content/header-content.js?v=1" defer></script>
 <link rel="stylesheet" href="../../../Design-System/organisms/app-table-header-actions/table-header-actions.css?v=3">
@@ -29,9 +29,7 @@
      (20.10; остаются помощь и уведомления; сам организм не меняем) */
   .apph__store, .apph__tabs, .apph__pill, .apph__cal, .apph__search, .apph__mpill, .apph__mright { display: none !important; }
   html, body { font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif; }
-  .frame { padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); }
-  @media (max-width: 1160px) { .frame { padding: var(--ds-space-5x, 20px) var(--ds-space-4x, 16px) var(--ds-space-6x, 24px); } }
-  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
+  /* сетка страницы: поля 20/30/24 (≤1160 — 16 по бокам), шаг блоков 16, перед таблицей 8 — molecules.base.page-grid */
   .page [hidden] { display: none !important; }
   #groupView { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
   /* В списке: полоса →таблица — 8 (решение 14.10, как в эталоне Table), таблица→счётчик — 16. */

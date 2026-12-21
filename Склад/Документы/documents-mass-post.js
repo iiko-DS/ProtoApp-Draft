@@ -840,19 +840,17 @@
     var act = el('div', 'ds-table-header-cell c-actions');
     act.style.flex = '0 0 52px';
     act.style.width = '52px';
-    var btn = el('button', 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text');
-    btn.type = 'button';
+    /* как в демо Table_DS: шестерёнка — слот иконки 20 px (не кнопка 28), иначе ячейка шапки 44 вместо 36 */
+    var btn = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state mp-colsettings');
     btn.id = 'btnColSettings';
+    btn.setAttribute('role', 'button');
+    btn.setAttribute('tabindex', '0');
     btn.setAttribute('aria-label', 'Настройки столбцов');
     btn.setAttribute('aria-haspopup', 'menu');
     btn.setAttribute('title', 'Настройки столбцов');
-    var bi = el('span', 'ds-btn-icon__icon');
-    var bs = el('span', 'ds-icon-size ds-icon-size--5x');
     var bm = el('span', 'material-icons', 'settings');
     bm.setAttribute('aria-hidden', 'true');
-    bs.appendChild(bm);
-    bi.appendChild(bs);
-    btn.appendChild(bi);
+    btn.appendChild(bm);
     act.appendChild(btn);
     head.appendChild(act);
   }
@@ -2809,6 +2807,12 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'btnColSettings') {
+      e.preventDefault();
+      e.stopPropagation();
+      openColMenu(e.target);
+      return;
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('th-filter')) {
       e.preventDefault();
       e.stopPropagation();
