@@ -21,6 +21,38 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../_shared/kds-topbar.css">
 <style>
+  /* Тач-курсор ДС (как в мобильных макетах): внутри панели планшета системный курсор
+     скрыт, вместо него живой полупрозрачный синий кружок 44×44, следует за мышью;
+     при нажатии плотнее. Вне панели — обычный курсор. */
+  @media (hover: hover) and (pointer: fine) { .kds-view, .kds-view * { cursor: none !important; } }
+  .kds-touch {
+    position: fixed; left: 0; top: 0; width: 48px; height: 48px; border-radius: 50%;
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 9999; display: none;
+    background: color-mix(in srgb, var(--ds-palette-accent-500, #448aff) 22%, transparent);
+  }
+  .kds-touch--press { background: color-mix(in srgb, var(--ds-palette-accent-500, #448aff) 38%, transparent); }
+  /* Экранная клавиатура (как в стоп-листе, PB-8111): на терминале системной клавиатуры нет —
+     по тапу в поле поиска появляется стандартная андроидная раскладка планшета: четыре ряда
+     клавиш 52, нижний ряд [?123] [,] [RU/EN] [пробел] [.] [↵] */
+  .kds-kbd { position: absolute; left: 0; right: 0; bottom: 0; z-index: 15;
+    display: flex; flex-direction: column; gap: 8px; padding: 8px;
+    background: #212121; border-top: 1px solid var(--kds-line); }
+  .kds-kbd[hidden] { display: none; }
+  .kds-kbd__row { display: flex; gap: 6px; justify-content: center; }
+  .kds-kbd__k { flex: 1 1 0; min-width: 0; height: 52px; padding: 0 4px; border: 1px solid var(--ds-palette-neutral-500, #9e9e9e); border-radius: 8px;
+    background: var(--kds-btn); color: var(--kds-text);
+    font: 400 20px/28px 'Roboto', 'Helvetica Neue', Arial, sans-serif; letter-spacing: .5px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .kds-kbd__k:active { background: #4a4a52; }
+  .kds-kbd__k--act { flex: 1.6 1 0; background: #2e2e33; color: var(--kds-text-3); font-size: 16px; }
+  .kds-kbd__k--on { background: #fff; color: #121212; }
+  .kds-kbd__k--enter { flex: 1.6 1 0; background: var(--kds-ic-accent); color: #fff; }
+  .kds-kbd__k--space { flex: 4.2 1 0; }
+  .kds-kbd__k .material-icons { font-size: 22px; }
+  .kds-view--light .kds-kbd { background: #ffffff; }
+  .kds-view--light .kds-kbd__k--act { background: #ececec; color: var(--kds-text-3); }
+  .kds-view--light .kds-kbd__k:active { background: #d6d6d6; }
+  .kds-view--light .kds-kbd__k--on { background: #333333; color: #ffffff; }
 
   /* Страница занимает всё окно: сетка контент-контейнера — от краёв, как в макете */
   html, body { margin: 0; }
@@ -129,6 +161,9 @@
     touch-action: manipulation;
   }
   .kds-view [data-full] { cursor: pointer; }
+  /* вне планшета (рельс пунктов, панель ревью, комментарии) — обычный «палец» */
+  [data-step], .kds-rail__item, .kds-show-bar button, .dsr-restore,
+  [disabled], [aria-disabled="true"] { cursor: default; }
   .kds-board, .kds-posters { touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 
 
@@ -705,7 +740,7 @@
   /* ── Точка входа «План» в шапке (вариант А) и в подвале (вариант Б) ── */
   .kds-plan-entry { position: relative; }
   .kds-tb-states > .kds-plan-entry { margin-right: 20px; }
-  .kds-plan-entry::after { content: ''; position: absolute; inset: -10px -8px; }
+  .kds-plan-entry::after { content: ''; position: absolute; inset: -10px; }
   /* В мобильной вёрстке точки входа в план и индикатора нет (PB-8488 §2.1, PB-8536) */
   .kds-view--mob .kds-plan-entry,
   .kds-view--mob .kds-footer__btn--plan { display: none; }
@@ -855,8 +890,8 @@
   .plan-th-search-btn .material-icons { font-size: 24px; width: 24px; height: 24px; }
   .plan-th-search-btn:active { background: rgba(255, 255, 255, .08); }
   .plan-th-search-btn:focus-visible { outline: 2px solid var(--kds-ic-accent); outline-offset: -2px; }
-  .plan-th-search { display: none; flex: 1 1 auto; min-width: 0; width: auto; max-width: none; margin: 0 2px 0 4px; }
-  .plan-th--dish.is-search-open { padding: 0 6px 0 10px; }
+  .plan-th-search { display: none; flex: 1 1 auto; min-width: 0; width: auto; max-width: none; margin: 0; }
+  .plan-th--dish.is-search-open { padding: 0; }
   .plan-th--dish.is-search-open .plan-th-dish__label,
   .plan-th--dish.is-search-open .plan-th-search-btn { display: none; }
   .plan-th--dish.is-search-open .plan-th-search { display: flex; }
@@ -969,20 +1004,23 @@
         return copy;
       }).filter(function (r) { return Object.keys(r.cells).length > 0; });
     })();
-    /* Следующее 12-часовое окно (23:00–11:00 следующего дня): те же 5 строк,
-       позиции перенесены на +12 часов; «Маргарита» — пример позиции на 02:00. */
-    var PLAN_ROWS_NEXT = (function () {
-      var rows = PLAN_ROWS.map(function (r) {
-        var copy = JSON.parse(JSON.stringify(r)), cells = {};
-        Object.keys(r.cells).forEach(function (h) { cells[(+h + 12) % 24] = r.cells[h]; });
-        copy.cells = cells;
-        return copy;
-      });
-      rows.forEach(function (r) {
-        if (r.name === 'Маргарита' && r.size === '30 см') r.cells = { 2: 5 };
-      });
-      return rows;
-    })();
+    /* Следующее 12-часовое окно (23:00–11:00 следующего дня) — ночной и утренний план:
+       другие часы и количества, а не те же дневные числа, сдвинутые на +12 часов. */
+    var PLAN_ROWS_NEXT = [
+      { name: 'Маргарита', size: '30 см', kitchen: 'Пицца', color: '#ffab40', cells: { 0: 2 } },
+      { name: 'Пицца от шефа маленькая', size: 'маленькая', sizeInName: true, kitchen: 'Пицца', color: '#ffab40', cells: { 23: 1, 1: 2 } },
+      { name: 'Салат с морепродуктами', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 10: 1 } },
+      { name: 'Бургер', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 2: 1 } },
+      { name: 'Цезарь', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 9: 2 } }
+    ];
+    /* Окно «Завтра · 11:00–23:00» — другой план на день: и часы, и количества другие. */
+    var PLAN_ROWS_TOMORROW = [
+      { name: 'Маргарита', size: '30 см', kitchen: 'Пицца', color: '#ffab40', cells: { 12: 2, 14: 3 } },
+      { name: 'Пицца от шефа маленькая', size: 'маленькая', sizeInName: true, kitchen: 'Пицца', color: '#ffab40', cells: { 17: 1, 19: 1 } },
+      { name: 'Салат с морепродуктами', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 11: 2 } },
+      { name: 'Бургер', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 13: 2, 14: 2 } },
+      { name: 'Цезарь', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 18: 1 } }
+    ];
     var PLAN_ROWS_UPDATED = (function () {
       var rows = JSON.parse(JSON.stringify(PLAN_ROWS));
       rows.push({ name: 'Креветки', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 16: 1 } });
@@ -1023,6 +1061,47 @@
       { name: 'Котлета по-киевски', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 17: 2, 18: 1, 19: 2 } },
       { name: 'Десерт дня', size: '', kitchen: 'Холодный цех', color: null, cells: { 15: 3 } }
     ];
+    /* Окно «Сегодня → завтра · 23:00–11:00» для плотной таблицы — ночной и утренний план:
+       меньше строк, другие блюда и количества (завтраки, выпечка, горячие напитки), а не сдвиг дневных чисел. */
+    var PLAN_ROWS_DENSE_NIGHT = [
+      { name: 'Маргарита', size: '30 см', kitchen: 'Пицца', color: '#ffab40', cells: { 0: 2, 1: 1 } },
+      { name: 'Маргарита', size: '40 см', kitchen: 'Пицца', color: '#ffab40', cells: { 2: 1 } },
+      { name: 'Пицца от шефа маленькая', size: 'маленькая', sizeInName: true, kitchen: 'Пицца', color: '#ffab40', cells: { 23: 1, 9: 2 } },
+      { name: 'Бургер', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 3: 1 } },
+      { name: 'Салат Цезарь', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 8: 2 } },
+      { name: 'Салат Цезарь', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 10: 1 } },
+      { name: 'Салат с морепродуктами', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 23: 1 } },
+      { name: 'Паста карбонара', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 1: 1 } },
+      { name: 'Креветки', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 0: 2 } },
+      { name: 'Кальмары', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 23: 1 } },
+      { name: 'Морс ягодный 1 л.', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 23: 2, 8: 3 } },
+      { name: 'Чай', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 7: 1, 9: 2 } },
+      { name: 'Кофе', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 7: 40, 8: 60, 9: 30 } },
+      { name: 'Вода питьевая 0,5 л.', size: '', kitchen: 'Холодный цех', color: null, cells: { 0: 2, 6: 1 } },
+      { name: 'Фокачча', size: '', kitchen: 'Пицца', color: '#ffab40', cells: { 9: 4 } },
+      { name: 'Лимонад', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 23: 1, 8: 1.5 } },
+      { name: 'Сырники', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 8: 3, 9: 5 } },
+      { name: 'Каша рисовая', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 8: 6, 9: 4 } },
+      { name: 'Десерт дня', size: '', kitchen: 'Холодный цех', color: null, cells: { 10: 2 } },
+      { name: 'Сэндвич с курицей', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 10: 3 } }
+    ];
+    /* Окно «Завтра · 11:00–23:00» для плотной таблицы — другой день: количества × коэффициент,
+       часть часов сдвинута на час, каждая седьмая строка убрана (26 строк). Детерминированно,
+       чтобы при переключении окна данные были другими, а не теми же, что в «Сегодня». */
+    var PLAN_ROWS_DENSE_TOMORROW = (function () {
+      var factors = [1.5, 0.5, 2, 0.75, 1.25];
+      return PLAN_ROWS_DENSE.filter(function (r, i) { return i % 7 !== 6; }).map(function (r, i) {
+        var copy = JSON.parse(JSON.stringify(r)), cells = {}, f = factors[i % factors.length], shift = (i % 3) - 1;
+        var hs = Object.keys(r.cells || {}).map(Number);
+        /* сдвиг часа — только если вся строка остаётся в окне 11:00–23:00, без наложений */
+        if (Math.min.apply(null, hs) + shift < 11 || Math.max.apply(null, hs) + shift > 23) shift = 0;
+        Object.keys(r.cells || {}).forEach(function (h) {
+          cells[+h + shift] = Math.round(r.cells[h] * f * 4) / 4;
+        });
+        copy.cells = cells;
+        return copy;
+      });
+    })();
     var PLAN_ROWS_NOCOLOR = (function () {
       var r = JSON.parse(JSON.stringify(PLAN_ROWS));
       r.forEach(function (x) { if (x.name === 'Цезарь') x.color = null; });
@@ -1059,6 +1138,21 @@
       { name: 'Салат Цезарь', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 11: 2, 13: 1 } },
       { name: 'Салат Цезарь', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 11: 1, 14: 1 } },
       { name: 'Салат с морепродуктами', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 11: 1.25 } }
+    ];
+    /* Окна «23:00–11:00» и «Завтра · 11:00–23:00» для экрана цехов — свои количества и часы */
+    var PLAN_ROWS_KITCHENS_NIGHT = [
+      { name: 'Маргарита', size: '30 см', kitchen: 'Пицца', color: '#ffab40', cells: { 0: 1 } },
+      { name: 'Бургер', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 2: 1 } },
+      { name: 'Салат Цезарь', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 9: 1 } },
+      { name: 'Салат Цезарь', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 10: 1 } },
+      { name: 'Салат с морепродуктами', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 23: 1 } }
+    ];
+    var PLAN_ROWS_KITCHENS_TOMORROW = [
+      { name: 'Маргарита', size: '30 см', kitchen: 'Пицца', color: '#ffab40', cells: { 12: 2, 14: 3 } },
+      { name: 'Бургер', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 13: 2 } },
+      { name: 'Салат Цезарь', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 11: 1, 14: 2 } },
+      { name: 'Салат Цезарь', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 12: 1 } },
+      { name: 'Салат с морепродуктами', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 12: 2.5 } }
     ];
     var PLAN_ROWS_HOT = PLAN_ROWS_KITCHENS.filter(function (r) { return r.kitchen === 'Горячий цех'; })
       .map(function (r) { return JSON.parse(JSON.stringify(r)); });
@@ -1640,11 +1734,30 @@
         return copy;
       });
     }
+    /* Данные другого 12-часового окна: у каждого окна свой план (блюда, часы, количества),
+       а не тот же набор, сдвинутый по часам. Для прочих наборов (прогоны, обновлённые данные) —
+       сдвиг часов и пересчёт количеств, чтобы данные тоже отличались от исходного окна. */
+    function planRowsOtherWindow(baseRows, windowIndex) {
+      var night = windowIndex % 2 === 1;
+      var shift = night ? 12 : 24, f = night ? 0.5 : 1.5;
+      return (baseRows || []).map(function (r) {
+        var copy = JSON.parse(JSON.stringify(r)), cells = {};
+        Object.keys(r.cells || {}).forEach(function (h) {
+          cells[((+h + shift) % 24 + 24) % 24] = Math.round(r.cells[h] * f * 4) / 4;
+        });
+        copy.cells = cells;
+        return copy;
+      });
+    }
     function planRowsForWindow(baseRows, windowIndex) {
       if (!baseRows) return [];
-      if ((windowIndex || 0) % 2 === 0) return baseRows;
-      if (baseRows === PLAN_ROWS) return PLAN_ROWS_NEXT;
-      return shiftPlanRows(baseRows, 12);
+      var w = windowIndex || 0;
+      if (w === 0) return baseRows;
+      var night = w % 2 === 1;
+      if (baseRows === PLAN_ROWS) return night ? PLAN_ROWS_NEXT : PLAN_ROWS_TOMORROW;
+      if (baseRows === PLAN_ROWS_DENSE) return night ? PLAN_ROWS_DENSE_NIGHT : PLAN_ROWS_DENSE_TOMORROW;
+      if (baseRows === PLAN_ROWS_KITCHENS) return night ? PLAN_ROWS_KITCHENS_NIGHT : PLAN_ROWS_KITCHENS_TOMORROW;
+      return planRowsOtherWindow(baseRows, w);
     }
     function planWindowRangeShort(cfg) {
       var fmt = (cfg && cfg.timeFormat) || '24';
@@ -1844,7 +1957,8 @@
       if (cfg.headCap) cls += ' kds-view--plan-headcap';
       return '<div class="' + cls + '" style="width:' + w + 'px;height:' + h + 'px">' +
         '<div class="kds-zoom">' + planTopbarHtml(cfg) +
-        '<div class="plan-body">' + planBodyHtml(cfg) + '</div>' + planFooterHtml() + '</div></div>';
+        '<div class="plan-body">' + planBodyHtml(cfg) + '</div>' +
+        '<div class="kds-kbd" data-plan-kbd hidden></div>' + planFooterHtml() + '</div></div>';
     }
     function planMobViewHtml(cfg, w, h) {
       return '<div class="kds-view kds-view--plan-mob" style="width:' + w + 'px;height:' + h + 'px">' +
@@ -2173,7 +2287,7 @@
       var view = shell.querySelector('.kds-view');
       RT.curId = 'story'; RT.view = view; RT.layer = view ? view.querySelector('.kds-zoom') : null; RT.cfg = built.cfg;
       if (view) {
-        bindTips(view); bindPan(view); bindPlanScroll(view); bindInteractive(view);
+        bindTips(view); bindPan(view); bindPlanScroll(view); bindInteractive(view); bindTouchDot(view);
         view.addEventListener('pointerdown', function () { storyPauseManual(); }, true);
       }
       RT.hist = []; RT.filter = restoreCtx ? null : (built.cfg.filterPre || null);
@@ -2286,6 +2400,7 @@
         bindVScroll(RT.view);
         bindPlanScroll(RT.view);
         bindInteractive(RT.view);
+        bindTouchDot(RT.view);
       }
       sortBoard();
       RT.CNT0 = null;
@@ -3293,12 +3408,116 @@
       thumb.addEventListener('pointercancel', end);
     }
 
+    /* Тач-курсор ДС: внутри панели планшета системный курсор скрыт (CSS), за мышью
+       ходит полупрозрачный синий кружок 44×44; при нажатии — плотнее */
+    function bindTouchDot(view) {
+      if (!view) return;
+      if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      var dot = view.querySelector('.kds-touch');
+      if (!dot) {
+        dot = document.createElement('div');
+        dot.className = 'kds-touch';
+        view.appendChild(dot);
+      }
+      var place = function (e) {
+        dot.style.left = e.clientX + 'px';
+        dot.style.top = e.clientY + 'px';
+        dot.style.display = 'block';
+      };
+      view.addEventListener('pointermove', place, { passive: true });
+      view.addEventListener('pointerenter', place, { passive: true });
+      view.addEventListener('pointerdown', function (e) { place(e); dot.classList.add('kds-touch--press'); }, { passive: true });
+      view.addEventListener('pointerup', function () { dot.classList.remove('kds-touch--press'); }, { passive: true });
+      view.addEventListener('pointerleave', function () {
+        dot.style.display = 'none';
+        dot.classList.remove('kds-touch--press');
+      }, { passive: true });
+    }
+
+    /* ── Экранная клавиатура поиска (как в стоп-листе, PB-8111): на терминале системной
+          клавиатуры нет — тап в поле поиска открывает стандартную андроидную раскладку
+          планшета; клавиши пишут в поле и сразу фильтруют таблицу ── */
+    var PLAN_KBD_ROWS = {
+      ru: [
+        ['й','ц','у','к','е','н','г','ш','щ','з','х','ъ'],
+        ['ф','ы','в','а','п','р','о','л','д','ж','э'],
+        ['Shift','я','ч','с','м','и','т','ь','б','ю','Backspace'],
+        ['123',',','Lang','Space','.','Enter']
+      ],
+      en: [
+        ['q','w','e','r','t','y','u','i','o','p'],
+        ['a','s','d','f','g','h','j','k','l'],
+        ['Shift','z','x','c','v','b','n','m','Backspace'],
+        ['123',',','Lang','Space','.','Enter']
+      ],
+      num: [
+        ['1','2','3','4','5','6','7','8','9','0'],
+        ['-','/',':',';','(',')','₽','&','@','"'],
+        ['.',',','?','!','=','_','#','+','*','Backspace'],
+        ['ABC',',','Space','.','Enter']
+      ]
+    };
+    function planKbdEl(view) { return view && view.querySelector ? view.querySelector('[data-plan-kbd]') : null; }
+    function planKbdRowHtml(row, layer, shift) {
+      return '<div class="kds-kbd__row">' + row.map(function (k) {
+        if (k === 'Shift') return '<button class="kds-kbd__k kds-kbd__k--act' + (shift ? ' kds-kbd__k--on' : '') + '" type="button" data-plan-kb="Shift" aria-label="Заглавные"><span class="material-icons">keyboard_capslock</span></button>';
+        if (k === 'Backspace') return '<button class="kds-kbd__k kds-kbd__k--act" type="button" data-plan-kb="Backspace" aria-label="Стереть"><span class="material-icons">backspace</span></button>';
+        if (k === 'Enter') return '<button class="kds-kbd__k kds-kbd__k--enter" type="button" data-plan-kb="Enter" aria-label="Готово"><span class="material-icons">keyboard_return</span></button>';
+        if (k === 'Space') return '<button class="kds-kbd__k kds-kbd__k--space" type="button" data-plan-kb="Space" aria-label="Пробел"></button>';
+        if (k === '123' || k === 'ABC') return '<button class="kds-kbd__k kds-kbd__k--act" type="button" data-plan-kb="' + k + '">' + k + '</button>';
+        if (k === 'Lang') return '<button class="kds-kbd__k kds-kbd__k--act" type="button" data-plan-kb="Lang">' + (layer === 'en' ? 'RU' : 'EN') + '</button>';
+        var ch = (layer === 'num' ? k : (shift ? k.toUpperCase() : k));
+        return '<button class="kds-kbd__k" type="button" data-plan-kb="' + esc(ch) + '">' + esc(ch) + '</button>';
+      }).join('') + '</div>';
+    }
+    function planKbdRender(view) {
+      var el = planKbdEl(view);
+      if (!el) return;
+      var layer = RT.kbLayer || 'ru', shift = !!RT.kbShift;
+      el.innerHTML = (PLAN_KBD_ROWS[layer] || PLAN_KBD_ROWS.ru).map(function (r) { return planKbdRowHtml(r, layer, shift); }).join('');
+    }
+    function planKbdShow(view) {
+      var el = planKbdEl(view);
+      if (!el) return;
+      if (el.hidden) { el.hidden = false; planKbdRender(view); }
+    }
+    function planKbdHide(view) {
+      var el = planKbdEl(view);
+      if (el) el.hidden = true;
+    }
+    function planKbdKey(view, k) {
+      var s = RT.kbTarget && RT.kbTarget.isConnected ? RT.kbTarget : (view ? view.querySelector('[data-plan-search]') : null);
+      if (!s) return;
+      var layer = RT.kbLayer || 'ru';
+      if (k === 'Enter') { planKbdHide(view); s.blur(); return; }
+      if (k === 'Shift') { RT.kbShift = !RT.kbShift; planKbdRender(view); return; }
+      if (k === 'Lang') { RT.kbLang = RT.kbLang === 'en' ? 'ru' : 'en'; RT.kbLayer = RT.kbLang; RT.kbShift = false; planKbdRender(view); return; }
+      if (k === '123') { RT.kbLayer = 'num'; RT.kbShift = false; planKbdRender(view); return; }
+      if (k === 'ABC') { RT.kbLayer = RT.kbLang || 'ru'; planKbdRender(view); return; }
+      var v = s.value || '';
+      if (k === 'Backspace') v = v.slice(0, -1);
+      else if (k === 'Space') v = v + ' ';
+      else v = v + k;
+      s.value = v;
+      s.dispatchEvent(new Event('input', { bubbles: true }));
+      if (RT.kbShift && layer !== 'num') { RT.kbShift = false; planKbdRender(view); }
+    }
+
     /* ── Один делегированный обработчик на весь экран ── */
     function bindInteractive(view) {
       if (!view) return;
       view.addEventListener('click', function (e) {
         var t = e.target;
         if (!t || !t.closest) return;
+        var planKb = t.closest('[data-plan-kb]');
+        if (planKb) { e.preventDefault(); planKbdKey(view, planKb.getAttribute('data-plan-kb')); return; }
+        /* Поле поиска уже в фокусе (клавиатуру закрыли клавишей «Готово», фокус остался) —
+           повторный тап по полю снова открывает клавиатуру */
+        var srchBox = t.closest('.kds-ssearch');
+        if (srchBox) {
+          var srchInp = srchBox.querySelector('[data-plan-search]');
+          if (srchInp && document.activeElement === srchInp) planKbdShow(view);
+        }
         var planClear = t.closest('[data-plan-search-clear]');
         if (planClear) {
           e.stopPropagation();
@@ -3318,6 +3537,7 @@
             var openBtn = hdClose.querySelector('[data-plan-search-open]');
             if (openBtn) openBtn.focus();
           }
+          planKbdHide(view);
           return;
         }
         var planSearchOpen = t.closest('[data-plan-search-open]');
@@ -3337,6 +3557,7 @@
           if (hsInp) hsInp.value = '';
           applyPlanSearch(view, '');
           hdOpenSearch.classList.remove('is-search-open');
+          planKbdHide(view);
         }
         var planOpen = t.closest('[data-plan="open"]');
         if (planOpen) { e.stopPropagation(); handlePlanOpen(); return; }
@@ -3377,7 +3598,13 @@
           orderAction(cardEl.getAttribute('data-cid'));
           return;
         }
+        if (!t.closest('[data-plan-kbd]') && !t.closest('.kds-ssearch')) planKbdHide(view);
         closePop();
+      });
+      view.addEventListener('focusin', function (e) {
+        /* Тап в поле поиска — экранная клавиатура: на терминале системной нет */
+        var t = e.target;
+        if (t && t.matches && t.matches('[data-plan-search]')) { RT.kbTarget = t; planKbdShow(view); }
       });
       view.addEventListener('input', function (e) {
         var t = e.target;
@@ -3385,6 +3612,7 @@
       });
       view.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
+          planKbdHide(view);
           var s = e.target;
           if (s && s.matches && s.matches('[data-plan-search]')) {
             if (s.value) { s.value = ''; applyPlanSearch(view, ''); }
@@ -3511,6 +3739,7 @@
         planWindowRangeShort: planWindowRangeShort,
         planWindowRangeText: planWindowRangeText,
         shiftPlanRows: shiftPlanRows,
+        planRowsForWindow: planRowsForWindow,
         planRowTotal: planRowTotal,
         planSortedRows: planSortedRows,
         inWindow: inWindow,

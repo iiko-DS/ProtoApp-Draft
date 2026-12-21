@@ -146,6 +146,9 @@ async function main() {
   await b.cdp.send('Runtime.enable');
   await b.cdp.send('Log.enable');
   await b.cdp.send('Network.enable');
+  /* headless-окно не в фокусе ОС: без эмуляции фокуса focus/focusin не приходят, а на них
+     держится экранная клавиатура поиска (тап в поле → клавиатура) */
+  await b.cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await b.goto('about:blank', 100); drainErrors();
 
   // ── 1. Реестр состояний: layouts.js ↔ SCREENS ↔ SCREEN_ORDER ↔ DOC ──
@@ -421,6 +424,10 @@ async function main() {
     parseFloat(compBase.btn.afTop || '0') <= -10 && parseFloat(compBase.btn.afBottom || '0') <= -10,
     JSON.stringify({ sort: [Math.round(comp.sort.width), Math.round(comp.sort.height)], backH: Math.round(comp.back.height), entry: compBase.btn }));
   check('a11y', 'Нет зависимости от hover: сортировка и возврат — кнопки с click/active/focus', comp.sort.height > 0 && comp.back.height > 0);
+  const touchCur = await evalJson(`(() => { const v = document.querySelector('.kds-view'); const d = v ? v.querySelector('.kds-touch') : null; const btn = v ? v.querySelector('button') : null; const ds = d ? getComputedStyle(d) : null; return { dot: !!d, cursorView: v ? getComputedStyle(v).cursor : null, cursorBtn: btn ? getComputedStyle(btn).cursor : null, size: ds ? [ds.width, ds.height] : null, radius: ds ? ds.borderRadius : null, hidden: ds ? ds.display : null }; })()`);
+  check('a11y', 'Тач-курсор ДС как в Grid/TechCard/Labels: внутри панели системный курсор скрыт (cursor:none у кадра и кнопок), за мышью — кружок .kds-touch 48×48 (скрыт до движения)',
+    touchCur.dot && touchCur.cursorView === 'none' && touchCur.cursorBtn === 'none' && touchCur.size && touchCur.size[0] === '48px' && touchCur.size[1] === '48px' && touchCur.radius === '50%' && touchCur.hidden === 'none',
+    JSON.stringify(touchCur));
   // клавиатурная сортировка
   await goto(`${baseUrl}?state=plan`, 400);
   await b.eval(`document.querySelector('[data-plan-sort]').focus()`);
@@ -472,28 +479,46 @@ async function main() {
 
   // ── 4.5. Постраничная навигация по 12-часовым окнам (стрелки ←/→) ──
   await goto(`${baseUrl}?state=plan`, 450);
-  let pg0 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], day: document.querySelectorAll('.plan-col--day').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, nowHead: document.querySelectorAll('.plan-th--now').length, nowCells: document.querySelectorAll('.plan-cell--now').length }; })()`);
+  const pgRowProbe = `(() => { const row = [...document.querySelectorAll('.plan-row')].find(r => r.getAttribute('data-plan-title') === 'Маргарита 30 см'); const cells = row ? [...row.querySelectorAll('.plan-cell--num')].map(c => c.textContent.trim()) : []; return { vals: cells, total: row ? row.querySelector('.plan-total').textContent.trim() : null }; })()`;
+  let pg0 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], day: document.querySelectorAll('.plan-col--day').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, nowHead: document.querySelectorAll('.plan-th--now').length, nowCells: document.querySelectorAll('.plan-cell--now').length, rows: document.querySelectorAll('.plan-row').length }; })()`);
+  pg0 = Object.assign(pg0, await evalJson(pgRowProbe));
   await clickReal('[data-plan-page="1"]');
-  let pg1 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); const row = [...document.querySelectorAll('.plan-row')].find(r => r.getAttribute('data-plan-title') === 'Маргарита 30 см'); const cells = row ? [...row.querySelectorAll('.plan-cell--num')].map(c => c.textContent.trim()) : []; return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], vals: cells, day: document.querySelectorAll('.plan-col--day').length, nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, nextDisabled: document.querySelector('[data-plan-page="1"]').disabled }; })()`);
+  let pg1 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], day: document.querySelectorAll('.plan-col--day').length, nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, nextDisabled: document.querySelector('[data-plan-page="1"]').disabled, rows: document.querySelectorAll('.plan-row').length }; })()`);
+  pg1 = Object.assign(pg1, await evalJson(pgRowProbe));
   await clickReal('[data-plan-sort]');
   let pg1Sort = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { first: ths[0], last: ths[11], sort: document.querySelector('.plan-th--total').getAttribute('aria-sort'), title: document.querySelector('.plan-windowcap__l').textContent }; })()`);
   await clickReal('[data-plan-sort]');
   await clickReal('[data-plan-page="1"]');
-  let pg2 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled }; })()`);
+  let pg2 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, rows: document.querySelectorAll('.plan-row').length }; })()`);
+  pg2 = Object.assign(pg2, await evalJson(pgRowProbe));
   await clickReal('[data-plan-page="-1"]');
   await clickReal('[data-plan-page="-1"]');
   let pgBack = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled }; })()`);
-  check('interactions', 'Стрелка →: с 11:15 открывается окно 23:00–11:00 следующего дня, видны данные следующего окна и линия смены суток; сортировка не сбрасывает окно',
-    pg0.title === 'Сегодня · 11:00–23:00' && pg0.prevDisabled && pg0.day === 0 && pg0.nowHead === 1 && pg0.nowCells === 30 &&
+  pgBack = Object.assign(pgBack, await evalJson(pgRowProbe));
+  check('interactions', 'Стрелка →: с 11:15 открывается окно 23:00–11:00 следующего дня, данные ДРУГИЕ (ночной план: 20 строк вместо 30, «Маргарита 30 см» — 2 в 00:00 и 1 в 01:00, итог 3 вместо 26) и линия смены суток; сортировка не сбрасывает окно',
+    pg0.title === 'Сегодня · 11:00–23:00' && pg0.prevDisabled && pg0.day === 0 && pg0.nowHead === 1 && pg0.nowCells === 30 && pg0.rows === 30 &&
     pg1.title === 'Сегодня → завтра · 23:00–11:00' && pg1.first === '23:00 – 00:00' && pg1.last === '10:00 – 11:00' &&
-    pg1.vals[3] === '2' && pg1.day > 0 && pg1.nowHead === 0 && pg1.prevDisabled === false && pg1.nextDisabled === false &&
+    pg1.rows === 20 && pg1.vals[0] === '—' && pg1.vals[1] === '2' && pg1.vals[2] === '1' && pg1.total === '3' && pg1.total !== pg0.total &&
+    pg1.day > 0 && pg1.nowHead === 0 && pg1.prevDisabled === false && pg1.nextDisabled === false &&
     pg1Sort.title === pg1.title && pg1Sort.first === '23:00 – 00:00' && pg1Sort.sort === 'ascending',
-    JSON.stringify({ pg0, pg1, pg1Sort, vals3: pg1.vals[3] }));
-  check('interactions', 'Стрелка → ещё раз: 11:00–23:00 следующего дня; ← возвращает окна, текущий час снова подсвечен',
+    JSON.stringify({ pg0, pg1, pg1Sort }));
+  check('interactions', 'Стрелка → ещё раз: 11:00–23:00 следующего дня — данные третьего окна тоже другие (26 строк, «Маргарита 30 см»: 6 в 11:00, 18 в 12:00, 12 в 13:00, 3 в 14:00, итог 39); ← возвращает окна, текущий час снова подсвечен, данные «Сегодня» прежние',
     pg2.title === 'Завтра · 11:00–23:00' && pg2.first === '11:00 – 12:00' && pg2.last === '22:00 – 23:00' && pg2.nowHead === 1 && pg2.prevDisabled === false &&
-    pgBack.title === 'Сегодня · 11:00–23:00' && pgBack.first === '11:00 – 12:00' && pgBack.last === '22:00 – 23:00' && pgBack.nowHead === 1 && pgBack.prevDisabled === true,
-    JSON.stringify({ pg2, pgBack }));
+    pg2.rows === 26 && pg2.vals[0] === '6' && pg2.vals[1] === '18' && pg2.vals[2] === '12' && pg2.vals[3] === '3' && pg2.total === '39' && pg2.vals.join(',') !== pg0.vals.join(',') &&
+    pgBack.title === 'Сегодня · 11:00–23:00' && pgBack.first === '11:00 – 12:00' && pgBack.last === '22:00 – 23:00' && pgBack.nowHead === 1 && pgBack.prevDisabled === true &&
+    pgBack.total === pg0.total && pgBack.vals.join(',') === pg0.vals.join(','),
+    JSON.stringify({ pg2, pgBack, pg0 }));
   check('errors', 'Навигация по 12-часовым окнам без JS/console ошибок', drainErrors().length === 0);
+  await goto(`${baseUrl}?state=plan-kitchens`, 450);
+  const kwProbe = `(() => { const row = [...document.querySelectorAll('.plan-row')].find(r => r.getAttribute('data-plan-title') === 'Маргарита 30 см'); const vals = row ? [...row.querySelectorAll('.plan-cell--num')].map(c => c.textContent.trim()) : []; return { title: (document.querySelector('.plan-windowcap__l') || {}).textContent || '', rows: document.querySelectorAll('.plan-row').length, vals }; })()`;
+  const kw0 = await evalJson(kwProbe);
+  await clickReal('[data-plan-page="1"]');
+  const kw1 = await evalJson(kwProbe);
+  await clickReal('[data-plan-page="1"]');
+  const kw2 = await evalJson(kwProbe);
+  check('interactions', 'plan-kitchens: у каждого окна свои данные — «Маргарита 30 см»: 5 в 13:00 → 1 в 00:00 (23:00–11:00) → 2 в 12:00 и 3 в 14:00 (Завтра)',
+    kw0.rows === 5 && kw0.vals[2] === '5' && kw1.title === 'Сегодня → завтра · 23:00–11:00' && kw1.rows === 5 && kw1.vals[1] === '1' &&
+    kw2.title === 'Завтра · 11:00–23:00' && kw2.rows === 5 && kw2.vals[1] === '2' && kw2.vals[3] === '3', JSON.stringify({ kw0, kw1, kw2 }));
 
   // ── 4.6. Пустой план: стрелки и переход в следующее окно ──
   await goto(`${baseUrl}?state=plan-empty`, 450);
@@ -566,13 +591,15 @@ async function main() {
     const ir = inp.getBoundingClientRect(), br = box.getBoundingClientRect(), tr = th.getBoundingClientRect(), cs = getComputedStyle(box);
     const close = th.querySelector('[data-plan-search-close]'), mic = box.querySelector('.kds-ssearch__mic'), icon = box.querySelector('.ds-search__icon');
     const ics = icon ? getComputedStyle(icon) : null, phs = getComputedStyle(inp, '::placeholder'), tx = getComputedStyle(inp);
+    const thcs = getComputedStyle(th);
     return { open: th.classList.contains('is-search-open'), focused: document.activeElement === inp, btnHidden: getComputedStyle(btn).display === 'none',
       w: Math.round(br.width), h: Math.round(br.height), inpW: Math.round(ir.width), fits: br.left >= tr.left - 1 && br.right <= tr.right + 1, cellW: Math.round(tr.width),
+      full: Math.abs(br.left - tr.left) <= 1 && Math.abs(br.right - tr.right) <= 1 && Math.abs(br.width - tr.width) <= 1, padL: thcs.paddingLeft, boxML: cs.marginLeft,
       bg: cs.backgroundColor, border: cs.borderTopColor, radius: cs.borderRadius, cls: box.className,
       iconColor: ics ? ics.color : null, phColor: phs ? phs.color : null, txColor: tx ? tx.color : null,
       mic: !!mic, closeHit: close ? getComputedStyle(close, '::after').top : null, micHit: mic ? getComputedStyle(mic, '::after').top : null }; })()`);
-  check('interactions', 'plan-dense: по клику поле Search ДС раскрывается внутри ячейки, фокус в поле, 48px, тот же вид, что в шапке 6-го: фон #212121, иконка #9e9e9e, плейсхолдер в фокусе #9e9e9e, рамка фокуса #448aff, r12; крестик и микрофон с целью 44×44',
-    hs1.open && hs1.focused && hs1.btnHidden && hs1.h === 48 && hs1.w >= 300 && hs1.inpW >= 180 && hs1.fits && hs1.cellW >= 300 &&
+  check('interactions', 'plan-dense: по клику поле Search ДС раскрывается на всю ширину ячейки (без отступа слева, padding 0, margin 0), фокус в поле, 48px, тот же вид, что в шапке 6-го: фон #212121, иконка #9e9e9e, плейсхолдер в фокусе #9e9e9e, рамка фокуса #448aff, r12; крестик и микрофон с целью 44×44',
+    hs1.open && hs1.focused && hs1.btnHidden && hs1.h === 48 && hs1.w >= 300 && hs1.inpW >= 180 && hs1.fits && hs1.full && hs1.cellW >= 300 && hs1.padL === '0px' && hs1.boxML === '0px' &&
     hs1.bg === 'rgb(33, 33, 33)' && hs1.border === 'rgb(68, 138, 255)' && hs1.radius === '12px' &&
     hs1.iconColor === 'rgb(158, 158, 158)' && hs1.phColor === 'rgb(158, 158, 158)' && hs1.txColor === 'rgb(255, 255, 255)' &&
     hs1.mic && hs1.closeHit === '-10px' && hs1.micHit === '-10px' && hs1.cls === 'ds-search ds-search--m kds-ssearch plan-th-search', JSON.stringify(hs1));
@@ -597,6 +624,56 @@ async function main() {
   check('interactions', 'plan-dense: клик мимо поля сворачивает поиск и сбрасывает фильтр (как Esc)',
     hs5.open === false && hs5.val === '' && hs5.btnVisible && hs5.n === 30, JSON.stringify(hs5));
   check('errors', 'plan-dense: поиск в ячейке шапки без JS/console ошибок', drainErrors().length === 0);
+
+  // ── 4.9. Экранная клавиатура (тач-терминал): тап в поле поиска — клавиатура, как в стоп-листе ──
+  await goto(`${baseUrl}?state=plan`, 450);
+  await clickReal('[data-plan-search-wrap] [data-plan-search]');
+  let kb0 = await evalJson(`(() => { const kbd = document.querySelector('[data-plan-kbd]'), v = document.querySelector('.kds-view').getBoundingClientRect(), kr = kbd.getBoundingClientRect(), inp = document.querySelector('[data-plan-search]').getBoundingClientRect();
+    const keys = [...kbd.querySelectorAll('.kds-kbd__k')];
+    return { hidden: kbd.hidden, rows: kbd.querySelectorAll('.kds-kbd__row').length, keys: keys.length, keyH: keys[0] ? Math.round(keys[0].getBoundingClientRect().height) : 0,
+      keyW: keys[0] ? Math.round(keys[0].getBoundingClientRect().width) : 0, kbdBottom: Math.round(kr.bottom), viewBottom: Math.round(v.bottom), kbdTop: Math.round(kr.top), inpBottom: Math.round(inp.bottom),
+      over: kbd.scrollWidth > kbd.clientWidth + 1, focused: document.activeElement === document.querySelector('[data-plan-search]'), firstRow: (kbd.querySelector('.kds-kbd__row') || {}).textContent || '', z: getComputedStyle(kbd).zIndex }; })()`);
+  check('interactions', 'Экранная клавиатура: тап в поле поиска открывает клавиатуру у нижнего края экрана — 4 ряда, 40 клавиш 52px (цель ≥44), не переполнена, поле не перекрыто, поверх футера (z15)',
+    kb0.hidden === false && kb0.focused && kb0.rows === 4 && kb0.keys === 40 && kb0.keyH === 52 && kb0.keyW >= 44 && kb0.kbdTop < kb0.kbdBottom &&
+    kb0.kbdBottom === kb0.viewBottom && kb0.kbdTop >= kb0.inpBottom && kb0.over === false && kb0.firstRow === 'йцукенгшщзхъ' && kb0.z === '15', JSON.stringify(kb0));
+  await clickReal('[data-plan-kb="м"]');
+  await clickReal('[data-plan-kb="а"]');
+  await clickReal('[data-plan-kb="р"]');
+  let kb1 = await evalJson(`(() => { const inp = document.querySelector('[data-plan-search]'), kbd = document.querySelector('[data-plan-kbd]'); const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none');
+    return { val: inp.value, vis: vis.length, allMatch: vis.every(r => /мар/i.test(r.getAttribute('data-plan-title') || '')), kbdHidden: kbd.hidden }; })()`);
+  check('interactions', 'Экранная клавиатура: клавиши пишут в поле поиска и сразу фильтруют таблицу («мар» → 5 строк с «Маргарита»), клавиатура остаётся открытой',
+    kb1.val === 'мар' && kb1.vis === 5 && kb1.allMatch && kb1.kbdHidden === false, JSON.stringify(kb1));
+  await clickReal('[data-plan-kb="Backspace"]');
+  await clickReal('[data-plan-kb="123"]');
+  let kb2 = await evalJson(`(() => { const kbd = document.querySelector('[data-plan-kbd]'), inp = document.querySelector('[data-plan-search]'); return { val: inp.value, num: (kbd.querySelector('.kds-kbd__row') || {}).textContent || '' }; })()`);
+  let kb2b = await evalJson(`(() => { const kbd = document.querySelector('[data-plan-kbd]'), inp = document.querySelector('[data-plan-search]'); kbd.querySelector('[data-plan-kb="ABC"]').click(); kbd.querySelector('[data-plan-kb="Lang"]').click(); const en = (kbd.querySelector('.kds-kbd__row') || {}).textContent || ''; kbd.querySelector('[data-plan-kb="q"]').click(); return { en, val: inp.value, kbdHidden: kbd.hidden }; })()`);
+  check('interactions', 'Экранная клавиатура: Backspace стирает символ, «123» — цифровой слой, «ABC»/«EN» возвращают буквы и переключают раскладку (q пишется в поле)',
+    kb2.val === 'ма' && kb2.num.indexOf('1234567890') === 0 && kb2b.en.indexOf('qwertyuiop') === 0 && kb2b.val === 'маq' && kb2b.kbdHidden === false, JSON.stringify({ kb2, kb2b }));
+  await clickReal('[data-plan-kb="Enter"]');
+  let kb3 = await evalJson(`(() => { const kbd = document.querySelector('[data-plan-kbd]'), inp = document.querySelector('[data-plan-search]'); return { kbdHidden: kbd.hidden, focused: document.activeElement === inp, val: inp.value }; })()`);
+  check('interactions', 'Экранная клавиатура: «Готово» (Enter) закрывает клавиатуру, набранный запрос и фильтр остаются',
+    kb3.kbdHidden === true && kb3.focused === false && kb3.val === 'маq', JSON.stringify(kb3));
+  await clickReal('[data-plan-search-clear]');
+  let kb4 = await evalJson(`(() => { const kbd = document.querySelector('[data-plan-kbd]'), inp = document.querySelector('[data-plan-search]'); return { kbdHidden: kbd.hidden, val: inp.value, focused: document.activeElement === inp, vis: [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden')).length }; })()`);
+  check('interactions', 'Экранная клавиатура: крестик очищает поиск, поле остаётся в фокусе — клавиатура снова видна (тап по уже сфокусированному полю её открывает)',
+    kb4.kbdHidden === false && kb4.val === '' && kb4.focused === true && kb4.vis === 30, JSON.stringify(kb4));
+  await clickReal('.plan-row');
+  let kb5 = await evalJson(`({ hidden: document.querySelector('[data-plan-kbd]').hidden })`);
+  check('interactions', 'Экранная клавиатура: тап мимо поля и клавиатуры закрывает её', kb5.hidden === true, JSON.stringify(kb5));
+
+  await goto(`${baseUrl}?state=plan-dense`, 450);
+  await clickReal('.plan-th--dish [data-plan-search-open]');
+  let kb6 = await evalJson(`(() => { const kbd = document.querySelector('[data-plan-kbd]'), th = document.querySelector('.plan-th--dish'), inp = th.querySelector('[data-plan-search]'); return { kbdHidden: kbd.hidden, focused: document.activeElement === inp, kbdTop: Math.round(kbd.getBoundingClientRect().top), inpBottom: Math.round(inp.getBoundingClientRect().bottom), rows: kbd.querySelectorAll('.kds-kbd__row').length }; })()`);
+  await clickReal('[data-plan-kb="с"]'); await clickReal('[data-plan-kb="а"]'); await clickReal('[data-plan-kb="л"]'); await clickReal('[data-plan-kb="а"]'); await clickReal('[data-plan-kb="т"]');
+  let kb7 = await evalJson(`(() => { const kbd = document.querySelector('[data-plan-kbd]'), th = document.querySelector('.plan-th--dish'), inp = th.querySelector('[data-plan-search]'); const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none'); return { open: th.classList.contains('is-search-open'), val: inp.value, vis: vis.length, kbdHidden: kbd.hidden }; })()`);
+  check('interactions', '11-й экран: тап в поле поиска в ячейке шапки тоже открывает экранную клавиатуру («салат» с клавиш фильтрует 30 строк до 3, поиск не сворачивается)',
+    kb6.kbdHidden === false && kb6.focused && kb6.rows === 4 && kb6.kbdTop > kb6.inpBottom &&
+    kb7.open === true && kb7.val === 'салат' && kb7.vis === 3 && kb7.kbdHidden === false, JSON.stringify({ kb6, kb7 }));
+  await clickReal('[data-plan-kb="Enter"]');
+  await clickReal('.plan-th--dish [data-plan-search-close]');
+  let kb8 = await evalJson(`({ kbdHidden: document.querySelector('[data-plan-kbd]').hidden, open: document.querySelector('.plan-th--dish').classList.contains('is-search-open'), rows: document.querySelectorAll('.plan-row').length })`);
+  check('interactions', '11-й экран: «Готово» + крестик — клавиатура закрыта, поиск свёрнут, фильтр сброшен (30 строк)', kb8.kbdHidden === true && kb8.open === false && kb8.rows === 30, JSON.stringify(kb8));
+  check('errors', 'Экранная клавиатура поиска без JS/console ошибок', drainErrors().length === 0);
 
   // ── 5. Главный сценарий сохранения контекста (base-dishes) ──
   await goto(`${baseUrl}?state=base-dishes`, 450);
