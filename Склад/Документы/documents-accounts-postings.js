@@ -274,7 +274,10 @@
     { key: 'sum',   title: 'Сумма',    cls: 'c-gsum',   num: true, money: true }
   ];
 
-  /* Колонки списка документов (журнал) — 8 колонок ТЗ v3; перед ними колонка выбора (чекбоксы) */
+  /* Колонки списка документов (журнал) — 8 колонок ТЗ v3; перед ними колонка выбора (чекбоксы).
+     Ширины (documents-accounts-postings.html, #ltbl) — как у тех же колонок журнала documents.html:
+     c-num 96, c-type 180, c-date 140, c-sup 152, c-rec 154, c-sum 112, c-conc 150, c-edo 62, c-actions 52.
+     «ЭДО» не сортируется (sortable: false) — как в журнале, у заголовка нет стрелки */
   var LIST_COLS = [
     { key: 'num',  title: 'Номер',         cls: 'c-lnum', link: true },
     { key: 'type', title: 'Тип документа', cls: 'c-ltype' },
@@ -283,7 +286,7 @@
     { key: 'rec',  title: 'Получатель',    cls: 'c-lrec' },
     { key: 'sum',  title: 'Сумма',         cls: 'c-lsum', num: true },
     { key: 'conc', title: 'Концепция',     cls: 'c-lconc' },
-    { key: 'edo',  title: 'ЭДО',           cls: 'c-ledo' }
+    { key: 'edo',  title: 'ЭДО',           cls: 'c-ledo', sortable: false }
   ];
 
   /* 13 типов документов для меню «Создать» — как в documents.html (демо-база iikoWeb) */
@@ -331,6 +334,7 @@
     screen: 'list', docKey: 'pn', rights: true, tab: 'details',
     filter: null, listTab: 'active', listQuery: '', selected: {},
     listSort: { key: 'date', dir: 'desc' }, listCols: ['num', 'type', 'date', 'sup', 'rec', 'sum', 'conc', 'edo'],
+    colsTarget: 'ltbl',
     /* проводки: право удаления (nodel — нет), удалённые проводки, проводка в диалоге удаления */
     canDeletePostings: true, deletedPostings: {}, pendingPosting: null
   };
@@ -401,31 +405,39 @@
     renderListTable();
   }
   function sortHeaderCell(col, sortState, onToggle) {
-    var active = sortState.key === col.key;
-    var th = el('div', 'ds-table-header-cell th-sort ' + col.cls + (col.num ? ' is-num' : ''));
+    /* как в журнале documents.html: у столбца с sortable: false (ЭДО) стрелки нет — заголовок без сортировки */
+    var sortable = col.sortable !== false;
+    var active = sortable && sortState.key === col.key;
+    var th = el('div', 'ds-table-header-cell ' + (sortable ? 'th-sort ' : '') + col.cls + (col.num ? ' is-num' : ''));
     th.setAttribute('data-col', col.key);
-    th.setAttribute('role', 'button');
-    th.setAttribute('tabindex', '0');
-    th.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
-    if (active) th.setAttribute('aria-sort', sortState.dir === 'asc' ? 'ascending' : 'descending');
+    if (sortable) {
+      th.setAttribute('role', 'button');
+      th.setAttribute('tabindex', '0');
+      th.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
+      if (active) th.setAttribute('aria-sort', sortState.dir === 'asc' ? 'ascending' : 'descending');
+    }
     var ec = el('div', 'ds-element-cell ds-element-cell--text-ui');
     var ui = el('div', 'ds-text-ui');
     var content = el('div', 'ds-text-ui__content');
     content.appendChild(el('span', 'ds-text-ui__list-item', col.title));
     var right = el('span', 'ds-text-ui__element-right');
-    var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (active ? ' is-on' : ''));
-    var glyph = el('span', 'material-icons', active && sortState.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
-    glyph.setAttribute('aria-hidden', 'true');
-    ico.appendChild(glyph);
-    right.appendChild(ico);
+    if (sortable) {
+      var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (active ? ' is-on' : ''));
+      var glyph = el('span', 'material-icons', active && sortState.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
+      glyph.setAttribute('aria-hidden', 'true');
+      ico.appendChild(glyph);
+      right.appendChild(ico);
+    }
     ui.appendChild(content);
     ui.appendChild(right);
     ec.appendChild(ui);
     th.appendChild(ec);
-    th.addEventListener('click', function () { onToggle(col.key); });
-    th.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(col.key); }
-    });
+    if (sortable) {
+      th.addEventListener('click', function () { onToggle(col.key); });
+      th.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(col.key); }
+      });
+    }
     return th;
   }
   function listStatus(r) {
@@ -436,6 +448,7 @@
   function listCell(r, col) {
     var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : '') +
       (col.link ? ' ds-table-content-cell--link' : ''));
+    td.setAttribute('data-col', col.key);
     var box = el('div', 'ds-table-content-cell__element');
     if (col.key === 'num') {
       var ui = el('div', 'ds-text-ui');
@@ -629,7 +642,15 @@
     var cols = visibleListCols();
     var rows = listRows();
     head.appendChild(checkHeadCell(rows));
-    cols.forEach(function (col) { head.appendChild(sortHeaderCell(col, view.listSort, toggleListSort)); });
+    cols.forEach(function (col) {
+      var th = sortHeaderCell(col, view.listSort, toggleListSort);
+      /* ручка изменения ширины столбца — паттерн журнала documents.html (th-resizer на стыке колонок) */
+      var rz = el('span', 'th-resizer');
+      rz.setAttribute('data-resize', col.key);
+      rz.setAttribute('title', 'Изменить ширину столбца');
+      th.appendChild(rz);
+      head.appendChild(th);
+    });
     /* шестерёнка «Столбцы» — ячейка шапки c-actions, слот иконки 20 px как в таблице Документов
        (иначе ячейка шапки 44 вместо 36); меню — molecules.base.menu */
     var gearCell = el('div', 'ds-table-header-cell c-actions');
@@ -661,6 +682,7 @@
       emptyRow.appendChild(ec);
       body.appendChild(emptyRow);
       syncSelectionUi();
+      syncListSticky();
       return;
     }
     rows.forEach(function (r, i) {
@@ -670,10 +692,218 @@
       row.setAttribute('data-list-row', rowKey(r));
       row.appendChild(checkCell(r));
       cols.forEach(function (col) { row.appendChild(listCell(r, col)); });
-      row.appendChild(el('div', 'ds-table-content-cell c-actions'));
+      var act = el('div', 'ds-table-content-cell c-actions');
+      var actWrap = el('div', 'ds-table-content-cell__element row-actions');
+      var more = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state');
+      more.setAttribute('role', 'button');
+      more.setAttribute('tabindex', '0');
+      more.setAttribute('aria-label', 'Действия с документом');
+      more.appendChild(el('span', 'material-icons', 'more_vert'));
+      actWrap.appendChild(more);
+      act.appendChild(actWrap);
+      row.appendChild(act);
       body.appendChild(row);
     });
+    applyTableColWidths('ltbl');
     syncSelectionUi();
+    syncListSticky();
+  }
+  /* ── паттерны таблицы ДС (как у журнала documents.html) — одинаково на всех таблицах страницы:
+     сортировка по клику на шапку, «Столбцы» (шестерёнка), изменение ширины столбцов (th-resizer) ── */
+  var TABLE_PAT = {
+    ptbl:     { cols: POSTING_COLS, locked: [],       visible: {}, order: null, widths: {}, sort: { key: 'accDate', dir: 'asc' } },
+    goodsTbl: { cols: PRODUCT_COLS, locked: ['name'], visible: {}, order: null, widths: {}, sort: null }
+  };
+  var listColW = {};   /* ширины столбцов списка (#ltbl) после ресайза */
+
+  function patCols(id) {
+    var p = TABLE_PAT[id];
+    if (!p) return [];
+    var keys = p.order && p.order.length ? p.order : p.cols.map(function (c) { return c.key; });
+    var out = [];
+    keys.forEach(function (k) {
+      p.cols.forEach(function (c) { if (c.key === k && p.visible[k] !== false) out.push(c); });
+    });
+    return out.length ? out : p.cols.slice();
+  }
+  function patSortValue(row, col) {
+    if (col.money || col.num) return Number(row[col.key]) || 0;
+    var v = row[col.key];
+    var s = (v === undefined || v === null) ? '' : String(v);
+    if (/^\d{2}\.\d{2}\.\d{4}/.test(s)) return listDateKey(s);
+    return s.toLowerCase();
+  }
+  function patSortRows(id, rows) {
+    var p = TABLE_PAT[id];
+    if (!p || !p.sort) return rows;
+    var col = null;
+    p.cols.forEach(function (c) { if (c.key === p.sort.key) col = c; });
+    if (!col) return rows;
+    var dir = p.sort.dir === 'asc' ? 1 : -1;
+    return rows.slice().sort(function (a, b) {
+      var va = patSortValue(a, col), vb = patSortValue(b, col);
+      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+      return String(va).localeCompare(String(vb), 'ru') * dir;
+    });
+  }
+  function togglePatSort(id, key) {
+    var p = TABLE_PAT[id];
+    if (!p) return;
+    if (p.sort && p.sort.key === key) p.sort.dir = p.sort.dir === 'asc' ? 'desc' : 'asc';
+    else p.sort = { key: key, dir: 'asc' };
+    if (id === 'ptbl') renderPostings();
+    else if (id === 'goodsTbl') renderProducts(DOCS[view.docKey]);
+  }
+  function patHeadCell(id, col) {
+    var p = TABLE_PAT[id];
+    var sortable = col.sortable !== false;
+    var active = sortable && p.sort && p.sort.key === col.key;
+    var th = el('div', 'ds-table-header-cell ' + (sortable ? 'th-sort ' : '') + col.cls + (col.num ? ' is-num' : ''));
+    th.setAttribute('data-col', col.key);
+    if (sortable) {
+      th.setAttribute('role', 'button');
+      th.setAttribute('tabindex', '0');
+      th.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
+      if (active) th.setAttribute('aria-sort', p.sort.dir === 'asc' ? 'ascending' : 'descending');
+    }
+    var ec = el('div', 'ds-element-cell ds-element-cell--text-ui');
+    var ui = el('div', 'ds-text-ui');
+    var content = el('div', 'ds-text-ui__content');
+    content.appendChild(el('span', 'ds-text-ui__list-item', col.title));
+    var right = el('span', 'ds-text-ui__element-right');
+    if (sortable) {
+      var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (active ? ' is-on' : ''));
+      var glyph = el('span', 'material-icons', active && p.sort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
+      glyph.setAttribute('aria-hidden', 'true');
+      ico.appendChild(glyph);
+      right.appendChild(ico);
+    }
+    ui.appendChild(content);
+    ui.appendChild(right);
+    ec.appendChild(ui);
+    th.appendChild(ec);
+    var rz = el('span', 'th-resizer');
+    rz.setAttribute('data-resize', col.key);
+    rz.setAttribute('title', 'Изменить ширину столбца');
+    th.appendChild(rz);
+    if (sortable) {
+      th.addEventListener('click', function () { togglePatSort(id, col.key); });
+      th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePatSort(id, col.key); } });
+    }
+    return th;
+  }
+  function patGearCell(id) {
+    var cell = el('div', 'ds-table-header-cell c-actions');
+    var gear = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state mp-colsettings');
+    gear.id = 'btnColSettings-' + id;
+    gear.setAttribute('role', 'button');
+    gear.setAttribute('tabindex', '0');
+    gear.setAttribute('aria-haspopup', 'menu');
+    gear.setAttribute('aria-label', 'Настройки столбцов');
+    gear.setAttribute('title', 'Настройки столбцов');
+    var glyph = el('span', 'material-icons', 'settings');
+    glyph.setAttribute('aria-hidden', 'true');
+    gear.appendChild(glyph);
+    gear.addEventListener('click', function (e) { e.stopPropagation(); openColumnsMenu(gear, id); });
+    gear.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openColumnsMenu(gear, id); }
+    });
+    cell.appendChild(gear);
+    return cell;
+  }
+
+  /* ширина столбцов: ресайз — паттерн журнала documents.html (th-resizer + синяя линия на всю высоту) */
+  function tableColWidths(tblId) { return tblId === 'ltbl' ? listColW : (TABLE_PAT[tblId] ? TABLE_PAT[tblId].widths : null); }
+  function applyTableColWidth(tblId, key) {
+    var widths = tableColWidths(tblId);
+    var w = widths && widths[key];
+    if (!w) return;
+    var nodes = document.querySelectorAll('#' + tblId + ' [data-col="' + key + '"]');
+    Array.prototype.forEach.call(nodes, function (n) {
+      n.style.flex = '0 0 ' + w + 'px';
+      n.style.width = w + 'px';
+      n.style.minWidth = w + 'px';
+    });
+  }
+  function applyTableColWidths(tblId) {
+    var widths = tableColWidths(tblId);
+    if (widths) Object.keys(widths).forEach(function (k) { applyTableColWidth(tblId, k); });
+  }
+  var patResizeState = null;
+  function resizeLineEl(tbl) {
+    if (!tbl) return null;
+    var line = tbl.querySelector('.mp-resizeline');
+    if (!line) { line = el('div', 'mp-resizeline'); tbl.appendChild(line); }
+    return line;
+  }
+  function positionResizeLine(tbl, thCell) {
+    var line = resizeLineEl(tbl);
+    if (!tbl || !line || !thCell) return;
+    var tr = tbl.getBoundingClientRect();
+    var cr = thCell.getBoundingClientRect();
+    line.style.left = Math.round(cr.right - tr.left + tbl.scrollLeft - 1) + 'px';
+    line.style.top = '0px';
+    line.style.height = Math.round(tbl.scrollHeight) + 'px';
+    line.classList.add('is-on');
+  }
+  function hideResizeLine(tbl) {
+    var line = tbl ? tbl.querySelector('.mp-resizeline') : null;
+    if (line) line.classList.remove('is-on');
+  }
+  function startTableColResize(ev, rz) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    var tbl = rz.closest('.mp-tbl');
+    var key = rz.getAttribute('data-resize');
+    var thCell = rz.closest('.ds-table-header-cell');
+    if (!tbl || !key || !thCell) return;
+    var tblId = tbl.id;
+    var startX = ev.clientX;
+    var startW = Math.round(thCell.getBoundingClientRect().width);
+    patResizeState = { key: key, tblId: tblId };
+    positionResizeLine(tbl, thCell);
+    function move(e2) {
+      var w = Math.max(60, Math.round(startW + e2.clientX - startX));
+      var widths = tableColWidths(tblId);
+      if (!widths) return;
+      widths[key] = w;
+      applyTableColWidth(tblId, key);
+      var th2 = tbl.querySelector('.ds-table-header-row [data-col="' + key + '"]');
+      if (th2) positionResizeLine(tbl, th2);
+    }
+    function up() {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      patResizeState = null;
+      hideResizeLine(tbl);
+      if (tblId === 'ltbl') syncListSticky();
+      else if (tblId === 'ptbl') syncPostingsSticky();
+    }
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var rz = e.target.closest ? e.target.closest('.mp-tbl .th-resizer') : null;
+    if (rz) startTableColResize(e, rz);
+  });
+  document.addEventListener('pointerover', function (e) {
+    if (patResizeState) return;
+    var rz = e.target.closest ? e.target.closest('.mp-tbl .th-resizer') : null;
+    if (rz) positionResizeLine(rz.closest('.mp-tbl'), rz.closest('.ds-table-header-cell'));
+  });
+  document.addEventListener('pointerout', function (e) {
+    if (patResizeState) return;
+    var rz = e.target.closest ? e.target.closest('.mp-tbl .th-resizer') : null;
+    if (rz) hideResizeLine(rz.closest('.mp-tbl'));
+  });
+  /* колонка действий закреплена справа, когда список шире кадра (как у журнала documents.html:
+     is-sticky-actions + is-xr — тень слева от закреплённой колонки, пока есть прокрутка вправо) */
+  function syncListSticky() {
+    var tbl = document.getElementById('ltbl');
+    if (!tbl) return;
+    tbl.classList.toggle('is-sticky-actions', true);
+    var rest = tbl.scrollWidth - tbl.clientWidth - Math.max(0, Math.round(tbl.scrollLeft));
+    tbl.classList.toggle('is-xr', rest > 1);
   }
   /* шапка журнала: «Документы», поиск Search S, «Обновить» (refresh), «Все фильтры» (иконка →
      organisms.documents.filter-panel), «Создать» (accent filled, меню 13 типов) */
@@ -743,6 +973,7 @@
     var host = document.getElementById('docTabs');
     if (host && window.DocumentsTabsBar && window.DocumentsTabsBar.setActive) window.DocumentsTabsBar.setActive(host, view.tab);
     renderPanes();
+    syncFooters();
   }
 
   /* «Детали» — organisms.documents.requisites: профиль типа документа, значения ТЗ, только чтение */
@@ -773,12 +1004,10 @@
     if (!head || !body) return;
     head.innerHTML = '';
     body.innerHTML = '';
-    PRODUCT_COLS.forEach(function (col) {
-      var th = el('div', 'ds-table-header-cell ' + col.cls + (col.num ? ' is-num' : ''));
-      th.appendChild(el('span', 'ds-table-header-cell__label', col.title));
-      head.appendChild(th);
-    });
-    var rows = doc.products || [];
+    var cols = patCols('goodsTbl');
+    cols.forEach(function (col) { head.appendChild(patHeadCell('goodsTbl', col)); });
+    head.appendChild(patGearCell('goodsTbl'));
+    var rows = patSortRows('goodsTbl', doc.products || []);
     if (!rows.length) {
       var emptyRow = el('div', 'ds-table-content-row is-last');
       var ec = el('div', 'ds-table-content-cell mp-empty-cell');
@@ -788,21 +1017,73 @@
     } else {
       rows.forEach(function (p, i) {
         var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : ''));
-        PRODUCT_COLS.forEach(function (col) {
+        cols.forEach(function (col) {
           var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
+          td.setAttribute('data-col', col.key);
           var box = el('div', 'ds-table-content-cell__element');
           var text = col.money ? fmtMoney(p[col.key] || 0) : String(p[col.key] === undefined ? '—' : p[col.key]);
           box.appendChild(el('span', 'ds-table-content-cell__label', text));
           td.appendChild(box);
           row.appendChild(td);
         });
+        row.appendChild(el('div', 'ds-table-content-cell c-actions'));
         body.appendChild(row);
       });
     }
+    applyTableColWidths('goodsTbl');
     if (foot && window.DocumentsTotals) {
       foot.hidden = !rows.length;
       if (rows.length) window.DocumentsTotals.apply(foot, { profile: 'card', values: doc.totals });
     }
+  }
+
+  /* ── подвалы с итогами: molecules.documents.totals (фиксированная полоса внизу, как в журнале) ──
+     #tblFooter — журнал (профиль journal): показывается, когда в списке один тип документа (как в
+     documents.html: updateTotals); #goodsTotals — табличная часть карточки (профиль card), только на
+     вкладке «Продукты» и когда позиции есть. Оба подвала взаимоисключающие: видимый добавляет
+     body.mp-pf-on (страница резервирует полосу 64 + 1 + 24). */
+  var LIST_TOTALS_BY_TYPE = {
+    'Приходная накладная': ['sum'], 'Расходная накладная': ['sum'], 'Возврат поставщику': ['sum'],
+    'Возврат от покупателя': ['sum'], 'Внутреннее перемещение': ['sum'], 'Акт списания': ['sum'],
+    'Акт реализации': ['sum'], 'Акт переработки': ['sum'], 'Акт приготовления': ['sum'], 'Акт разбора': ['sum'],
+    'Акт приема услуг': ['sum'], 'Акт оказания услуг': ['sum'], 'Инвентаризация': ['sum']
+  };
+  function updateListTotals() {
+    var host = document.getElementById('tblFooter');
+    if (!host) return;
+    var rows = listRows();
+    var onlyType = null, mixed = false;
+    rows.forEach(function (r) { if (onlyType === null) onlyType = r.t; else if (r.t !== onlyType) mixed = true; });
+    var visKeys = {};
+    visibleListCols().forEach(function (c) { visKeys[c.key] = true; });
+    var sumCol = null;
+    LIST_COLS.forEach(function (c) { if (c.key === 'sum') sumCol = c; });
+    var keys = (LIST_TOTALS_BY_TYPE[onlyType] || []).filter(function (k) { return !!visKeys[k]; });
+    var show = rows.length > 0 && !mixed && !!onlyType && keys.length > 0;
+    host.hidden = !show;
+    if (!show) return;
+    var items = [{ kind: 'head', text: 'Итого:' }];
+    keys.forEach(function (k) {
+      var total = rows.reduce(function (a, r) { return a + (Number(r[k === 'sum' ? 's' : k]) || 0); }, 0);
+      items.push({ kind: 'cell', col: k, label: sumCol ? sumCol.title : k, value: fmtMoney(round2(total)) });
+    });
+    if (window.DocumentsTotals) window.DocumentsTotals.setItems(host, items);
+  }
+  function syncFooters() {
+    var listFoot = document.getElementById('tblFooter');
+    var cardFoot = document.getElementById('goodsTotals');
+    if (listFoot) {
+      if (view.screen === 'list') updateListTotals();
+      else { listFoot.hidden = true; }
+    }
+    if (cardFoot) {
+      var doc = DOCS[view.docKey];
+      var showCard = view.screen === 'card' && view.tab === 'products' && !!doc && (doc.products || []).length > 0;
+      cardFoot.hidden = !showCard;
+      if (showCard && window.DocumentsTotals) window.DocumentsTotals.apply(cardFoot, { profile: 'card', values: doc.totals });
+    }
+    var anyVisible = (listFoot && !listFoot.hidden) || (cardFoot && !cardFoot.hidden);
+    document.body.classList.toggle('mp-pf-on', !!anyVisible);
   }
 
   /* «ЭДО» — состояние УПД (текст ТЗ v3 на компонентах ДС: Text/UI + Status + ссылки) */
@@ -914,12 +1195,10 @@
     var head = document.getElementById('pthead');
     if (!head) return;
     head.innerHTML = '';
-    POSTING_COLS.forEach(function (col) {
-      var th = el('div', 'ds-table-header-cell ' + col.cls + (col.num ? ' is-num' : ''));
-      th.appendChild(el('span', 'ds-table-header-cell__label', col.title));
-      head.appendChild(th);
-    });
+    patCols('ptbl').forEach(function (col) { head.appendChild(patHeadCell('ptbl', col)); });
+    head.appendChild(patGearCell('ptbl'));
     if (view.canDeletePostings) head.appendChild(el('div', 'ds-table-header-cell c-pdel'));
+    applyTableColWidths('ptbl');
     syncPostingsSticky();
   }
   /* служебная колонка удаления (PB-8725): иконка Icon/Delete только у проводок оплаты;
@@ -943,6 +1222,7 @@
     var text = cellText(p, col);
     var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : '') +
       (col.link ? ' ds-table-content-cell--link' : ''));
+    td.setAttribute('data-col', col.key);
     var box = el('div', 'ds-table-content-cell__element');
     if (col.link) {
       /* ячейка-ссылка «Номер»: обратный мост — клик открывает карточку этого документа */
@@ -986,12 +1266,16 @@
       syncPostingsSticky();
       return;
     }
+    var cols = patCols('ptbl');
     rows.forEach(function (p, i) {
       var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : ''));
-      POSTING_COLS.forEach(function (col) { row.appendChild(postingsCell(p, col)); });
+      cols.forEach(function (col) { row.appendChild(postingsCell(p, col)); });
+      /* шестерёнка «Столбцы» живёт в колонке действий шапки — в строках та же ячейка пустая */
+      row.appendChild(el('div', 'ds-table-content-cell c-actions'));
       if (view.canDeletePostings) row.appendChild(postingsDeleteCell(p));
       tb.appendChild(row);
     });
+    applyTableColWidths('ptbl');
     syncPostingsSticky();
   }
   /* чип применённого фильтра — Chips ДС (S, Filled) */
@@ -1097,7 +1381,7 @@
     }
     buildFilterChips();
     buildPostingsHead();
-    buildPostingsBody(computeRows());
+    buildPostingsBody(patSortRows('ptbl', computeRows()));
   }
 
   /* ── навигация между экранами ───────────────────────────────────────────── */
@@ -1113,6 +1397,7 @@
     if (isList) renderList();
     else if (isPost) renderPostings();
     else renderCard();
+    syncFooters();
     syncPanelTop();
   }
   function showList() {
@@ -1336,15 +1621,22 @@
       items: CREATE_TYPES.map(function (t) { return { key: t, label: t }; })
     });
   }
-  function openColumnsMenu(anchor) {
+  /* меню «Столбцы» — одно на все таблицы страницы (журнал, проводки, продукты): molecules.base.menu */
+  function openColumnsMenu(anchor, id) {
     var host = document.getElementById('colsMenu');
     if (!host || !anchor || !window.Menu) return;
+    var target = (id && TABLE_PAT[id]) ? id : 'ltbl';
+    view.colsTarget = target;
+    var p = target === 'ltbl' ? null : TABLE_PAT[target];
+    var cols = p ? p.cols : LIST_COLS;
+    var locked = p ? p.locked : ['num'];
     window.Menu.open(host, anchor, {
       title: 'Столбцы', align: 'end', checkable: true, reorderable: true, requireOne: true,
       footer: { reset: 'Сбросить', apply: 'Применить', resetStyle: 'neutral-text' },
       closeOnReset: false,
-      items: LIST_COLS.map(function (c) {
-        return { key: c.key, label: c.title, checked: view.listCols.indexOf(c.key) !== -1, disabled: c.key === 'num' };
+      items: cols.map(function (c) {
+        var checked = p ? (p.visible[c.key] !== false) : (view.listCols.indexOf(c.key) !== -1);
+        return { key: c.key, label: c.title, checked: checked, disabled: locked.indexOf(c.key) !== -1 };
       })
     });
   }
@@ -1650,6 +1942,12 @@
     document.documentElement.style.setProperty('--app-panel-bottom', panelBottom + 'px');
     document.documentElement.style.setProperty('--app-panel-w', visW + 'px');
     document.documentElement.style.setProperty('--app-panel-h', visH + 'px');
+  /* подвал с итогами (molecules.documents.totals) — fixed по границам кадра: слева — правый край
+     левого меню (левая граница .frame), справа — до правого края кадра (как в журнале documents.html) */
+  var frameEl0 = hostPanel.querySelector('.frame');
+  var frameLeft = frameEl0 ? Math.max(0, Math.round(frameEl0.getBoundingClientRect().left)) : panelLeft;
+  document.documentElement.style.setProperty('--app-pf-left', frameLeft + 'px');
+  document.documentElement.style.setProperty('--app-pf-right', panelRight + 'px');
     hostPanel.style.setProperty('height', Math.max(0, Math.round(window.innerHeight - top - 24)) + 'px', 'important');
     observeLayoutEl(hostPanel);
     observeLayoutEl(hostPanel.querySelector('.frame'));
@@ -1729,10 +2027,20 @@
       var d = e.detail || {};
       var values = d.value || [];
       var keys = (d.order && d.order.length) ? d.order.filter(function (k) { return values.indexOf(k) !== -1; }) : values.slice();
-      if (keys.length) {
+      if (!keys.length) return;
+      var target = view.colsTarget || 'ltbl';
+      if (target === 'ltbl') {
         view.listCols = keys;
         renderListTable();
+        return;
       }
+      var p = TABLE_PAT[target];
+      if (!p) return;
+      p.order = keys;
+      p.visible = {};
+      p.cols.forEach(function (c) { p.visible[c.key] = keys.indexOf(c.key) !== -1; });
+      if (target === 'ptbl') renderPostings();
+      else if (target === 'goodsTbl') renderProducts(DOCS[view.docKey]);
     });
   }
 
@@ -1741,6 +2049,8 @@
   });
   var postingsTbl = document.getElementById('ptbl');
   if (postingsTbl) postingsTbl.addEventListener('scroll', syncPostingsSticky);
+  var listTbl = document.getElementById('ltbl');
+  if (listTbl) listTbl.addEventListener('scroll', syncListSticky);
   document.addEventListener('keydown', function (e) {
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target && e.target.classList && e.target.classList.contains('mp-rail__item')) {
       var railItems = [].slice.call(document.querySelectorAll('.mp-rail__item'));
@@ -1765,6 +2075,7 @@
     [0, 120, 400, 1000].forEach(function (t) { setTimeout(syncPanelTop, t); });
     window.addEventListener('resize', syncPanelTop);
     window.addEventListener('resize', syncPostingsSticky);
+    window.addEventListener('resize', syncListSticky);
     window.addEventListener('load', syncPanelTop);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncPanelTop);
   }
