@@ -26,7 +26,7 @@ window.dsLayouts = {
     { file: 'kds-plan.html', state: 'plan-kitchens', title: '12. План · несколько цехов на одном экране' },
     { file: 'kds-plan.html', state: 'plan-snapshot', title: '13. План · снимок времени (на согласование)' },
     { file: 'kds-plan.html', state: 'plan-columns', title: '14. План · разделители колонок, вариант Б (на согласование)' },
-    { file: 'kds-plan.html', state: 'story', title: '15. Прогон сценариев · основной (общий рельс kds-rail)' },
-    { file: 'kds-plan.html', state: 'story-hour', title: '16. Прогон · смена часа и границы окна' }
+    { file: 'kds-plan.html', state: 'story-hour', title: '15. Прогон · смена часа и границы окна' },
+    { file: 'kds-plan.html', state: 'story', title: '16. Прогон сценариев · основной (общий рельс kds-rail)' }
   ]
 };

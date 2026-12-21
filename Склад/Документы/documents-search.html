@@ -414,30 +414,36 @@
   .th-filter-dot[hidden] { display: none; }
 
   /* ── экран 11: поиск по столбцу прямо в таблице — двойная шапка (гайд Table, «Двухуровневый заголовок») ──
-     #thead — первый ряд шапки (фон шапки), #tfRow — второй ряд поиска: тот же ряд шапки по разметке
-     (.ds-table-header-row с ячейками .ds-table-header-cell, короткие разделители 1×20 из fixes.css), но
-     с белым фоном строки данных; между рядами — линия 1 px Stroke/Default (нижняя граница первого ряда).
-     Высота ряда 36 как у шапки ДС, скругление только у верхних углов первого ряда. Ячейки совпадают
-     со столбцами по ширине. В покое ячейки пустые; клик по ячейке — ввод запроса (ховер как у ячейки
-     строки, синяя обводка фокуса Input cell). Первая ячейка — иконка поиска, последняя — пустая под
-     колонку действий; столбцы без поиска (ЭДО — иконка) остаются пустыми и не реагируют. */
+     #thead — первый ряд шапки (фон шапки), #tfRow — второй ряд: думаем о нём как об обычной строке
+     данных (заказчик 21.12.2026) — белый фон строки, ячейки .ds-table-content-cell по паттернам ДС:
+     редактируемая ячейка — .ds-table-content-cell.ds-element-form-field.ds-element-form-field--input-cell
+     (ховер ячейки Neutral/100 #ebebeb, фокус — inset-обводка #448aff 1 px из fixes.css), ховер строки —
+     Table/Hover #f5f5f5; нередактируемые ячейки (иконка, ЭДО, действия) не ховерятся. Между рядами —
+     линия 1 px Stroke/Default (нижняя граница первого ряда), высота 36 как у строки ДС, скругление
+     только у верхних углов первого ряда. Ячейки совпадают со столбцами по ширине. В покое ячейки
+     пустые; первая ячейка — иконка поиска, последняя — пустая под колонку действий. */
   .mp-tbl .ds-table-header-row.mp-frow { top: 37px; border-radius: 0; display: flex; flex-direction: row; align-items: stretch;
     width: max-content; min-width: 100%; box-sizing: border-box;
     background: var(--ds-color-table-row-content-default-background, #ffffff);
     border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
   .mp-frow[hidden] { display: none !important; }
+  /* строка — как обычная строка данных: ховер строки (Table/Hover), фон даёт он; ячейки прозрачные */
+  .mp-tbl .mp-frow:hover { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
   /* двойная шапка — один блок: скругление только у верхних углов первого ряда, нижние углы прямые
      (у ряда ДС радиус задан одним значением на все четыре угла) */
   .mp-tbl.is-frow #thead { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   .mp-tbl.is-frow #thead .c-actions { border-bottom-right-radius: 0; }
-  /* высота второго ряда — как у ряда шапки ДС (36): оба ряда двойной шапки одной высоты */
-  .mp-tbl .mp-frow .ds-table-header-cell { position: relative; align-items: center; padding: 0; gap: 0; }
-  .mp-tbl .mp-frow .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
-  .mp-frow__cell:not(.mp-frow__cell--empty):hover { background: var(--ds-color-table-cell-content-hover-background, #f5f5f5); }
-  .mp-frow__cell:focus-within { background: var(--ds-color-brand-accent-lightest, #f5f9ff);
-    box-shadow: inset 0 0 0 1px var(--ds-color-table-cell-content-focus-border-color, #448aff); }
+  /* ячейка строки — Table content cell ДС: высота 36, содержимое по центру */
+  .mp-tbl .mp-frow .ds-table-content-cell { position: relative; align-items: center; padding: 0; gap: 0; }
+  .mp-tbl .mp-frow .ds-table-content-cell.c-check { justify-content: center; align-items: center; }
+  /* короткие вертикальные разделители 1×20 между ячейками — Divider/Solid/Default, как у ячеек шапки */
+  .mp-frow .ds-table-content-cell + .ds-table-content-cell::before { content: ''; position: absolute; left: 0; top: 50%;
+    transform: translateY(-50%); width: 1px; height: var(--ds-size-5x, 20px);
+    background: var(--ds-color-divider-solid-default-color, #e0e0e0); pointer-events: none; }
+  /* редактируемая ячейка — курсор ввода (как у Input cell в стенде Table_DS) */
+  .mp-tbl .mp-frow .ds-table-content-cell.mp-frow__cell--input { cursor: text; }
   /* закреплённая колонка действий второго ряда — белая, как строка, без скруглений */
-  .mp-tbl.is-sticky-actions .mp-frow .ds-table-header-cell.c-actions { background: var(--ds-color-table-row-content-default-background, #ffffff); border-radius: 0; }
+  .mp-tbl.is-sticky-actions .mp-frow .ds-table-content-cell.c-actions { background: var(--ds-color-table-row-content-default-background, #ffffff); border-radius: 0; }
   .mp-frow .ds-element-form-field__input-cell { flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; box-sizing: border-box; }
   .mp-frow__input { flex: 1 1 auto; min-width: 0; align-self: stretch; border: 0; outline: none; background: transparent; padding: 0; margin: 0;
     font-family: var(--ds-font-family, Roboto, sans-serif);

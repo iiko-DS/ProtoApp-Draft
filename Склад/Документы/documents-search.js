@@ -114,7 +114,7 @@
     },
     '11': {
       problem: 'Фильтр по столбцу спрятан в меню под иконкой: чтобы что-то найти, нужно открыть меню, ввести запрос и выбрать значение.',
-      solution: 'Двойная шапка таблицы (как Table «Двухуровневый заголовок»): второй ряд — строка поиска по столбцам с белым фоном строки (ячейки .ds-table-header-cell, между рядами линия 1 px, скругление только у верхних углов первого ряда, первая ячейка — иконка поиска). Клик по ячейке открывает поле поиска прямо в таблице, ввод «приход» в столбце «Тип документа» оставляет только приходные накладные; строка закреплена под шапкой, запрос очищается крестиком или Esc. В покое ячеек с текстом нет, у «ЭДО» поиска нет.'
+      solution: 'Двойная шапка таблицы (как Table «Двухуровневый заголовок»): второй ряд — строка поиска по столбцам, живёт как обычная строка данных (белый фон, ячейки Table content cell ДС: ховер ячейки Neutral/100, фокус — синяя inset-обводка 1 px из fixes.css, ховер строки Table/Hover; между рядами линия 1 px, скругление только у верхних углов первого ряда, первая ячейка — иконка поиска). Клик по ячейке открывает поле поиска прямо в таблице, ввод «приход» в столбце «Тип документа» оставляет только приходные накладные; строка закреплена под шапкой, запрос очищается крестиком или Esc. В покое ячеек с текстом нет, у «ЭДО» поиска нет.'
     }
   };
   var SCREEN_BY_STATE = { 'default': '1', search: '2', searchzero: '3', colfilter: '4', sumfilter: '5', sumzero: '6', sumrange: '7', combined: '8', empty: '9', story: '10', rowfilter: '11' };
@@ -957,11 +957,13 @@
   }
 
   /* ── экран 11: второй ряд двойной шапки таблицы — строка поиска по столбцам ──────────────────
-     Ряд — ds-table-header-row (как первый ряд шапки), ячейки — ds-table-header-cell: фон и
-     разделители ДС, между рядами — линия 1 px. Ячейки совпадают со столбцами (те же ширины),
-     в покое — пустые; клик по ячейке ставит курсор в поле, ввод фильтрует строки по видимому
-     тексту этого столбца. buildFilterRow() вызывается полной перерисовкой render(); ввод в поле
-     идёт через render(true), чтобы не пересоздавать саму строку и не терять фокус и каретку. */
+     Ряд — ds-table-header-row (второй ряд шапки), но живёт как обычная строка данных: ячейки —
+     Table content cell ДС; редактируемая ячейка — .ds-table-content-cell.ds-element-form-field
+     .ds-element-form-field--input-cell (ховер Neutral/100, фокус — синяя inset-обводка из fixes.css),
+     нередактируемые (иконка, ЭДО, действия) — простые content cell без реакции. Ячейки совпадают
+     со столбцами (те же ширины), в покое — пустые; клик по ячейке ставит курсор в поле, ввод
+     фильтрует строки по видимому тексту столбца. buildFilterRow() вызывается полной перерисовкой
+     render(); ввод в поле идёт через render(true), чтобы не пересоздавать строку и не терять фокус. */
   function buildFilterRow() {
     var row = document.getElementById('tfRow');
     if (!row) return;
@@ -976,7 +978,7 @@
     var vis = visibleCols();
     var growKey = growKeyFor(vis);
     /* первая ячейка — иконка поиска: признак строки поиска по столбцам */
-    var chk = el('div', 'ds-table-header-cell c-check');
+    var chk = el('div', 'ds-table-content-cell c-check');
     var sico = el('span', 'ds-icon-size ds-icon-size--5x mp-frow__ico');
     sico.setAttribute('aria-hidden', 'true');
     sico.appendChild(el('span', 'material-icons', 'search'));
@@ -985,8 +987,8 @@
     vis.forEach(function (col) {
       var grow = col.key === growKey;
       var searchable = colSearchable(col.key);
-      var cell = el('div', 'ds-table-header-cell mp-frow__cell ' + col.cls +
-        (searchable ? ' mp-frow__cell--input' : ' mp-frow__cell--empty'));
+      var cell = el('div', 'ds-table-content-cell mp-frow__cell ' + col.cls +
+        (searchable ? ' ds-element-form-field ds-element-form-field--input-cell mp-frow__cell--input' : ' mp-frow__cell--empty'));
       cell.setAttribute('data-col', col.key);
       colWidthStyle(cell, col, grow);
       row.appendChild(cell);
@@ -1062,7 +1064,7 @@
         inp.focus({ preventScroll: true });
       });
     });
-    var act = el('div', 'ds-table-header-cell c-actions');
+    var act = el('div', 'ds-table-content-cell c-actions');
     act.style.flex = '0 0 52px';
     act.style.width = '52px';
     row.appendChild(act);
