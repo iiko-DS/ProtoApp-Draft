@@ -116,18 +116,19 @@
   .lbl-row { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 4px 8px; border: 0;
     border-radius: 8px; background: #212121; color: #fff; cursor: pointer; text-align: left; box-sizing: border-box; }
   .lbl-row:active { background: rgba(255, 255, 255, .08); }
-  /* выбранная строка — как .kds-srow.is-sel в стоп-листе v3: фон rgba(68,138,255,.12), без рамки */
-  .lbl-row.is-sel { background: rgba(68, 138, 255, .12); }
+  /* выбранная строка — оранжевый фон КДС (tint статуса ожидания/«не готовится»: rgba(234,120,6,.12)), без рамки */
+  .lbl-row.is-sel { background: rgba(234, 120, 6, .12); }
   .lbl-row__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0; }
   .lbl-row__name { min-width: 0; font: 500 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lbl-row__sub { min-width: 0; font: 400 12px/16px 'Roboto', Arial, sans-serif; letter-spacing: .4px; color: #9e9e9e;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .lbl-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 4px; padding: 24px; text-align: center; }
-  .lbl-empty__t { font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #fff; }
-  .lbl-empty__s { font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; }
+  /* пустое состояние — как .tc-state в TechCard v2 и .plan-state в Плане: иконка 48 #616161, 28/36 → 8 → 20/28 */
+  .lbl-empty { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .lbl-empty > .material-icons { font-size: 48px; width: 48px; height: 48px; color: #616161; }
+  .lbl-empty__t { margin-top: 24px; font: 500 28px/36px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff; }
+  .lbl-empty__s { margin-top: 8px; max-width: 720px; font: 400 20px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; }
 
   /* карточка позиции */
   .lbl-sec { margin-top: 16px; font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .5px; color: #fff; }
@@ -138,8 +139,8 @@
   .lbl-var { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 4px 8px; border: 0;
     border-radius: 8px; background: #212121; color: #fff; cursor: pointer; text-align: left; box-sizing: border-box; }
   .lbl-var:active { background: rgba(255, 255, 255, .08); }
-  /* выбранный вариант — как .kds-srow.is-sel в стоп-листе v3: фон rgba(68,138,255,.12), без рамки */
-  .lbl-var.is-sel { background: rgba(68, 138, 255, .12); }
+  /* выбранный вариант — оранжевый фон КДС (tint статуса ожидания/«не готовится»: rgba(234,120,6,.12)), без рамки */
+  .lbl-var.is-sel { background: rgba(234, 120, 6, .12); }
   .lbl-var[disabled] { cursor: default; }
   .lbl-var[disabled] .lbl-var__name { color: #9e9e9e; }
   .lbl-var__main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
@@ -162,7 +163,6 @@
   .lbl-pop .ds-input--disabled .ds-input__frame, .lbl-pop .ds-input--disabled .ds-input__frame:hover { background: #212121; border-color: #616161; }
   .lbl-pop .ds-input--disabled .ds-input__label, .lbl-pop .ds-input--disabled .ds-input__field,
   .lbl-pop .ds-input--disabled .ds-input__support, .lbl-pop .ds-input--disabled .ds-input__hint { color: #9e9e9e; }
-  .lbl-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   /* быстрые значения — кнопки КДС из стоп-листа v3: не выбрана — .kds-btn-out (рамка #9e9e9e), выбрана — .kds-btn-warn-out (#ffab40) */
   .lbl-qk { display: inline-flex; align-items: center; justify-content: center; height: 48px; min-width: 48px; padding: 14px 16px; border: 1px solid #9e9e9e;
     border-radius: 12px; background: transparent; color: #fff; cursor: pointer;
@@ -171,6 +171,44 @@
   .lbl-qk.is-on { border-color: #ffab40; color: #ffab40; }
   .lbl-qk.is-on:active { background: rgba(255, 171, 64, .12); }
   .lbl-qk[disabled] { color: #9e9e9e; border-color: #616161; background: transparent; cursor: default; }
+  /* поле-значение карточки открывает панель по тапу */
+  .lbl-input, .lbl-input .ds-input__field { cursor: pointer; }
+  .lbl-input:focus { outline: none; }
+  .lbl-input:focus .ds-input__frame { border-color: #448aff; }
+  /* ── цифровая панель ввода — 1:1 с панелью стоп-листа v3 ──
+     поверхность меню #3a3a3a, рамка #616161, r12, тень; клавиши 60 #212121 r12 24/32; «Закрыть» 56 во всю ширину */
+  .lbl-padwrap { position: absolute; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; }
+  .lbl-pad { width: 560px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 16px 24px; display: flex; flex-direction: column; gap: 8px;
+    background: #3a3a3a; border: 1px solid #616161; border-radius: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, .75); }
+  .lbl-pad__head { display: flex; flex-direction: column; gap: 16px; }
+  .lbl-pad__title { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+  .lbl-pad__name, .lbl-pad__unit { font: 500 20px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff; }
+  .lbl-pad__name { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lbl-pad__name::after { content: ','; }
+  .lbl-pad__unit { flex: 0 0 auto; }
+  .lbl-pad__disp { display: flex; flex-direction: column; gap: 8px; }
+  .lbl-pad__label { font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #fff; }
+  .lbl-pad__field { width: 100%; }
+  .lbl-pad__field .ds-input__field { font: 700 22px/28px 'Roboto', Arial, sans-serif; letter-spacing: .25px; }
+  .lbl-pad__field .ds-input__field::placeholder { font: 500 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; opacity: 1; }
+  .lbl-pop .lbl-pad__field .ds-input__field:focus::placeholder { color: #9e9e9e; }
+  /* крестик внутри поля панели (Element right у Input ДС) — сброс всего значения; виден, когда поле не пусто */
+  .lbl-pad__clear { position: relative; display: none; flex: 0 0 auto; width: 40px; height: 40px; margin: 0 -8px 0 4px; padding: 0; border: 0; background: transparent; color: #9e9e9e; cursor: pointer;
+    align-items: center; justify-content: center; border-radius: 8px; }
+  .lbl-pad__clear::after { content: ''; position: absolute; inset: -2px; }
+  .lbl-pad__clear .material-icons { font-size: 20px; }
+  .lbl-pad__clear:active { background: rgba(255, 255, 255, .08); }
+  .lbl-pad__field:has(.ds-input__field:not(:placeholder-shown)) .lbl-pad__clear { display: inline-flex; }
+  .lbl-pad__err { display: none; margin-top: 4px; font: 400 16px/24px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #ff5252; }
+  .lbl-pad__err.is-on { display: block; }
+  .lbl-pad__quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .lbl-pad__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .lbl-pad__k { height: 60px; padding: 0; border: 0; border-radius: 12px; background: #212121; color: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font: 500 24px/32px 'Roboto', Arial, sans-serif; }
+  .lbl-pad__k .material-icons { font-size: 26px; color: #fff; }
+  .lbl-pad__k:active { filter: brightness(1.4); }
+  .lbl-pad__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .lbl-pad .lbl-pad__cancel { flex: 1 1 0; width: auto; height: 56px; }
   .lbl-sum { font: 400 14px/20px 'Roboto', Arial, sans-serif; letter-spacing: .25px; color: #9e9e9e; }
   .lbl-printrow { position: sticky; bottom: 0; z-index: 2; margin-top: auto; padding: 16px 0 0; display: flex; align-items: center;
     justify-content: flex-end; gap: 12px; flex: 0 0 auto; background: #121212; }

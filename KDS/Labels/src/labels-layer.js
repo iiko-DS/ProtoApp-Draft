@@ -16,9 +16,9 @@
     var LBL_POS = [
       { id: 'pesto', name: 'Соус песто', art: '000123', type: 'prod', group: 'Соусы и заправки', sale: true, variants: [
         { id: 'base', name: 'Базовая единица', kind: 'base', qty: 1, unit: 'шт.', barcode: '' },
-        { id: 'v1', name: 'фасовка 1 шт.', kind: 'one', qty: 1, unit: 'шт.', barcode: '2110003000018' },
-        { id: 'sm', name: 'пакет малый', kind: 'pack', qty: 5, unit: 'шт.', barcode: '2110003000025' },
-        { id: 'big', name: 'пакет большой', kind: 'pack', qty: 10, unit: 'шт.', barcode: '2110003000032' }
+        { id: 'v1', name: 'Фасовка 1 шт.', kind: 'one', qty: 1, unit: 'шт.', barcode: '2110003000018' },
+        { id: 'sm', name: 'Пакет малый', kind: 'pack', qty: 5, unit: 'шт.', barcode: '2110003000025' },
+        { id: 'big', name: 'Пакет большой', kind: 'pack', qty: 10, unit: 'шт.', barcode: '2110003000032' }
       ] },
       { id: 'besh', name: 'Соус бешамель', art: '000201', type: 'prep', group: 'Заготовки цеха', sale: false, variants: [
         { id: 'base', name: 'Базовая единица', kind: 'base', qty: 1, unit: 'кг', barcode: '' }
@@ -65,6 +65,12 @@
       if (!p) return null;
       for (var i = 0; i < p.variants.length; i++) if (p.variants[i].id === t.variant) return p.variants[i];
       return null;
+    }
+    /* вариант печати по умолчанию при открытии карточки — базовый (или первый, если базового нет) */
+    function lblDefaultVar(p) {
+      if (!p || !p.variants || !p.variants.length) return null;
+      for (var i = 0; i < p.variants.length; i++) if (p.variants[i].kind === 'base') return p.variants[i].id;
+      return p.variants[0].id;
     }
     function lblPlural(n, forms) {
       n = Math.abs(n) % 100;
@@ -132,14 +138,17 @@
         dialog: c.dialog || null,
         banner: c.banner || null,
         headBanner: !!c.headBanner,
+        pad: null,
         longDemo: !!c.longDemo,
         collapsed: {}
       };
       if (st.sel && !st.variant) {
         var p = null;
         for (var i = 0; i < LBL_POS.length; i++) if (LBL_POS[i].id === st.sel) p = LBL_POS[i];
-        if (p && p.variants.length === 1) st.variant = p.variants[0].id;
+        st.variant = lblDefaultVar(p);
       }
+      /* цифровая панель ввода открыта (состояния-кадры): запоминаем значение до правки */
+      if (c.pad && st.sel && !st.busy) st.pad = { key: c.pad === 'tirage' ? 'tirage' : 'qty', orig: c.pad === 'tirage' ? st.tirage : st.qty, fresh: true };
       /* предупреждение о непригодном штрихкоде относится к конкретному варианту печати */
       st.warnVar = st.barcodeWarn ? st.variant : null;
       return st;
@@ -213,7 +222,7 @@
       var rows = lblFiltered(t);
       var list;
       if (!rows.length) {
-        list = '<div class="lbl-empty"><div class="lbl-empty__t">Ничего не найдено</div><div class="lbl-empty__s">Измените запрос или отбор</div></div>';
+        list = '<div class="lbl-empty"><span class="material-icons" aria-hidden="true">search_off</span><div class="lbl-empty__t">Ничего не найдено</div><div class="lbl-empty__s">Измените запрос или отбор</div></div>';
       } else {
         list = lblGrouped(rows).map(function (g) {
           /* во время поиска группы раскрыты: найденное не должно прятаться в свёрнутой группе */
@@ -245,18 +254,70 @@
       return '';
     }
 
-    /* поле — компонент ДС ds-input (M): подпись 12/16 внутри рамки, значение 16/24, поддержка/подсказка под рамкой */
+    /* поле-значение — компонент ДС ds-input (M): подпись 12/16 внутри рамки, значение 16/24, поддержка/подсказка под рамкой.
+       Само не редактируется: тап по полю открывает цифровую панель ввода (как поле «Остаток» в стоп-листе v3) */
     function lblInputHtml(o) {
-      var cls = 'ds-input ds-input--m lbl-input' + (o.err ? ' ds-input--error' : '') + (o.busy ? ' ds-input--disabled' : '');
-      return '<div class="' + cls + '">' +
+      var cls = 'ds-input ds-input--m lbl-input' + (o.busy ? ' ds-input--disabled' : '');
+      return '<div class="' + cls + '" role="button" tabindex="' + (o.busy ? '-1' : '0') + '" data-lbl="pad" data-key="' + o.key + '"' +
+          ' aria-haspopup="dialog" aria-label="' + esc(o.label) + ': ' + esc(o.value) + '"' + (o.busy ? ' aria-disabled="true"' : '') + '>' +
         '<div class="ds-input__frame">' +
           '<div class="ds-input__content">' +
             '<span class="ds-input__label">' + esc(o.label) + '</span>' +
-            '<input class="ds-input__field" type="text" inputmode="' + o.inputmode + '" data-lbl="' + o.key + '" aria-label="' + esc(o.label) + '" value="' + esc(o.value) + '"' + (o.busy ? ' disabled' : '') + '>' +
+            '<span class="ds-input__field">' + esc(o.value) + '</span>' +
           '</div>' +
         '</div>' +
-        '<div class="ds-input__support"><span class="ds-input__support">' + esc(o.err || o.hint) + '</span>' +
+        '<div class="ds-input__support"><span class="ds-input__support">' + esc(o.hint) + '</span>' +
           (o.unit ? '<span class="ds-input__hint">' + esc(o.unit) + '</span>' : '') + '</div>' +
+      '</div>';
+    }
+
+    /* цифровая панель ввода — 1:1 с панелью стоп-листа v3: «позиция, единица», подпись, поле ДС с крестиком,
+       быстрые значения (количество в базовой единице), сетка 3×4 и «Закрыть». Значение пишется в модель сразу,
+       ошибка — под полем панели; невалидное значение панель не закрывает */
+    function lblPadHtml() {
+      var t = RT.lbl;
+      if (!t || !t.pad || t.busy) return '';
+      var p = lblSelPos(t), v = lblSelVar(t);
+      if (!p || !v) return '';
+      var isQty = t.pad.key === 'qty';
+      var val = String(isQty ? t.qty : t.tirage);
+      var chk = isQty ? lblQtyCheck(t) : lblTirageCheck(t);
+      var dec = isQty && v.kind !== 'pack';
+      var label = isQty ? (dec ? 'Количество на этикетке' : 'Число фасовок') : 'Тираж';
+      var ph = isQty ? (dec ? 'Введите количество' : 'Введите число фасовок') : 'Введите тираж';
+      var quick = dec
+        ? '<div class="lbl-pad__quick">' + LBL_QUICK.map(function (qq) {
+            var on = val.replace('.', ',') === qq;
+            return '<button class="lbl-qk' + (on ? ' is-on' : '') + '" type="button" data-lbl="padqk" data-val="' + qq + '">' + qq + '</button>';
+          }).join('') + '</div>'
+        : '';
+      var grid = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'back'].map(function (k) {
+        return '<button class="lbl-pad__k" type="button" data-lbl="padk" data-k="' + k + '"' +
+          (k === 'back' ? ' aria-label="Стереть последний символ" title="Стереть"' : '') + '>' +
+          (k === 'back' ? '<span class="material-icons">backspace</span>' : k) + '</button>';
+      }).join('');
+      return '<div class="lbl-padwrap">' +
+        '<div class="lbl-pad" role="dialog" aria-modal="true" aria-label="' + esc(label) + '">' +
+          '<div class="lbl-pad__head">' +
+            '<div class="lbl-pad__title"><span class="lbl-pad__name">' + esc(p.name) + '</span><span class="lbl-pad__unit">' + esc(v.unit) + '</span></div>' +
+            '<div class="lbl-pad__disp">' +
+              '<div class="lbl-pad__label">' + esc(label) + '</div>' +
+              '<div class="ds-input ds-input--m lbl-pad__field' + (chk.ok ? '' : ' ds-input--error') + '">' +
+                '<div class="ds-input__frame">' +
+                  '<div class="ds-input__content">' +
+                    '<input class="ds-input__field" type="text" inputmode="' + (dec ? 'decimal' : 'numeric') + '" placeholder="' + esc(ph) + '"' +
+                      ' autocomplete="off" spellcheck="false" data-lbl="padval" aria-label="' + esc(label) + '" value="' + esc(val) + '">' +
+                  '</div>' +
+                  '<button class="ds-input__icon lbl-pad__clear" type="button" data-lbl="padk" data-k="clear" aria-label="Очистить значение" title="Очистить"><span class="material-icons">close</span></button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="lbl-pad__err' + (chk.ok ? '' : ' is-on') + '" role="alert">' + esc(chk.ok ? '' : chk.err) + '</div>' +
+            '</div>' +
+          '</div>' +
+          quick +
+          '<div class="lbl-pad__grid">' + grid + '</div>' +
+          '<div class="lbl-pad__acts"><button class="lbl-btn lbl-pad__cancel" type="button" data-lbl="padclose">Закрыть</button></div>' +
+        '</div>' +
       '</div>';
     }
 
@@ -267,8 +328,6 @@
       if (!p) return '';
       var v = lblSelVar(t);
       var qc = lblQtyCheck(t), tc = lblTirageCheck(t);
-      var qerr = qc.ok ? '' : qc.err, terr = tc.ok ? '' : tc.err;
-      var dis = t.busy ? ' disabled' : '';
       var h = lblBannerHtml();
       h += '<div class="lbl-sec">Вариант печати</div><div class="lbl-vars">' +
         p.variants.map(function (x) { return lblVarHtml(t, x); }).join('') + '</div>';
@@ -277,15 +336,11 @@
       } else {
         var colQ;
         if (v.kind === 'pack') {
-          colQ = lblInputHtml({ key: 'qty', label: 'Число фасовок', value: t.qty, inputmode: 'numeric', err: qerr, hint: '1 фасовка = ' + v.qty + ' ' + v.unit, busy: t.busy });
+          colQ = lblInputHtml({ key: 'qty', label: 'Число фасовок', value: t.qty, hint: '1 фасовка = ' + v.qty + ' ' + v.unit, busy: t.busy });
         } else {
-          colQ = lblInputHtml({ key: 'qty', label: 'Количество на этикетке', value: t.qty, inputmode: 'decimal', err: qerr, hint: 'От 0,001 до 999,999, не более трёх знаков', unit: v.unit, busy: t.busy }) +
-            '<div class="lbl-quick">' + LBL_QUICK.map(function (qq) {
-              var on = String(t.qty).replace('.', ',') === qq;
-              return '<button class="lbl-qk' + (on ? ' is-on' : '') + '" type="button" data-lbl="qk" data-val="' + qq + '"' + dis + '>' + qq + '</button>';
-            }).join('') + '</div>';
+          colQ = lblInputHtml({ key: 'qty', label: 'Количество на этикетке', value: t.qty, hint: 'От 0,001 до 999,999, не более трёх знаков', unit: v.unit, busy: t.busy });
         }
-        var colT = lblInputHtml({ key: 'tirage', label: 'Тираж', value: t.tirage, inputmode: 'numeric', err: terr, hint: 'От 1 до 99 экземпляров', busy: t.busy });
+        var colT = lblInputHtml({ key: 'tirage', label: 'Тираж', value: t.tirage, hint: 'От 1 до 99 экземпляров', busy: t.busy });
         h += '<div class="lbl-params"><div class="lbl-col">' + colQ + '</div><div class="lbl-col">' + colT + '</div></div>';
       }
       var sum = v ? lblSummary(t) : '';
@@ -329,6 +384,7 @@
             '</div>' + headBanner +
           '</header>' +
           '<div class="lbl-pop__body">' + lblDetailHtml() + '</div>' +
+          lblPadHtml() +
           lblDialogHtml() +
         '</section>';
       }
@@ -356,14 +412,26 @@
       if (!hostEl) return;
       var act = document.activeElement;
       var actA = (act && act.getAttribute) ? act.getAttribute('data-lbl') : null;
-      var isField = (actA === 'q' || actA === 'qty' || actA === 'tirage');
-      var caret = isField ? act.selectionStart : 0;
+      var isSearch = actA === 'q';
+      var isPadVal = actA === 'padval';
+      var caret = (isSearch || isPadVal) ? act.selectionStart : 0;
       var listEl = hostEl.querySelector('.lbl-list');
       var scrollTop = listEl ? listEl.scrollTop : 0;
       hostEl.innerHTML = lblHtml();
-      if (isField) {
-        var inp = hostEl.querySelector('[data-lbl="' + actA + '"]');
+      if (isSearch) {
+        var inp = hostEl.querySelector('[data-lbl="q"]');
         if (inp) { inp.focus(); try { inp.setSelectionRange(caret, caret); } catch (err) {} }
+      } else if (RT.lbl && RT.lbl.pad) {
+        /* панель ввода открыта: фокус в её поле — после ввода каретки, при открытии всё значение выделено */
+        var pinp = hostEl.querySelector('[data-lbl="padval"]');
+        if (pinp) {
+          pinp.focus();
+          try {
+            if (isPadVal) pinp.setSelectionRange(caret, caret);
+            else if (actA === 'pad' || RT.lbl.pad.fresh) { pinp.select(); RT.lbl.pad.fresh = false; }
+            else pinp.setSelectionRange(pinp.value.length, pinp.value.length);
+          } catch (err) {}
+        }
       }
       var list2 = hostEl.querySelector('.lbl-list');
       if (list2 && scrollTop) list2.scrollTop = scrollTop;
@@ -409,7 +477,7 @@
         if (RT.lbl !== t || RT._lblTok !== tok) return;
         t.busy = false; t.banner = 'ok';
         t.sel = null; t.variant = null; t.qty = '1'; t.tirage = '1';
-        t.barcodeWarn = false; t.warnVar = null; t.dialog = null;
+        t.barcodeWarn = false; t.warnVar = null; t.dialog = null; t.pad = null;
         lblPaint();
         /* баннер успеха гаснет через 4 с или при следующем действии (§6.7) */
         clearTimeout(RT._lblOkTimer);
@@ -447,15 +515,15 @@
       if (a === 'back') {
         if (t.busy) return;
         t.sel = null; t.variant = null; t.qty = '1'; t.tirage = '1';
-        t.dialog = null; t.barcodeWarn = false; t.warnVar = null;
+        t.dialog = null; t.barcodeWarn = false; t.warnVar = null; t.pad = null;
         lblPaint(); return;
       }
       if (a === 'pick') {
         t.sel = el.getAttribute('data-id');
         t.variant = null; t.qty = '1'; t.tirage = '1';
-        t.dialog = null;
+        t.dialog = null; t.pad = null;
         var p = lblSelPos(t);
-        if (p && p.variants.length === 1) t.variant = p.variants[0].id;
+        t.variant = lblDefaultVar(p);
         lblPaint(); return;
       }
       if (a === 'var') {
@@ -464,10 +532,51 @@
         /* повторный тап по уже выбранному варианту ничего не сбрасывает */
         if (t.variant === vid) return;
         t.variant = vid;
-        t.qty = '1'; t.tirage = '1'; t.dialog = null;
+        t.qty = '1'; t.tirage = '1'; t.dialog = null; t.pad = null;
         lblPaint(); return;
       }
-      if (a === 'qk') { if (t.busy) return; t.qty = el.getAttribute('data-val'); lblPaint(); return; }
+      if (a === 'pad') {
+        if (t.busy || !lblSelVar(t)) return;
+        var pk = el.getAttribute('data-key') === 'tirage' ? 'tirage' : 'qty';
+        t.pad = { key: pk, orig: String(pk === 'qty' ? t.qty : t.tirage), fresh: true };
+        lblPaint(); return;
+      }
+      if (a === 'padclose') {
+        if (!t.pad) return;
+        /* невалидное значение не принимаем: панель остаётся открытой, ошибка — под полем панели */
+        var pchk = t.pad.key === 'qty' ? lblQtyCheck(t) : lblTirageCheck(t);
+        if (!pchk.ok) {
+          lblPaint();
+          var bad = RT.view && RT.view.querySelector('[data-lbl="padval"]');
+          if (bad) { bad.focus(); try { bad.select(); } catch (e) {} }
+          return;
+        }
+        t.pad = null; lblPaint(); return;
+      }
+      if (a === 'padesc') {
+        if (!t.pad) return;
+        /* Esc и тап вне панели: валидное значение принимаем, невалидное — откат к значению до открытия */
+        var ek = t.pad.key;
+        var echk = ek === 'qty' ? lblQtyCheck(t) : lblTirageCheck(t);
+        if (!echk.ok) { if (ek === 'qty') t.qty = t.pad.orig; else t.tirage = t.pad.orig; }
+        t.pad = null; lblPaint(); return;
+      }
+      if (a === 'padqk') { if (!t.pad) return; t.qty = el.getAttribute('data-val'); lblPaint(); return; }
+      if (a === 'padk') {
+        if (!t.pad) return;
+        var kk = el.getAttribute('data-k');
+        var cur = String(t.pad.key === 'qty' ? t.qty : t.tirage);
+        var next;
+        if (kk === 'clear') next = '';
+        else if (kk === 'back') next = cur.slice(0, -1);
+        else if (kk === ',') next = (cur.indexOf(',') === -1 && cur.indexOf('.') === -1) ? (cur ? cur + ',' : '0,') : cur;
+        else if (/^\d$/.test(kk)) next = cur + kk;
+        else return;
+        next = next.replace(/^0+(?=\d)/, '');
+        if (next.length > 9) next = next.slice(0, 9);
+        if (t.pad.key === 'qty') t.qty = next; else t.tirage = next;
+        lblPaint(); return;
+      }
       if (a === 'print') {
         if (t.busy) return;
         var v = lblSelVar(t);
@@ -488,43 +597,54 @@
       view.setAttribute('data-lbl-bound', '1');
       view.addEventListener('click', function (e) {
         var t = RT.lbl;
-        var el = (e.target && e.target.closest) ? e.target.closest('[data-lbl]') : null;
-        var full = (t && e.target && e.target.closest) ? e.target.closest('[data-full]') : null;
+        var target = e.target;
+        /* тап по подложке панели ввода (вне самой панели) — как Esc: валидное принять, невалидное откатить */
+        if (t && t.pad && target && target.classList && target.classList.contains('lbl-padwrap')) {
+          e.preventDefault(); e.stopPropagation(); lblAct('padesc', target); return;
+        }
+        var el = (target && target.closest) ? target.closest('[data-lbl]') : null;
+        var full = (t && target && target.closest) ? target.closest('[data-full]') : null;
         if (t && full && (!el || el.getAttribute('data-lbl') === 'pick')) {
           e.preventDefault(); e.stopPropagation(); lblShowTip(full); return;
         }
         if (!el || !view.contains(el)) return;
         var actName = el.getAttribute('data-lbl');
         /* поля ввода — нативное поведение (фокус, каретка, выделение) */
-        if (actName === 'q' || actName === 'qty' || actName === 'tirage') return;
+        if (actName === 'q' || actName === 'padval') return;
         e.preventDefault(); e.stopPropagation();
         lblAct(actName, el);
-      }, true);
-      view.addEventListener('click', function (e) {
-        var inp = e.target;
-        if (!inp || !inp.getAttribute) return;
-        var a = inp.getAttribute('data-lbl');
-        if (a === 'qty' || a === 'tirage') setTimeout(function () { try { if (document.activeElement === inp) inp.select(); } catch (err) {} }, 0);
-      });
-      view.addEventListener('focusin', function (e) {
-        var inp = e.target;
-        if (!inp || !inp.getAttribute) return;
-        var a = inp.getAttribute('data-lbl');
-        if (a === 'qty' || a === 'tirage') { try { inp.select(); } catch (err) {} }
       }, true);
       view.addEventListener('input', function (e) {
         var inp = e.target, t = RT.lbl;
         if (!inp || !t) return;
         var a = inp.getAttribute ? inp.getAttribute('data-lbl') : null;
         if (a === 'q') { t.q = inp.value; t.banner = null; lblPaint(); return; }
-        if (a === 'qty') { t.qty = inp.value; t.banner = null; lblPaint(); return; }
-        if (a === 'tirage') { t.tirage = inp.value; t.banner = null; lblPaint(); return; }
+        if (a === 'padval' && t.pad) {
+          /* в поле панели — только цифры и одна запятая; знаки после запятой не обрезаем: ошибку покажет валидация */
+          var v = String(inp.value || '').replace(/[^\d.,]/g, '').replace(/\./g, ',');
+          var parts = v.split(',');
+          if (parts.length > 2) v = parts[0] + ',' + parts.slice(1).join('');
+          v = v.replace(/^0+(?=\d)/, '');
+          if (v.length > 9) v = v.slice(0, 9);
+          if (inp.value !== v) inp.value = v;
+          if (t.pad.key === 'qty') t.qty = v; else t.tirage = v;
+          t.banner = null;
+          lblPaint();
+        }
       }, true);
       view.addEventListener('keydown', function (e) {
         var inp = e.target;
         if (!inp || !RT.lbl) return;
         var a = inp.getAttribute ? inp.getAttribute('data-lbl') : null;
-        if ((a === 'q' || a === 'qty' || a === 'tirage') && e.key === 'Enter') e.preventDefault();
+        if (a === 'q') { if (e.key === 'Enter') e.preventDefault(); return; }
+        if (a === 'pad') {
+          if ((e.key === 'Enter' || e.key === ' ') && !RT.lbl.pad) { e.preventDefault(); lblAct('pad', inp); }
+          return;
+        }
+        if (a === 'padval') {
+          if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); lblAct('padclose', inp); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); lblAct('padesc', inp); }
+        }
       }, true);
     }
 
@@ -562,13 +682,13 @@
       'lbl-search-empty': lblScreen('Поиск без результатов', { mode: 'all', q: 'пицца' },
         'Пустой результат поиска: «Ничего не найдено / Измените запрос или отбор» (поиск и отбор не сброшены).'),
       'lbl-variants': lblScreen('Позиция · базовая единица, 1:1 и фасовки', { mode: 'sale', sel: 'pesto' },
-        'Карточка позиции «Соус песто»: слева «Назад» к каталогу, заголовок — имя позиции. Четыре варианта печати; вариант не выбран — поля скрыты, кнопка «Печать» недоступна.'),
-      'lbl-qty-base': lblScreen('Базовая единица · количество и быстрые значения', { mode: 'sale', sel: 'pesto', variant: 'base' },
-        'Базовая единица без штрихкода (подпись «без штрихкода»): поле «Количество на этикетке» 48 с единицей «шт.», быстрые значения 0,25…2, «Тираж», итог и «Печать». Для фасовки 1:1 то же поле; у позиции с единственным вариантом (Соус чили, «порция») вариант выбирается автоматически.'),
+        'Карточка позиции «Соус песто»: слева «Назад» к каталогу, заголовок — имя позиции. Четыре варианта печати; при открытии карточки по умолчанию выбран базовый вариант («Базовая единица») — поля-значения «Количество на этикетке» и «Тираж», итог и активная «Печать» видны сразу. Поля только показывают значение: тап по полю открывает цифровую панель ввода. Тап по фасовке переключает вариант: «Число фасовок», подсказка «1 фасовка = 10 шт.».'),
+      'lbl-qty-base': lblScreen('Базовая единица · количество и быстрые значения', { mode: 'sale', sel: 'pesto', variant: 'base', qty: '0,5', pad: 'qty' },
+        'Базовая единица без штрихкода (подпись «без штрихкода»): тап по полю «Количество на этикетке» открывает цифровую панель ввода 1:1 со стоп-листом v3 — заголовок «Соус песто, шт.», подпись «Количество на этикетке», поле ДС с крестиком очистки, быстрые значения 0,25…2, сетка 3×4 (1…9, «,», 0, стереть), «Закрыть» 56 во всю ширину. Выбрано быстрое значение «0,5» (кнопка подсвечена), значение сразу пишется в карточку: итог «К печати: 1 экземпляр · на каждой 0,5 шт.». Значение в поле панели — 22/28 700, как в стоп-листе. Для фасовки 1:1 то же поле; у позиции с единственным вариантом (Соус чили, «порция») вариант выбирается автоматически.'),
       'lbl-pack-tirage': lblScreen('Фасовка · число фасовок и тираж', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2' },
-        'Пакет большой (10 шт.): «Число фасовок» — целое 1–99, подсказка «1 фасовка = 10 шт.»; фасовок 3, тираж 2 → итог «К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)», кнопка «Печать» активна.'),
-      'lbl-invalid': lblScreen('Недопустимое значение · количество 0,0005', { mode: 'sale', sel: 'pesto', variant: 'base', qty: '0,0005' },
-        'Ошибка значения: «Не более трёх знаков после запятой»; поле с красной рамкой, итог скрыт, «Печать» недоступна. Та же механика у тиража: «Тираж 100» → «Введите целое число от 1 до 99»; ошибка показывается у своего поля.'),
+        'Пакет большой (10 шт.): «Число фасовок» — целое 1–99, подсказка «1 фасовка = 10 шт.»; фасовок 3, тираж 2 → итог «К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)», кнопка «Печать» активна. Поля-значения открывают ту же цифровую панель (для фасовки и тиража — только целые, без быстрых значений).'),
+      'lbl-invalid': lblScreen('Недопустимое значение · количество 0,0005', { mode: 'sale', sel: 'pesto', variant: 'base', qty: '0,0005', pad: 'qty' },
+        'Ошибка значения в цифровой панели: введено «0,0005» — поле панели с красной рамкой, под ним текст «Не более трёх знаков после запятой»; «Закрыть» панель не закрывает, пока значение не исправлено, Esc и тап вне панели откатывают к значению до открытия. В карточке итог скрыт, «Печать» недоступна. Та же механика у тиража и числа фасовок: «100» → «Введите целое число от 1 до 99».'),
       'lbl-sending': lblScreen('Постановка выполняется', { mode: 'sale', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', busy: true },
         'Кнопка в состоянии отправки: спиннер и «Отправка…», поля и варианты недоступны; окно не закрывается; повторное нажатие невозможно.'),
       'lbl-ok': lblScreen('Задание принято в очередь', { mode: 'sale', q: 'соус', banner: 'ok' },
@@ -646,7 +766,7 @@
       { t: 'Соус чили', ms: 2800, run: function () { lblStoryState({ mode: 'all', q: 'соус', sel: 'chili' }); } },
       { t: 'Ошибка и исправление', ms: 3600, run: function (instant) {
           if (instant) { lblStoryState({ mode: 'all', q: 'соус', sel: 'pesto', variant: 'base', qty: '0,5' }); return; }
-          lblStoryState({ mode: 'all', q: 'соус', sel: 'pesto', variant: 'base', qty: '0,0005' });
+          lblStoryState({ mode: 'all', q: 'соус', sel: 'pesto', variant: 'base', qty: '0,0005', pad: 'qty' });
           lblStoryLater(function () { lblStoryState({ mode: 'all', q: 'соус', sel: 'pesto', variant: 'base', qty: '0,5' }); }, 1500);
         } },
       { t: 'Отказ постановки', ms: 3000, run: function () { lblStoryState({ mode: 'all', q: 'соус', sel: 'pesto', variant: 'big', qty: '3', tirage: '2', banner: 'fail' }); } },

@@ -26,7 +26,6 @@ window.dsLayouts = {
     { file: 'kds-labels.html', state: 'lbl-fail', title: '14. Отказ или ошибка постановки' },
     { file: 'kds-labels.html', state: 'lbl-barcode', title: '15. Предупреждение о штрихкоде' },
     { file: 'kds-labels.html', state: 'lbl-neworder', title: '16. Окно открыто · новый заказ' },
-    { file: 'kds-labels.html', state: 'icons', title: '17. Пиктограммы (кандидаты, не утверждены)' },
-    { file: 'kds-labels.html', state: 'story', title: '18. Прогон сценариев · 16 пунктов' }
+    { file: 'kds-labels.html', state: 'story', title: '17. Прогон сценариев · 16 пунктов' }
   ]
 };
