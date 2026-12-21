@@ -49,9 +49,6 @@
 
   /* вариант с фильтрами в шапке таблицы: иконка фильтра у столбца → меню значений */
   function colVariant() { return !!(document.body && document.body.classList.contains('mp-colfilter')); }
-  /* только 2-й экран (state=default): пустые ячейки выбора у непроводимых
-     строк, закреплённая справа колонка действий и всегда видимая иконка «⋮» у всех строк */
-  function isScreen2() { return screenState === 'default' && !colVariant(); }
   /* все экраны прототипа поиска — раскладка «фильтры в шапке таблицы» (body.mp-colfilter),
      поэтому фильтр в шапке страницы и чипсы не показываются */
   function isHeaderFilter() { return isScreen1() || (!colVariant() && screenState !== 'default'); }
@@ -414,40 +411,36 @@
   function countVisibleFor(deleted) {
     return docs.filter(function (d) { return (!!d.deleted) === deleted && matchesBase(d); }).length;
   }
-  /* черновик, у которого чекбокс выбора активен: черновики под фильтром, участвующие в массовом проведении.
-     Инвентаризации и документы, заблокированные в ЭДО, в набор не входят; у проведённых чекбокс неактивен;
-     удалённые документы массово не проводятся */
-  function checkable(d) { return !d.deleted && d.st === 'draft' && !d.inv && !d.edo; }
-  /* причина, по которой чекбокс строки неактивен (везде, кроме экрана 2) */
-  function checkDisabledReason(d) {
-    if (d.deleted) return 'Удалённый документ массово не проводится';
-    if (d.inv) return 'Инвентаризация массово не проводится';
-    if (d.edo) return 'Заблокирован в ЭДО';
-    if (d.st === 'posted') return 'Документ уже проведён';
-    return '';
-  }
-  function drafts() { return visible().filter(checkable); }
-  /* выбранные чекбоксами документы (только черновики текущего видимого списка) */
+  /* чекбокс выбора активен у всех строк списка (заказчик 21.12.2026: «Нас чекбоксы везде активные,
+     то есть не будут чекбоксов дизейбле»): проведённые, инвентаризации, документы ЭДО и удалённые
+     тоже отмечаются — неактивных чекбоксов в таблице нет */
+  function checkable(d) { return !!d; }
+  /* документ, который уходит в массовое проведение: черновик, не инвентаризация и не заблокирован в ЭДО */
+  function postable(d) { return !d.deleted && d.st === 'draft' && !d.inv && !d.edo; }
+  function drafts() { return visible().filter(postable); }
+  /* выбранные чекбоксами документы текущего видимого списка (любые строки) */
   function selectedDocs() {
-    return visible().filter(function (d) { return checkable(d) && !!selectedIds[d.n]; });
+    return visible().filter(function (d) { return !!selectedIds[d.n]; });
   }
   function selectedCount() { return selectedDocs().length; }
   /* выбор — только ручной: фильтр, поиск и смена экрана строки лишь отбирают, чекбоксы сами ничего не
      отмечают. Смена отбора, поиск, переключение экрана и конец прогона сбрасывают отметки */
   function clearSelection() { selectedIds = {}; }
-  /* отметить все доступные черновики видимого списка — действие чекбокса в шапке */
+  /* отметить все строки видимого списка — действие чекбокса в шапке */
   function selectAllDrafts() {
-    visible().forEach(function (d) { if (checkable(d)) selectedIds[d.n] = true; });
+    visible().forEach(function (d) { selectedIds[d.n] = true; });
   }
   /* выбранные черновики, которые реально уйдут в проведение: с правом и без блокирующих ошибок проверки */
   function selectedPostable() {
-    return selectedDocs().filter(function (d) { return !d.noright && !d.block; }).sort(byOrder);
+    return selectedDocs().filter(function (d) { return postable(d) && !d.noright && !d.block; }).sort(byOrder);
   }
   /* выбранные черновики, которые не будут проведены до запуска: нет права, блокирующая проверка */
   function selectedBlocked() {
-    return selectedDocs().filter(function (d) { return d.noright || d.block; });
+    return selectedDocs().filter(function (d) { return postable(d) && (d.noright || d.block); });
   }
-  function counter() { return selectedCount(); }
+  /* «Провести: N» — сколько выбранных документов пойдёт в проведение (выбранные проведённые,
+     инвентаризации, ЭДО и удалённые в N не входят) */
+  function counter() { return selectedPostable().length + selectedBlocked().length; }
 
   /* порядок проведения (постановка п.9): сначала складские движения, потом услуги; внутри — по дате */
   function dateKey(v) {
@@ -700,33 +693,31 @@
 
   /* ── выбор документов чекбоксами (гайд Table_DS, «Массовые действия над строками») ──
      Колонка выбора — первая, 44 px, служебная: её нет в «Столбцах», она не сортируется и не меняет ширину.
-     На 2-м экране чекбокс показывается только у черновиков, которые можно провести (checkable): у проведённых,
-     инвентаризаций и документов ЭДО ячейка колонки остаётся пустой, место сохраняется. На остальных экранах —
-     как раньше: неактивный чекбокс с причиной. */
-  /* чекбокс в шапке: отмечает все черновики списка; при частичном выборе — «минус» (indeterminate) */
+     Чекбокс активен у каждой строки списка (проведённые, инвентаризации, ЭДО и удалённые тоже). */
+  /* чекбокс в шапке: отмечает все строки списка; при частичном выборе — «минус» (indeterminate) */
   function checkAllCell() {
     var cell = el('div', 'ds-table-header-cell c-check');
-    var dr = drafts();
+    var list = visible();
     var sel = selectedCount();
-    var all = dr.length > 0 && sel === dr.length;
+    var all = list.length > 0 && sel === list.length;
     var locked = runActive;
-    var lab = el('label', 'ds-checkbox' + ((!dr.length || locked) ? ' ds-checkbox--disabled' : ''));
+    var lab = el('label', 'ds-checkbox' + ((!list.length || locked) ? ' ds-checkbox--disabled' : ''));
     var inp = document.createElement('input');
     inp.type = 'checkbox';
     inp.className = 'ds-checkbox__input';
     inp.id = 'checkAll';
-    inp.disabled = !dr.length || locked;
+    inp.disabled = !list.length || locked;
     inp.checked = all;
-    inp.indeterminate = sel > 0 && sel < dr.length;
-    inp.setAttribute('aria-label', 'Отметить все черновики в списке');
-    var allTip = locked ? 'Идёт проведение документов' : (!dr.length ? 'Нет черновиков для проведения'
-      : (all ? 'Снять отметку со всех черновиков в списке' : 'Отметить все черновики в списке'));
-    if (!dr.length || locked) lab.setAttribute('data-hint', allTip); else lab.setAttribute('title', allTip);
+    inp.indeterminate = sel > 0 && sel < list.length;
+    inp.setAttribute('aria-label', 'Отметить все документы в списке');
+    var allTip = locked ? 'Идёт проведение документов' : (!list.length ? 'В списке нет документов'
+      : (all ? 'Снять отметку со всех документов в списке' : 'Отметить все документы в списке'));
+    if (!list.length || locked) lab.setAttribute('data-hint', allTip); else lab.setAttribute('title', allTip);
     inp.setAttribute('title', allTip);
     inp.addEventListener('change', function () {
-      if (runActive) { inp.checked = all; inp.indeterminate = sel > 0 && sel < dr.length; return; }
+      if (runActive) { inp.checked = all; inp.indeterminate = sel > 0 && sel < list.length; return; }
       var on = inp.checked;
-      drafts().forEach(function (d) { if (on) selectedIds[d.n] = true; else delete selectedIds[d.n]; });
+      visible().forEach(function (d) { if (on) selectedIds[d.n] = true; else delete selectedIds[d.n]; });
       render();
       var again = document.getElementById('checkAll');
       if (again && !again.disabled) again.focus({ preventScroll: true });
@@ -750,20 +741,18 @@
   }
   function checkCell(d, can, isSel) {
     var td = el('div', 'ds-table-content-cell c-check');
-    if (isScreen2() && !can) return td;
     var locked = runActive;
-    var lab = el('label', 'ds-checkbox' + ((!can || locked) ? ' ds-checkbox--disabled' : ''));
+    var lab = el('label', 'ds-checkbox' + (locked ? ' ds-checkbox--disabled' : ''));
     var inp = document.createElement('input');
     inp.type = 'checkbox';
     inp.className = 'ds-checkbox__input';
     inp.setAttribute('data-check-id', d.n);
     inp.setAttribute('aria-label', 'Выбрать документ № ' + d.n);
-    inp.disabled = !can || locked;
+    inp.disabled = locked;
     inp.checked = isSel;
-    var tip = locked ? 'Идёт проведение документов'
-      : (can ? (isSel ? 'Снять отметку' : 'Отметить для проведения') : checkDisabledReason(d));
-    /* у недоступного чекбокса причина — в DS Hint (тёмная подсказка при наведении), а не в системном title */
-    if (!can || locked) lab.setAttribute('data-hint', tip); else lab.setAttribute('title', tip);
+    var tip = locked ? 'Идёт проведение документов' : (isSel ? 'Снять отметку' : 'Отметить');
+    /* в прогоне чекбокс недоступен — причина в DS Hint (тёмная подсказка при наведении), а не в title */
+    if (locked) lab.setAttribute('data-hint', tip); else lab.setAttribute('title', tip);
     inp.setAttribute('title', tip);
     lab.appendChild(inp);
     lab.appendChild(el('span', 'ds-checkbox__box'));
@@ -1346,6 +1335,7 @@
   }
   function updateCounters(rows) {
     var n = counter();
+    var sel = selectedCount();
     /* molecules.documents.table-toolbar создаёт кнопку асинхронно: на первом кадре её может ещё не быть */
     var btn = $('#btnPost');
     if (btn) {
@@ -1357,7 +1347,7 @@
     /* полоса table-header-actions — два варианта, как в организме: вариант 2 показывается ВМЕСТО варианта 1.
        N = 0 — подпись «Фильтры:» и фильтры; кнопки действия нет.
        N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести: N» */
-    var hasSel = n > 0;
+    var hasSel = sel > 0;
     var headerFilter = isHeaderFilter();
     var colMode = colVariant();
     var info = document.getElementById('selInfo');
@@ -1388,7 +1378,7 @@
       else tha.hidden = false;
     }
     var sc = document.getElementById('selCount');
-    if (sc) sc.textContent = n;
+    if (sc) sc.textContent = sel;
     var clr = document.getElementById('btnClearSel');
     if (clr) clr.hidden = !hasSel;
     /* кнопка проведения показывается только при отмеченных черновиках; при активных фильтрах-чипсах
