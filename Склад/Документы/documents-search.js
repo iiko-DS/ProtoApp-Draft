@@ -117,7 +117,7 @@
     },
     '11': {
       problem: 'Фильтр по столбцу спрятан в меню под иконкой: чтобы что-то найти, нужно открыть меню, ввести запрос и выбрать значение.',
-      solution: 'Двойная шапка таблицы (как Table «Двухуровневый заголовок»): второй ряд — пустая строка поиска по столбцам (ячейки .ds-table-header-cell, между рядами линия 1 px, первая ячейка — иконка поиска). Клик по ячейке открывает поле поиска прямо в таблице, ввод «приход» в столбце «Тип документа» оставляет только приходные накладные; строка закреплена под шапкой, запрос очищается крестиком или Esc. В покое ячеек с текстом нет, у «ЭДО» поиска нет.'
+      solution: 'Двойная шапка таблицы (как Table «Двухуровневый заголовок»): второй ряд — строка поиска по столбцам с белым фоном строки (ячейки .ds-table-header-cell, между рядами линия 1 px, скругление только у верхних углов первого ряда, первая ячейка — иконка поиска). Клик по ячейке открывает поле поиска прямо в таблице, ввод «приход» в столбце «Тип документа» оставляет только приходные накладные; строка закреплена под шапкой, запрос очищается крестиком или Esc. В покое ячеек с текстом нет, у «ЭДО» поиска нет.'
     }
   };
   var SCREEN_BY_STATE = { 'default': '1', search: '2', searchzero: '3', colfilter: '4', sumfilter: '5', sumzero: '6', sumrange: '7', combined: '8', empty: '9', story: '10', rowfilter: '11' };
@@ -979,6 +979,8 @@
     var show = frowMode();
     row.hidden = !show;
     row.innerHTML = '';
+    var tbl = document.getElementById('tbl');
+    if (tbl) tbl.classList.toggle('is-frow', show);
     if (!show) return;
     var thead = document.getElementById('thead');
     if (thead) row.style.top = Math.round(thead.getBoundingClientRect().height) + 'px';
@@ -2760,13 +2762,16 @@
       ids: RUN_PROGRESS_IDS, value: p, title: 'Проведение документов',
       count: 'Обработано ' + processed + ' из ' + total + ' · проведено ' + posted
     });
+    host.hidden = false;
     window.LinearProgress.show(host);
     return true;
   }
   function hideRunProgress() {
     var host = document.getElementById('runProgress');
     if (!host) return;
-    if (window.LinearProgress) window.LinearProgress.hide(host); else host.hidden = true;
+    if (window.LinearProgress) window.LinearProgress.hide(host);
+    /* хост скрываем целиком: нулевой по высоте элемент в колонке .page добавлял лишние 16 px */
+    host.hidden = true;
   }
   /* снекбар — молекула molecules.base.snackbar (разметка, таймер и иконка — в блоке);
      id внутренних узлов сохранены, чтобы проверки прототипа находили те же элементы */
