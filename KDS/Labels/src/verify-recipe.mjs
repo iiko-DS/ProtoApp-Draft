@@ -6,7 +6,7 @@ const LBL_STATES = [
   'lbl-variants', 'lbl-qty-base', 'lbl-pack-tirage', 'lbl-invalid',
   'lbl-sending', 'lbl-ok', 'lbl-fail', 'lbl-barcode', 'lbl-neworder'
 ];
-const ALL_STATES = ['base', 'base-head', 'base-off', ...LBL_STATES, 'icons', 'story'];
+const ALL_STATES = ['base', 'base-head', 'base-off', ...LBL_STATES, 'story'];
 
 const PRE = `
 const q = (s) => document.querySelector(s);
@@ -46,10 +46,11 @@ checks.push({
 
 checks.push({
   id: 'lbl-sizes', severity: 'error', onlyStates: LBL_STATES,
-  title: 'Размеры: сегменты 48, поиск 48, чипы 32, группы 48, строки/варианты 52, поля 52, быстрые 48, кнопки 48, счётчик 32, крестик 32',
+  title: 'Размеры: сегменты 48, поиск 48, чипы 32, группы 48, строки/варианты 52, поля 52, быстрые 48, клавиши панели 60, «Закрыть» панели 56, кнопки 48, счётчик 32, крестик 32',
   expr: `(() => { ${PRE}
   const exp = [['.lbl-seg', 48], ['.lbl-search', 48], ['.lbl-chip', 32], ['.lbl-grp__head', 48], ['.lbl-row', 52],
-    ['.lbl-var', 52], ['.lbl-pop .ds-input__frame', 48], ['.lbl-qk', 48], ['.lbl-print', 48], ['.lbl-btn', 48]];
+    ['.lbl-var', 52], ['.lbl-pop .ds-input__frame', 48], ['.lbl-qk', 48], ['.lbl-pad__k', 60], ['.lbl-pad__cancel', 56],
+    ['.lbl-print', 48], ['.lbl-btn:not(.lbl-pad__cancel)', 48]];
   exp.forEach(([sel, want]) => qa('.lbl-pop ' + sel).forEach(el => {
     if (!el.getClientRects().length) return;
     const h = Math.round(el.getBoundingClientRect().height);
@@ -81,7 +82,8 @@ checks.push({
   id: 'lbl-hit-area', severity: 'error', onlyStates: LBL_STATES,
   title: 'Тач-зона интерактивных элементов окна ≥44×44 (включая ::after)',
   expr: `(() => { ${PRE}
-  const tags = ['pick', 'grp', 'var', 'qk', 'mode', 'type', 'print', 'close', 'clear', 'back', 'barcode-ok', 'barcode-cancel'];
+  const tags = ['pick', 'grp', 'var', 'mode', 'type', 'print', 'close', 'clear', 'back', 'barcode-ok', 'barcode-cancel',
+    'pad', 'padk', 'padqk', 'padclose'];
   qa('.lbl-pop [data-lbl]').forEach(el => {
     if (!el.getClientRects().length) return;
     const tag = el.getAttribute('data-lbl');
@@ -113,6 +115,121 @@ checks.push({
     if (br.bottom > pr.bottom + 1) out.push('кнопка «Печать» ниже карточки на ' + Math.round(br.bottom - pr.bottom) + ' px');
     if (br.top < pr.top - 1) out.push('кнопка «Печать» выше карточки');
   }
+  return out;
+})()`
+});
+
+checks.push({
+  id: 'lbl-pad-box', severity: 'error', onlyStates: ['lbl-qty-base', 'lbl-invalid'],
+  title: 'Цифровая панель ввода — 1:1 со стоп-листом v3: 560 по центру окна, #3a3a3a r12, поле 48, клавиши 60, «Закрыть» 56',
+  expr: `(() => { ${PRE}
+  const pad = q('.lbl-pad'); if (!pad) return ['нет .lbl-pad'];
+  const pop = q('.lbl-pop').getBoundingClientRect(), r = pad.getBoundingClientRect();
+  const cs = getComputedStyle(pad);
+  if (Math.round(r.width) !== 560) out.push('ширина панели ' + Math.round(r.width) + ' ≠ 560');
+  if (cs.backgroundColor !== 'rgb(58, 58, 58)') out.push('фон панели ' + cs.backgroundColor + ' ≠ rgb(58, 58, 58)');
+  if (cs.borderTopWidth !== '1px' || cs.borderTopColor !== 'rgb(97, 97, 97)') out.push('рамка панели: ' + cs.borderTopWidth + ' ' + cs.borderTopColor);
+  if (cs.borderTopLeftRadius !== '12px') out.push('радиус панели ' + cs.borderTopLeftRadius);
+  if (cs.boxShadow !== 'rgba(0, 0, 0, 0.75) 0px 12px 40px 0px') out.push('тень панели: ' + cs.boxShadow);
+  if (cs.padding !== '16px 24px') out.push('padding панели ' + cs.padding + ' ≠ 16px 24px');
+  if (cs.rowGap !== '8px') out.push('gap панели ' + cs.rowGap + ' ≠ 8px');
+  const cx = Math.round(r.left + r.width / 2 - (pop.left + pop.width / 2)), cy = Math.round(r.top + r.height / 2 - (pop.top + pop.height / 2));
+  if (Math.abs(cx) > 1 || Math.abs(cy) > 1) out.push('панель не по центру окна: ' + cx + ',' + cy);
+  if (r.top < pop.top || r.bottom > pop.bottom) out.push('панель выходит за окно: ' + Math.round(r.top) + '…' + Math.round(r.bottom));
+  const wrap = q('.lbl-padwrap');
+  if (!wrap || getComputedStyle(wrap).zIndex !== '25') out.push('подложка панели: ' + (wrap ? getComputedStyle(wrap).zIndex : 'нет'));
+  if (pad.getAttribute('role') !== 'dialog') out.push('роль панели: ' + pad.getAttribute('role'));
+  const nm = q('.lbl-pad__name'), un = q('.lbl-pad__unit'), lb = q('.lbl-pad__label');
+  if (!nm || !un || !lb) out.push('нет заголовка/подписи панели');
+  else {
+    const cn = getComputedStyle(nm), cu = getComputedStyle(un), cl = getComputedStyle(lb);
+    if (nm.textContent.trim() !== 'Соус песто') out.push('имя позиции в панели: ' + nm.textContent.trim());
+    if (un.textContent.trim() !== 'шт.') out.push('единица в панели: ' + un.textContent.trim());
+    if (cn.fontSize !== '20px' || cn.lineHeight !== '28px' || cn.fontWeight !== '500' || cn.color !== 'rgb(255, 255, 255)') out.push('имя позиции (20/28 500, белый): ' + cn.fontSize + '/' + cn.lineHeight + ' ' + cn.fontWeight + ' ' + cn.color);
+    if (cu.fontSize !== '20px' || cu.lineHeight !== '28px' || cu.fontWeight !== '500' || cu.color !== 'rgb(255, 255, 255)') out.push('единица (20/28 500, белый): ' + cu.fontSize + '/' + cu.lineHeight + ' ' + cu.fontWeight + ' ' + cu.color);
+    if (getComputedStyle(nm, '::after').content !== '","') out.push('после имени нет запятой: ' + getComputedStyle(nm, '::after').content);
+    if (Math.round(un.getBoundingClientRect().left - nm.getBoundingClientRect().right) !== 4) out.push('зазор имя→единица: ' + Math.round(un.getBoundingClientRect().left - nm.getBoundingClientRect().right) + ' ≠ 4');
+    if (cl.fontSize !== '14px' || cl.lineHeight !== '20px' || cl.color !== 'rgb(255, 255, 255)') out.push('подпись поля (14/20, белая): ' + cl.fontSize + '/' + cl.lineHeight + ' ' + cl.color);
+    if (Math.round(lb.getBoundingClientRect().top - nm.getBoundingClientRect().bottom) !== 16) out.push('заголовок→подпись: ' + Math.round(lb.getBoundingClientRect().top - nm.getBoundingClientRect().bottom) + ' ≠ 16');
+  }
+  const fd = q('.lbl-pad__field'), fr = q('.lbl-pad__field .ds-input__frame'), fi = q('.lbl-pad__field .ds-input__field');
+  if (!fd || !fr || !fi) out.push('нет поля панели');
+  else {
+    if (!fd.classList.contains('ds-input') || !fd.classList.contains('ds-input--m')) out.push('поле панели не ds-input M: ' + fd.className);
+    if (Math.round(fr.getBoundingClientRect().height) !== 48) out.push('кадр поля панели: ' + Math.round(fr.getBoundingClientRect().height) + ' ≠ 48');
+    const cf = getComputedStyle(fr);
+    if (cf.borderTopLeftRadius !== '12px' || cf.backgroundColor !== 'rgb(18, 18, 18)') out.push('кадр поля панели: ' + cf.borderTopLeftRadius + ' ' + cf.backgroundColor);
+    if (fi.getAttribute('inputmode') !== 'decimal') out.push('inputmode поля панели: ' + fi.getAttribute('inputmode'));
+    const ci = getComputedStyle(fi);
+    if (ci.fontSize !== '22px' || ci.lineHeight !== '28px' || ci.fontWeight !== '700' || ci.color !== 'rgb(255, 255, 255)') out.push('значение поля панели (22/28 700, белое): ' + ci.fontSize + '/' + ci.lineHeight + ' ' + ci.fontWeight + ' ' + ci.color);
+    if (fi.getAttribute('placeholder') !== 'Введите количество') out.push('placeholder поля панели: ' + fi.getAttribute('placeholder'));
+    { const cp = getComputedStyle(fi, '::placeholder'); if (cp.fontSize !== '16px' || cp.fontWeight !== '500' || cp.color !== 'rgb(158, 158, 158)') out.push('placeholder поля панели (16/24 500, #9e9e9e): ' + cp.fontSize + ' ' + cp.fontWeight + ' ' + cp.color); }
+    if (Math.round(fr.getBoundingClientRect().top - lb.getBoundingClientRect().bottom) !== 8) out.push('подпись→поле: ' + Math.round(fr.getBoundingClientRect().top - lb.getBoundingClientRect().bottom) + ' ≠ 8');
+    const clr = q('.lbl-pad__clear');
+    if (!clr) out.push('нет крестика очистки в поле панели');
+    else {
+      const cr = clr.getBoundingClientRect();
+      if (Math.round(cr.width) !== 40 || Math.round(cr.height) !== 40) out.push('крестик очистки ' + Math.round(cr.width) + '×' + Math.round(cr.height) + ' ≠ 40×40');
+      if (getComputedStyle(clr).display !== 'flex') out.push('крестик очистки не виден при непустом поле: ' + getComputedStyle(clr).display);
+      if (Math.round(cr.right) > Math.round(fr.getBoundingClientRect().right)) out.push('крестик выходит за поле панели');
+    }
+  }
+  const grid = q('.lbl-pad__grid'), ks = qa('.lbl-pad__k');
+  if (!grid || ks.length !== 12) out.push('клавиш панели ' + ks.length + ' ≠ 12');
+  else {
+    const xs = Array.from(new Set(ks.map(k => Math.round(k.getBoundingClientRect().left))));
+    if (xs.length !== 3) out.push('сетка клавиш не в 3 колонки: ' + xs.join(','));
+    ks.forEach(k => {
+      const kr = k.getBoundingClientRect(), ck = getComputedStyle(k);
+      const txt = k.textContent.trim();
+      if (Math.round(kr.height) !== 60) out.push('клавиша «' + txt + '» высота ' + Math.round(kr.height) + ' ≠ 60');
+      if (ck.backgroundColor !== 'rgb(33, 33, 33)' || ck.borderTopLeftRadius !== '12px') out.push('клавиша «' + txt + '»: ' + ck.backgroundColor + ' ' + ck.borderTopLeftRadius);
+      if (ck.fontSize !== '24px' || ck.lineHeight !== '32px' || ck.fontWeight !== '500' || ck.color !== 'rgb(255, 255, 255)') out.push('клавиша «' + txt + '» шрифт: ' + ck.fontSize + '/' + ck.lineHeight + ' ' + ck.fontWeight + ' ' + ck.color);
+    });
+    const labels = ks.map(k => { const c = k.cloneNode(true); c.querySelectorAll('.material-icons').forEach(x => x.remove()); return c.textContent.trim(); });
+    if (labels.join('|') !== '1|2|3|4|5|6|7|8|9|,|0|') out.push('подписи клавиш: ' + labels.join('|'));
+    const back = ks[11];
+    if (!back.querySelector('.material-icons')) out.push('у клавиши «стереть» нет иконки');
+    else if (getComputedStyle(back.querySelector('.material-icons')).fontSize !== '26px') out.push('иконка «стереть» ' + getComputedStyle(back.querySelector('.material-icons')).fontSize + ' ≠ 26px');
+    if (back.getAttribute('aria-label') !== 'Стереть последний символ') out.push('aria-label клавиши «стереть»: ' + back.getAttribute('aria-label'));
+    if (Math.round(ks[1].getBoundingClientRect().left - ks[0].getBoundingClientRect().right) !== 8) out.push('зазор между клавишами: ' + Math.round(ks[1].getBoundingClientRect().left - ks[0].getBoundingClientRect().right) + ' ≠ 8');
+  }
+  const cancel = q('.lbl-pad__cancel');
+  if (!cancel) out.push('нет кнопки «Закрыть» панели');
+  else {
+    const br = cancel.getBoundingClientRect(), cb = getComputedStyle(cancel);
+    if (Math.round(br.height) !== 56) out.push('«Закрыть» панели высота ' + Math.round(br.height) + ' ≠ 56');
+    if (Math.round(br.width) !== Math.round(r.width - 50)) out.push('«Закрыть» не во всю ширину панели: ' + Math.round(br.width) + ' ≠ ' + Math.round(r.width - 50));
+    if (cb.borderTopColor !== 'rgb(158, 158, 158)' || cb.backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('«Закрыть» (кнопка КДС kds-btn-out): ' + cb.borderTopColor + ' ' + cb.backgroundColor);
+    if (cb.textTransform !== 'uppercase') out.push('«Закрыть» не капсом: ' + cb.textTransform);
+    if (T('.lbl-pad__cancel') !== 'Закрыть') out.push('текст кнопки панели: ' + T('.lbl-pad__cancel'));
+    if (grid && Math.round(br.top - grid.getBoundingClientRect().bottom) !== 24) out.push('сетка→действия: ' + Math.round(br.top - grid.getBoundingClientRect().bottom) + ' ≠ 24');
+  }
+  return out;
+})()`
+});
+
+checks.push({
+  id: 'lbl-pad-quick', severity: 'error', onlyStates: ['lbl-qty-base'],
+  title: 'Быстрые значения — в панели ввода (6 кнопок .lbl-qk, активна «0,5»); в карточке быстрых значений нет',
+  expr: `(() => { ${PRE}
+  if (has('.lbl-detail .lbl-qk') || has('.lbl-detail .lbl-quick')) out.push('быстрые значения остались в карточке');
+  const qk = qa('.lbl-pad__quick .lbl-qk');
+  if (qk.map(e => e.textContent.trim()).join('|') !== '0,25|0,5|0,75|1|1,5|2') out.push('быстрые значения панели: ' + qk.map(e => e.textContent.trim()).join('|'));
+  const on = qa('.lbl-pad__quick .lbl-qk.is-on');
+  if (on.length !== 1 || on[0].textContent.trim() !== '0,5') out.push('активное быстрое значение: ' + on.map(e => e.textContent.trim()).join(','));
+  if (qk.length) {
+    const q0 = qk.find(e => !e.classList.contains('is-on'));
+    if (q0) { const c = getComputedStyle(q0); if (Math.round(q0.getBoundingClientRect().height) !== 48 || c.borderTopColor !== 'rgb(158, 158, 158)' || c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.fontSize !== '14px' || c.textTransform !== 'uppercase') out.push('кнопка быстрого значения (kds-btn-out): ' + c.borderTopColor + ' ' + c.backgroundColor + ' ' + c.fontSize + ' ' + c.textTransform); }
+    if (on[0]) { const c = getComputedStyle(on[0]); if (c.borderTopColor !== 'rgb(255, 171, 64)' || c.color !== 'rgb(255, 171, 64)' || c.backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('выбранное быстрое значение (kds-btn-warn-out): ' + c.borderTopColor + ' ' + c.color + ' ' + c.backgroundColor); }
+  }
+  const qu = q('.lbl-pad__quick'), fr = q('.lbl-pad__field .ds-input__frame'), grid = q('.lbl-pad__grid');
+  if (qu && fr) { const d = Math.round(qu.getBoundingClientRect().top - fr.getBoundingClientRect().bottom); if (d !== 16) out.push('поле панели→быстрые значения: ' + d + ' ≠ 16'); }
+  if (qu && grid) { const d = Math.round(grid.getBoundingClientRect().top - qu.getBoundingClientRect().bottom); if (d !== 16) out.push('быстрые значения→сетка: ' + d + ' ≠ 16'); }
+  const fi = q('.lbl-pad__field .ds-input__field');
+  if (fi && fi.value !== '0,5') out.push('значение в поле панели: ' + fi.value);
+  if (T('.lbl-pad__label') !== 'Количество на этикетке') out.push('подпись поля панели: ' + T('.lbl-pad__label'));
+  if (has('.lbl-pad__err.is-on')) out.push('ошибка при валидном значении в панели');
   return out;
 })()`
 });
@@ -155,7 +272,7 @@ checks.push({
   const row = q('.lbl-row');
   if (row && getComputedStyle(row).backgroundColor !== 'rgb(33, 33, 33)') out.push('.lbl-row фон ' + getComputedStyle(row).backgroundColor);
   const selRow = q('.lbl-row.is-sel, .lbl-var.is-sel');
-  if (selRow && (getComputedStyle(selRow).backgroundColor !== 'rgba(68, 138, 255, 0.12)' || getComputedStyle(selRow).boxShadow !== 'none')) out.push('выбранная строка не по .kds-srow.is-sel (фон rgba(68,138,255,.12), без рамки): ' + getComputedStyle(selRow).backgroundColor + ' / ' + getComputedStyle(selRow).boxShadow);
+  if (selRow && (getComputedStyle(selRow).backgroundColor !== 'rgba(234, 120, 6, 0.12)' || getComputedStyle(selRow).boxShadow !== 'none')) out.push('выбранная строка не с оранжевым фоном КДС (rgba(234,120,6,.12), без рамки): ' + getComputedStyle(selRow).backgroundColor + ' / ' + getComputedStyle(selRow).boxShadow);
   const g = q('.lbl-grp__head');
   if (g && getComputedStyle(g).color !== 'rgb(255, 171, 64)') out.push('.lbl-grp__head цвет ' + getComputedStyle(g).color);
   return out;
@@ -276,6 +393,13 @@ const stateChecks = {
     if (rows().length !== 0) out.push('строки не пусты: ' + rows().join('|'));
     if (T('.lbl-empty__t') !== 'Ничего не найдено') out.push('заголовок пустого: ' + T('.lbl-empty__t'));
     if (T('.lbl-empty__s') !== 'Измените запрос или отбор') out.push('подпись пустого: ' + T('.lbl-empty__s'));
+    { const ico = q('.lbl-empty > .material-icons'), et = q('.lbl-empty__t'), es = q('.lbl-empty__s');
+    const icoName = ico ? (ico.textContent.trim() || (Array.from(ico.classList).filter(c => c.indexOf('i-') === 0)[0] || '').slice(2)) : '';
+    if (!ico || icoName !== 'search_off') out.push('иконка пустого: ' + (ico ? JSON.stringify(ico.outerHTML.slice(0, 120)) : 'нет'));
+    if (ico) { const ci = getComputedStyle(ico); if (ci.fontSize !== '48px' || ci.color !== 'rgb(97, 97, 97)') out.push('иконка пустого: ' + ci.fontSize + ' / ' + ci.color + ' ≠ 48px / rgb(97, 97, 97)'); }
+    if (et) { const ct = getComputedStyle(et); if (ct.fontSize !== '28px' || ct.lineHeight !== '36px' || ct.fontWeight !== '500' || ct.marginTop !== '24px') out.push('заголовок пустого: ' + ct.fontSize + '/' + ct.lineHeight + ' ' + ct.fontWeight + ' mt ' + ct.marginTop + ' ≠ 28/36 500, mt 24'); }
+    if (es) { const cs = getComputedStyle(es); if (cs.fontSize !== '20px' || cs.lineHeight !== '28px' || cs.color !== 'rgb(158, 158, 158)' || cs.marginTop !== '8px') out.push('подпись пустого: ' + cs.fontSize + '/' + cs.lineHeight + ' ' + cs.color + ' mt ' + cs.marginTop + ' ≠ 20/28 #9e9e9e, mt 8'); }
+    if (ico && et) { const d = Math.round(et.getBoundingClientRect().top - ico.getBoundingClientRect().bottom); if (d !== 24) out.push('зазор иконка→заголовок: ' + d + ' ≠ 24'); } }
     if (q('.lbl-search__input').value !== 'пицца') out.push('поиск сброшен: ' + q('.lbl-search__input').value);
     const cOn = qa('.lbl-chip.is-on');
     if (cOn.length !== 1 || cOn[0].getAttribute('data-type') !== 'all') out.push('отбор типов сброшен: активен ' + cOn.map(e => e.getAttribute('data-type')).join(','));
@@ -292,64 +416,71 @@ const stateChecks = {
       if (cbody && getComputedStyle(cbody).padding !== '8px 16px 16px') out.push('padding тела карточки: ' + getComputedStyle(cbody).padding + ' ≠ 8px 16px 16px');
     }
     if (qa('.lbl-var').length !== 4) out.push('вариантов ' + qa('.lbl-var').length + ' ≠ 4');
-    if (has('.lbl-var.is-sel')) out.push('вариант выбран до нажатия');
-    if (qa('.lbl-var__name').map(e => e.textContent.trim()).join('|') !== 'Базовая единица|фасовка 1 шт.|пакет малый|пакет большой') out.push('варианты: ' + qa('.lbl-var__name').map(e => e.textContent.trim()).join('|'));
-    if (qa('.lbl-var__sub').map(e => e.textContent.trim()).join('|') !== '1 шт. · без штрихкода|1 шт. · 2110003000018|5 шт. · 2110003000025|10 шт. · 2110003000032') out.push('подписи вариантов: ' + qa('.lbl-var__sub').map(e => e.textContent.trim()).join('|'));
-    if (T('.lbl-hint') !== 'Выберите вариант печати') out.push('подсказка: ' + T('.lbl-hint'));
-    { const vv = q('.lbl-vars'), hh = q('.lbl-hint'); if (vv && hh) { const d = Math.round(hh.getBoundingClientRect().top - vv.getBoundingClientRect().bottom); if (d !== 8) out.push('плитки→подсказка: ' + d + ' ≠ 8'); } }
-    if (has('.lbl-pop .ds-input')) out.push('поля видны без выбранного варианта');
-    if (has('.lbl-qk')) out.push('быстрые значения видны без выбранного варианта');
-    if (!q('.lbl-print') || !q('.lbl-print').disabled) out.push('«Печать» активна без варианта');
-    { const pb = q('.lbl-print'); if (pb) { const c = getComputedStyle(pb); if (c.backgroundColor !== 'rgb(59, 59, 67)' || c.color !== 'rgb(158, 158, 158)') out.push('disabled «Печать» (Button/Disable #3b3b43/#9e9e9e): ' + c.backgroundColor + ' ' + c.color); } }`,
+    if (T('.lbl-var.is-sel .lbl-var__name') !== 'Базовая единица') out.push('вариант по умолчанию: ' + T('.lbl-var.is-sel .lbl-var__name'));
+    if (has('.lbl-hint')) out.push('подсказка «Выберите вариант печати» при выбранном по умолчанию варианте');
+    if (qa('.lbl-pop .ds-input__frame').length !== 2) out.push('полей ' + qa('.lbl-pop .ds-input__frame').length + ' ≠ 2');
+    if (has('.lbl-pad')) out.push('панель ввода открыта без тапа по полю');
+    if (qa('.lbl-pop .lbl-qk').length) out.push('быстрые значения в карточке: ' + qa('.lbl-pop .lbl-qk').length);
+    if (qa('.lbl-pop .lbl-input').map(e => e.getAttribute('data-key')).join('|') !== 'qty|tirage') out.push('поля-значения карточки: ' + qa('.lbl-pop .lbl-input').map(e => e.getAttribute('data-key')).join('|'));
+    if (qa('.lbl-pop .lbl-input[data-lbl="pad"][role="button"][aria-haspopup="dialog"]').length !== 2) out.push('поля-значения не объявлены кнопкой с попапом (data-lbl=pad, role=button, aria-haspopup=dialog)');
+    if (qa('.lbl-pop .lbl-input .ds-input__field').map(e => e.textContent.trim()).join('|') !== '1|1') out.push('значения полей по умолчанию: ' + qa('.lbl-pop .lbl-input .ds-input__field').map(e => e.textContent.trim()).join('|'));
+    if (T('.lbl-sum') !== 'К печати: 1 экземпляр · на каждой 1 шт.') out.push('итог: ' + T('.lbl-sum'));
+    if (!q('.lbl-print') || q('.lbl-print').disabled) out.push('«Печать» недоступна при варианте по умолчанию');`,
   'lbl-qty-base': `
-    { const s1 = q('.lbl-detail > .lbl-sec'), v = q('.lbl-vars'), par = q('.lbl-params'), inpEl = q('.lbl-col .ds-input'), qk = q('.lbl-quick');
+    { const s1 = q('.lbl-detail > .lbl-sec'), v = q('.lbl-vars'), par = q('.lbl-params');
       const gap = (a, b) => (a && b) ? Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom) : -1;
       if (gap(s1, v) !== 8) out.push('заголовок→варианты: ' + gap(s1, v) + ' ≠ 8');
       if (gap(v, par) !== 16) out.push('плитки→параметры: ' + gap(v, par) + ' ≠ 16');
-      if (gap(inpEl, qk) !== 16) out.push('поле→быстрые значения: ' + gap(inpEl, qk) + ' ≠ 16');
     }
     if (T('.lbl-var.is-sel .lbl-var__name') !== 'Базовая единица') out.push('выбран вариант: ' + T('.lbl-var.is-sel .lbl-var__name'));
     if (T('.lbl-var.is-sel .lbl-var__sub') !== '1 шт. · без штрихкода') out.push('подпись выбранного: ' + T('.lbl-var.is-sel .lbl-var__sub'));
-    { const df = q('.lbl-pop .ds-input__frame'), dl = q('.lbl-pop .ds-input__label'), di = q('.lbl-pop .ds-input__field'), dsup = q('.lbl-pop .ds-input__support > .ds-input__support'), dh = q('.lbl-pop .ds-input__hint');
+    { const w = '.lbl-input[data-key="qty"]', df = q(w + ' .ds-input__frame'), dl = q(w + ' .ds-input__label'), di = q(w + ' .ds-input__field'), dsup = q(w + ' .ds-input__support > .ds-input__support'), dh = q(w + ' .ds-input__hint');
       if (!df || Math.round(df.getBoundingClientRect().height) !== 48) out.push('ds-input кадр высота: ' + (df ? Math.round(df.getBoundingClientRect().height) : 'нет'));
       if (df) { const cs = getComputedStyle(df); if (cs.borderTopLeftRadius !== '12px' || cs.borderTopColor !== 'rgb(97, 97, 97)' || cs.backgroundColor !== 'rgb(18, 18, 18)') out.push('ds-input кадр (M, тёмная тема): ' + cs.borderTopLeftRadius + ' ' + cs.borderTopColor + ' ' + cs.backgroundColor); }
       if (!dl || dl.textContent.trim() !== 'Количество на этикетке') out.push('label поля: ' + (dl ? dl.textContent.trim() : 'нет'));
       if (dl && (getComputedStyle(dl).fontSize !== '12px' || getComputedStyle(dl).lineHeight !== '16px' || getComputedStyle(dl).color !== 'rgb(158, 158, 158)')) out.push('ds-input label (12/16 серая): ' + getComputedStyle(dl).fontSize + '/' + getComputedStyle(dl).lineHeight + ' ' + getComputedStyle(dl).color);
+      if (!di || di.textContent.trim() !== '0,5') out.push('значение поля количества: ' + (di ? di.textContent.trim() : 'нет'));
       if (di && (getComputedStyle(di).fontSize !== '16px' || getComputedStyle(di).lineHeight !== '24px' || getComputedStyle(di).color !== 'rgb(255, 255, 255)')) out.push('ds-input field (16/24, белый): ' + getComputedStyle(di).fontSize + '/' + getComputedStyle(di).lineHeight + ' ' + getComputedStyle(di).color);
       if (!dsup || dsup.textContent.trim() !== 'От 0,001 до 999,999, не более трёх знаков') out.push('support поля: ' + (dsup ? dsup.textContent.trim() : 'нет'));
       if (!dh || dh.textContent.trim() !== 'шт.') out.push('hint поля (единица): ' + (dh ? dh.textContent.trim() : 'нет'));
     }
-    if (q('.lbl-pop .ds-input__field').getAttribute('inputmode') !== 'decimal') out.push('inputmode: ' + q('.lbl-pop .ds-input__field').getAttribute('inputmode'));
-    if (qa('.lbl-qk').map(e => e.textContent.trim()).join('|') !== '0,25|0,5|0,75|1|1,5|2') out.push('быстрые значения: ' + qa('.lbl-qk').map(e => e.textContent.trim()).join('|'));
-    if (T('.lbl-qk.is-on') !== '1') out.push('активное быстрое значение: ' + T('.lbl-qk.is-on'));
-    { const q0 = q('.lbl-qk:not(.is-on)'), q1 = q('.lbl-qk.is-on');
-      if (q0) { const c = getComputedStyle(q0); if (Math.round(q0.getBoundingClientRect().height) !== 48 || c.borderTopColor !== 'rgb(158, 158, 158)' || c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.fontSize !== '14px' || c.textTransform !== 'uppercase') out.push('кнопка быстрого значения (kds-btn-out): ' + c.borderTopColor + ' ' + c.backgroundColor + ' ' + c.fontSize + ' ' + c.textTransform); }
-      if (q1) { const c = getComputedStyle(q1); if (c.borderTopColor !== 'rgb(255, 171, 64)' || c.color !== 'rgb(255, 171, 64)' || c.backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('выбранное быстрое значение (kds-btn-warn-out): ' + c.borderTopColor + ' ' + c.color + ' ' + c.backgroundColor); }
-    }
-    if (T('.lbl-sum') !== 'К печати: 1 экземпляр · на каждой 1 шт.') out.push('итог: ' + T('.lbl-sum'));
+    if (!has('.lbl-pad')) out.push('панель ввода не открыта по полю количества');
+    if (q('.lbl-pad__field .ds-input__field') && q('.lbl-pad__field .ds-input__field').value !== '0,5') out.push('значение в поле панели: ' + q('.lbl-pad__field .ds-input__field').value);
+    if (T('.lbl-pad__name') !== 'Соус песто' || T('.lbl-pad__unit') !== 'шт.') out.push('заголовок панели: ' + T('.lbl-pad__name') + ' / ' + T('.lbl-pad__unit'));
+    if (T('.lbl-pad__label') !== 'Количество на этикетке') out.push('подпись поля панели: ' + T('.lbl-pad__label'));
+    if (T('.lbl-sum') !== 'К печати: 1 экземпляр · на каждой 0,5 шт.') out.push('итог: ' + T('.lbl-sum'));
     if (q('.lbl-print').disabled) out.push('«Печать» недоступна при валидных данных');`,
   'lbl-pack-tirage': `
-    const f = qa('.lbl-pop .ds-input__field');
+    const f = qa('.lbl-pop .lbl-input .ds-input__field');
     if (f.length !== 2) out.push('полей ' + f.length + ' ≠ 2');
-    if (f[0].value !== '3') out.push('число фасовок: ' + f[0].value);
-    if (f[1].value !== '2') out.push('тираж: ' + f[1].value);
+    if (f[0].textContent.trim() !== '3') out.push('число фасовок: ' + f[0].textContent.trim());
+    if (f[1].textContent.trim() !== '2') out.push('тираж: ' + f[1].textContent.trim());
+    if (has('.lbl-pad')) out.push('панель ввода открыта без тапа по полю');
+    if (T('.lbl-input[data-key="qty"] .ds-input__label') !== 'Число фасовок') out.push('label поля фасовок: ' + T('.lbl-input[data-key="qty"] .ds-input__label'));
+    if (T('.lbl-input[data-key="qty"] .ds-input__support > .ds-input__support') !== '1 фасовка = 10 шт.') out.push('подсказка фасовок: ' + T('.lbl-input[data-key="qty"] .ds-input__support > .ds-input__support'));
     if (T('.lbl-sum') !== 'К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)') out.push('итог: ' + T('.lbl-sum'));
     if (q('.lbl-print').disabled) out.push('«Печать» недоступна');
     if (has('.lbl-pop .ds-input--error')) out.push('ошибка при валидных данных: ' + T('.lbl-pop .ds-input__support > .ds-input__support'));`,
   'lbl-invalid': `
-    if (T('.lbl-pop .ds-input__support > .ds-input__support') !== 'Не более трёх знаков после запятой') out.push('ошибка: ' + T('.lbl-pop .ds-input__support > .ds-input__support'));
-    if (q('.lbl-pop .ds-input__field').value !== '0,0005') out.push('значение поля: ' + q('.lbl-pop .ds-input__field').value);
-    if (qa('.lbl-pop .ds-input--error').length !== 1) out.push('поле без состояния ошибки ds-input--error');
+    if (!has('.lbl-pad')) out.push('панель ввода не открыта при ошибке значения');
+    if (T('.lbl-pad__err') !== 'Не более трёх знаков после запятой') out.push('ошибка в панели: ' + T('.lbl-pad__err'));
+    if (!q('.lbl-pad__err.is-on')) out.push('текст ошибки в панели скрыт');
+    if (getComputedStyle(q('.lbl-pad__err')).color !== 'rgb(255, 82, 82)') out.push('цвет ошибки панели: ' + getComputedStyle(q('.lbl-pad__err')).color);
+    if (q('.lbl-pad__field .ds-input__field').value !== '0,0005') out.push('значение поля панели: ' + q('.lbl-pad__field .ds-input__field').value);
+    if (qa('.lbl-pad .ds-input--error').length !== 1) out.push('поле панели без состояния ошибки ds-input--error');
+    if (getComputedStyle(q('.lbl-pad .ds-input--error .ds-input__frame')).borderTopColor !== 'rgb(255, 82, 82)') out.push('рамка ошибки: ' + getComputedStyle(q('.lbl-pad .ds-input--error .ds-input__frame')).borderTopColor);
+    if (q('.lbl-input[data-key="qty"] .ds-input__field').textContent.trim() !== '0,0005') out.push('значение в карточке: ' + q('.lbl-input[data-key="qty"] .ds-input__field').textContent.trim());
+    if (qa('.lbl-input.ds-input--error').length) out.push('ошибка показана в карточке, а не в панели');
     if (has('.lbl-sum')) out.push('итог показан при ошибке');
-    if (!q('.lbl-print').disabled) out.push('«Печать» активна при ошибке');
-    if (getComputedStyle(q('.lbl-pop .ds-input--error .ds-input__frame')).borderTopColor !== 'rgb(255, 82, 82)') out.push('рамка ошибки: ' + getComputedStyle(q('.lbl-pop .ds-input--error .ds-input__frame')).borderTopColor);
-    if (getComputedStyle(q('.lbl-pop .ds-input--error .ds-input__label')).color !== 'rgb(255, 82, 82)') out.push('label ошибки: ' + getComputedStyle(q('.lbl-pop .ds-input--error .ds-input__label')).color);`,
+    if (!q('.lbl-print').disabled) out.push('«Печать» активна при ошибке');`,
   'lbl-sending': `
     if (!q('.lbl-spin')) out.push('нет спиннера');
     if (T('.lbl-print') !== 'Отправка…') out.push('текст кнопки: ' + T('.lbl-print'));
     if (!q('.lbl-print').disabled) out.push('«Печать» активна во время отправки');
-    if (qa('.lbl-pop .ds-input__field[disabled]').length !== 2 || qa('.lbl-pop .ds-input--disabled').length !== 2) out.push('поля не заблокированы: ' + qa('.lbl-pop .ds-input__field[disabled]').length);
-    if (qa('.lbl-qk[disabled]').length) out.push('быстрые значения активны');
+    if (qa('.lbl-pop .ds-input--disabled').length !== 2) out.push('поля не заблокированы: ' + qa('.lbl-pop .ds-input--disabled').length);
+    if (qa('.lbl-pop .lbl-input[aria-disabled="true"]').length !== 2) out.push('поля-значения без aria-disabled во время отправки: ' + qa('.lbl-pop .lbl-input[aria-disabled="true"]').length);
+    if (qa('.lbl-pop .lbl-input[tabindex="-1"]').length !== 2) out.push('поля-значения фокусируются во время отправки');
+    if (has('.lbl-pad')) out.push('панель ввода открыта во время отправки');
     if (!has('.lbl-pop')) out.push('окно закрылось при отправке');
     if (!q('.lbl-var.is-sel')) out.push('выбранный вариант пропал');`,
   'lbl-ok': `
@@ -372,9 +503,9 @@ const stateChecks = {
   'lbl-fail': `
     if (T('.lbl-banner--fail') !== 'Не удалось поставить задание в очередь печати. Введённые данные сохранены — повторите печать.') out.push('баннер: ' + T('.lbl-banner--fail'));
     if (getComputedStyle(q('.lbl-banner--fail .material-icons')).color !== 'rgb(255, 82, 82)') out.push('иконка баннера: ' + getComputedStyle(q('.lbl-banner--fail .material-icons')).color);
-    if (T('.lbl-var.is-sel .lbl-var__name') !== 'пакет большой') out.push('вариант не сохранён');
-    const f = qa('.lbl-pop .ds-input__field');
-    if (f[0].value !== '3' || f[1].value !== '2') out.push('значения не сохранены: ' + f[0].value + '/' + f[1].value);
+    if (T('.lbl-var.is-sel .lbl-var__name') !== 'Пакет большой') out.push('вариант не сохранён');
+    const f = qa('.lbl-pop .lbl-input .ds-input__field');
+    if (f[0].textContent.trim() !== '3' || f[1].textContent.trim() !== '2') out.push('значения не сохранены: ' + f[0].textContent.trim() + '/' + f[1].textContent.trim());
     if (T('.lbl-sum') !== 'К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)') out.push('итог: ' + T('.lbl-sum'));
     if (q('.lbl-print').disabled) out.push('«Печать» недоступна для повтора');`,
   'lbl-barcode': `
@@ -404,22 +535,7 @@ const stateChecks = {
     }
     if (!q('.kds-boards .kds-view')) out.push('нет кадра в .kds-boards');
     if (!q('.dsr-bar .kds-show-bar')) out.push('нет кнопок управления прогоном в .dsr-bar');
-    if (!document.querySelectorAll('.dsr-bar .kds-show-bar button').length) out.push('кнопки управления не отрисованы');`,
-  'icons': `
-    if (!has('.kds-posters')) return out.concat(['нет постера .kds-posters']);
-    const cells = qa('.kds-poster__cell');
-    if (cells.length !== 12) out.push('ячеек постера ' + cells.length + ' ≠ 12');
-    const subs = cells.map(c => { const s = c.querySelector('.kds-poster__sub'); return s ? s.textContent.replace(/\\s+/g, ' ').trim() : ''; });
-    const noMark = subs.filter(s => s.indexOf('кандидат, не утверждена') < 0);
-    if (noMark.length) out.push('без пометки «кандидат, не утверждена»: ' + noMark.length);
-    const ico = qa('.kds-poster__ico');
-    if (ico.length !== 12) out.push('иконок ' + ico.length + ' ≠ 12');
-    const raw = ico.filter(el => (el.textContent || '').trim().length > 0);
-    if (raw.length) out.push('иконки не из набора ДС (лигатуры): ' + raw.map(e => e.textContent.trim()).join(', '));
-    const note = T('.kds-posters__note');
-    if (!note || note.indexOf('кандидаты, не утверждены') < 0) out.push('нет примечания постера: ' + note);
-    if (has('.lbl-pop')) out.push('окно печати на постере');
-    if (document.querySelectorAll('.kds-posters .kds-poster').length !== 4) out.push('рядов постера ' + document.querySelectorAll('.kds-posters .kds-poster').length + ' ≠ 4');`
+    if (!document.querySelectorAll('.dsr-bar .kds-show-bar button').length) out.push('кнопки управления не отрисованы');`
 };
 
 for (const [st, body] of Object.entries(stateChecks)) {
@@ -453,7 +569,7 @@ checks.push({
 
 checks.push({
   id: 'lbl-layouts', severity: 'error', onlyStates: ['base'],
-  title: 'layouts.js: 18 шагов, номера 1..18, ключи = 18 состояний SCREENS',
+  title: 'layouts.js: 17 шагов, номера 1..17, ключи = 17 состояний SCREENS',
   expr: `(async () => { ${PRE}
   const expected = ${JSON.stringify(ALL_STATES)};
   let txt = '';
@@ -465,7 +581,7 @@ checks.push({
   if (!L.задача || L.задача.ключ !== 'PB-8407') out.push('задача: ' + JSON.stringify(L.задача));
   if (L.адаптив !== false) out.push('адаптив: ' + L.адаптив);
   const steps = L.шаги || [];
-  if (steps.length !== 18) out.push('шагов ' + steps.length + ' ≠ 18');
+  if (steps.length !== 17) out.push('шагов ' + steps.length + ' ≠ 17');
   const keys = steps.map(s => s.state);
   expected.forEach(k => { if (keys.indexOf(k) < 0) out.push('в layouts.js нет состояния ' + k); });
   steps.forEach((s, i) => {
@@ -513,18 +629,36 @@ checks.push({
   if (T('.lbl-pop__title') !== 'Соус песто') out.push('заголовок карточки: ' + T('.lbl-pop__title'));
   if (has('.lbl-list')) out.push('список каталога остался в карточке');
   if (qa2('.lbl-var').length !== 4) out.push('вариантов ' + qa2('.lbl-var').length + ' ≠ 4');
-  if (!q('.lbl-print').disabled) out.push('«Печать» активна без варианта');
+  if (T('.lbl-var.is-sel .lbl-var__name') !== 'Базовая единица') out.push('вариант по умолчанию в карточке: ' + T('.lbl-var.is-sel .lbl-var__name'));
+  if (q('.lbl-print').disabled) out.push('«Печать» недоступна при варианте по умолчанию');
   click('[data-lbl="var"][data-id="big"]');
-  if (!q('.lbl-pop .ds-input__field[data-lbl="qty"]')) out.push('нет поля «Число фасовок»');
-  if (q('.lbl-qk')) out.push('быстрые значения у фасовки');
-  let fq = q('[data-lbl="qty"]'); fq.value = '3'; fq.dispatchEvent(new Event('input', { bubbles: true }));
-  let ft = q('[data-lbl="tirage"]'); ft.value = '2'; ft.dispatchEvent(new Event('input', { bubbles: true }));
+  if (T('.lbl-input[data-key="qty"] .ds-input__label') !== 'Число фасовок') out.push('нет поля «Число фасовок»');
+  const openPad = (key) => { const f = q('.lbl-input[data-key="' + key + '"]'); if (!f) { out.push('нет поля-значения ' + key); return false; } f.click(); if (!q('.lbl-pad')) { out.push('панель ввода не открылась по полю ' + key); return false; } return true; };
+  const padKeys = (s) => { for (const ch of String(s)) { const k = q('.lbl-pad__k[data-k="' + ch + '"]'); if (!k) { out.push('нет клавиши «' + ch + '»'); return; } k.click(); } };
+  const padClear = () => { const c = q('.lbl-pad__clear'); if (c) c.click(); };
+  const padClose = () => { const b = q('.lbl-pad__cancel'); if (b) b.click(); };
+  if (openPad('qty')) {
+    if (q('.lbl-pad__quick .lbl-qk')) out.push('быстрые значения у фасовки');
+    if (q('.lbl-pad__field .ds-input__field').getAttribute('inputmode') !== 'numeric') out.push('inputmode поля фасовок: ' + q('.lbl-pad__field .ds-input__field').getAttribute('inputmode'));
+    padClear(); padKeys('3');
+    if (q('.lbl-pad__field .ds-input__field').value !== '3') out.push('фасовки в поле панели: ' + q('.lbl-pad__field .ds-input__field').value);
+    padClose();
+  }
+  if (has('.lbl-pad')) out.push('панель не закрылась по «Закрыть» при валидных данных');
+  if (openPad('tirage')) { padClear(); padKeys('2'); padClose(); }
   if (T('.lbl-sum') !== 'К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)') out.push('итог: ' + T('.lbl-sum'));
   if (q('.lbl-print').disabled) out.push('«Печать» недоступна при валидных данных');
-  ft = q('[data-lbl="tirage"]'); ft.value = '100'; ft.dispatchEvent(new Event('input', { bubbles: true }));
-  if (qa('.lbl-pop .ds-input__support > .ds-input__support')[1].textContent.trim() !== 'Введите целое число от 1 до 99') out.push('ошибка тиража: ' + qa('.lbl-pop .ds-input__support > .ds-input__support')[1].textContent.trim());
-  if (!q('.lbl-print').disabled) out.push('«Печать» активна при ошибке тиража');
-  ft = q('[data-lbl="tirage"]'); ft.value = '2'; ft.dispatchEvent(new Event('input', { bubbles: true }));
+  if (openPad('tirage')) {
+    padClear(); padKeys('100');
+    if (!q('.lbl-pad__err.is-on') || T('.lbl-pad__err') !== 'Введите целое число от 1 до 99') out.push('ошибка тиража в панели: ' + T('.lbl-pad__err'));
+    if (!q('.lbl-print').disabled) out.push('«Печать» активна при ошибке тиража');
+    padClose();
+    if (!has('.lbl-pad')) out.push('панель закрылась с невалидным тиражом');
+    padClear(); padKeys('2');
+    if (q('.lbl-pad__err.is-on')) out.push('ошибка тиража не снялась: ' + T('.lbl-pad__err'));
+    padClose();
+  }
+  if (has('.lbl-pad')) out.push('панель не закрылась после исправления тиража');
   if (T('.lbl-sum') !== 'К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)') out.push('итог после исправления: ' + T('.lbl-sum'));
   click('[data-lbl="print"]');
   if (!q('.lbl-spin')) out.push('после «Печать» нет «Отправка…»');
@@ -627,37 +761,50 @@ checks.push({
 
 checks.push({
   id: 'lbl-flow-qty', severity: 'error', onlyStates: ['lbl-qty-base'],
-  title: 'Сценарий: выделение при фокусе, быстрые значения, точка/запятая, недопустимые значения, печать → успех',
+  title: 'Сценарий: панель ввода — выделение значения при открытии, быстрые значения, точка/запятая, недопустимые значения, «Закрыть», печать → успех',
   expr: `(async () => { ${PRE}
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   window.DSReviewState('lbl-qty-base');
   await sleep(60);
-  const setVal = (sel, v) => { const el = q(sel); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const setVal = (v) => { const el = q('[data-lbl="padval"]'); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
   const RANGE = 'Введите число от 0,001 до 999,999';
   const PREC = 'Не более трёх знаков после запятой';
-  let inp = q('[data-lbl="qty"]'); inp.focus();
-  inp.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-  if (inp.selectionStart !== 0 || inp.selectionEnd !== inp.value.length) out.push('при фокусе значение не выделено: ' + inp.selectionStart + '…' + inp.selectionEnd + ' из ' + inp.value.length);
-  const qk = q('.lbl-qk[data-val="0,5"]'); if (!qk) return out.concat(['нет быстрого значения 0,5']);
+  if (!has('.lbl-pad')) return out.concat(['панель ввода не открыта в состоянии lbl-qty-base']);
+  /* повторное открытие тапом по полю-значению: фокус в поле панели, значение выделено */
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  q('.lbl-input[data-key="qty"]').click();
+  const fi0 = q('[data-lbl="padval"]');
+  if (document.activeElement !== fi0) out.push('фокус не в поле панели: ' + document.activeElement.tagName);
+  if (!fi0 || fi0.selectionStart !== 0 || fi0.selectionEnd !== fi0.value.length) out.push('при открытии панели значение не выделено: ' + (fi0 ? fi0.selectionStart + '…' + fi0.selectionEnd + ' из ' + fi0.value.length : 'нет поля'));
+  const qk = q('.lbl-pad__quick .lbl-qk[data-val="0,5"]'); if (!qk) return out.concat(['нет быстрого значения 0,5 в панели']);
   qk.click();
-  inp = q('[data-lbl="qty"]');
-  if (!inp || inp.value !== '0,5') out.push('после быстрого значения поле: ' + (inp ? inp.value : 'нет'));
-  if (T('.lbl-qk.is-on') !== '0,5') out.push('активное быстрое значение: ' + T('.lbl-qk.is-on'));
-  if (q('[data-lbl="tirage"]').value !== '1') out.push('быстрое значение изменило тираж: ' + q('[data-lbl="tirage"]').value);
+  if (q('.lbl-pad__field .ds-input__field').value !== '0,5') out.push('после быстрого значения поле панели: ' + q('.lbl-pad__field .ds-input__field').value);
+  if (T('.lbl-pad__quick .lbl-qk.is-on') !== '0,5') out.push('активное быстрое значение: ' + T('.lbl-pad__quick .lbl-qk.is-on'));
+  if (q('.lbl-input[data-key="tirage"] .ds-input__field').textContent.trim() !== '1') out.push('быстрое значение изменило тираж: ' + q('.lbl-input[data-key="tirage"] .ds-input__field').textContent.trim());
   if (q('.lbl-spin')) out.push('быстрое значение запустило печать');
   if (T('.lbl-sum') !== 'К печати: 1 экземпляр · на каждой 0,5 шт.') out.push('итог после 0,5: ' + T('.lbl-sum'));
-  setVal('[data-lbl="qty"]', '0.75');
+  setVal('0.75');
+  if (q('[data-lbl="padval"]').value !== '0,75') out.push('точка не заменена запятой: ' + q('[data-lbl="padval"]').value);
   if (T('.lbl-sum') !== 'К печати: 1 экземпляр · на каждой 0,75 шт.') out.push('итог при точке: ' + T('.lbl-sum'));
-  const bad = [['0', RANGE], ['-1', RANGE], ['1000', RANGE], ['0,0005', PREC], ['', RANGE]];
+  const bad = [['0', RANGE], ['1000', RANGE], ['0,0005', PREC], ['', RANGE], [',5', RANGE]];
   for (const [v, msg] of bad) {
-    setVal('[data-lbl="qty"]', v);
-    if (T('.lbl-pop .ds-input__support > .ds-input__support') !== msg) out.push('значение «' + v + '»: ошибка «' + T('.lbl-pop .ds-input__support > .ds-input__support') + '» ≠ «' + msg + '»');
+    setVal(v);
+    if (T('.lbl-pad__err') !== msg) out.push('значение «' + v + '»: ошибка «' + T('.lbl-pad__err') + '» ≠ «' + msg + '»');
+    if (!q('.lbl-pad__err.is-on')) out.push('значение «' + v + '»: текст ошибки панели скрыт');
+    if (!q('.lbl-pad .ds-input--error')) out.push('значение «' + v + '»: поле панели без красной рамки');
     if (!q('.lbl-print').disabled) out.push('значение «' + v + '»: «Печать» активна');
     if (has('.lbl-sum')) out.push('значение «' + v + '»: итог показан');
   }
-  setVal('[data-lbl="qty"]', '1,5');
+  setVal('-1a');
+  if (q('[data-lbl="padval"]').value !== '1') out.push('нецифровые знаки не отфильтрованы: ' + q('[data-lbl="padval"]').value);
+  setVal('1.5');
+  if (q('[data-lbl="padval"]').value !== '1,5') out.push('значение в поле панели: ' + q('[data-lbl="padval"]').value);
+  if (q('.lbl-pad .ds-input--error') || q('.lbl-pad__err.is-on')) out.push('ошибка не снялась после исправления значения');
   if (T('.lbl-sum') !== 'К печати: 1 экземпляр · на каждой 1,5 шт.') out.push('итог после исправления: ' + T('.lbl-sum'));
   if (q('.lbl-print').disabled) out.push('«Печать» недоступна при валидном 1,5');
+  q('.lbl-pad__cancel').click();
+  if (has('.lbl-pad')) out.push('панель не закрылась по «Закрыть» при валидном значении');
+  if (q('.lbl-input[data-key="qty"] .ds-input__field').textContent.trim() !== '1,5') out.push('значение в карточке после закрытия панели: ' + q('.lbl-input[data-key="qty"] .ds-input__field').textContent.trim());
   q('.lbl-print').click();
   if (!q('.lbl-spin')) out.push('после «Печать» нет «Отправка…»');
   q('.lbl-print').click();
@@ -671,29 +818,41 @@ checks.push({
 
 checks.push({
   id: 'lbl-flow-pack', severity: 'error', onlyStates: ['lbl-pack-tirage'],
-  title: 'Сценарий: целое число фасовок и тираж — все недопустимые значения, затем валидные 3 и 2',
+  title: 'Сценарий: целое число фасовок и тираж в панели ввода — все недопустимые значения, затем валидные 3 и 2',
   expr: `(() => { ${PRE}
   const INT = 'Введите целое число от 1 до 99';
-  const setVal = (sel, v) => { const el = q(sel); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
-  setVal('[data-lbl="tirage"]', '1');
+  const setVal = (v) => { const el = q('[data-lbl="padval"]'); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const openPad = (key) => { const f = q('.lbl-input[data-key="' + key + '"]'); if (!f) { out.push('нет поля-значения ' + key); return false; } f.click(); if (!q('.lbl-pad')) { out.push('панель ввода не открылась по полю ' + key); return false; } return true; };
+  const padClose = () => { const b = q('.lbl-pad__cancel'); if (b) b.click(); };
+  const padVal = () => (q('.lbl-pad__field .ds-input__field') ? q('.lbl-pad__field .ds-input__field').value : null);
+  if (!openPad('qty')) return out;
+  if (qa('.lbl-pad__quick .lbl-qk').length) out.push('быстрые значения у фасовки: ' + qa('.lbl-pad__quick .lbl-qk').length);
+  if (T('.lbl-pad__label') !== 'Число фасовок') out.push('подпись поля фасовок в панели: ' + T('.lbl-pad__label'));
+  if (q('.lbl-pad__field .ds-input__field').getAttribute('inputmode') !== 'numeric') out.push('inputmode поля фасовок: ' + q('.lbl-pad__field .ds-input__field').getAttribute('inputmode'));
   for (const v of ['0', '100', '2,5', 'abc', '']) {
-    setVal('[data-lbl="qty"]', v);
-    if (T('.lbl-pop .ds-input__support > .ds-input__support') !== INT) out.push('фасовки «' + v + '»: ошибка «' + T('.lbl-pop .ds-input__support > .ds-input__support') + '»');
+    setVal(v);
+    if (!q('.lbl-pad__err.is-on') || T('.lbl-pad__err') !== INT) out.push('фасовки «' + v + '»: ошибка «' + T('.lbl-pad__err') + '»');
     if (!q('.lbl-print').disabled) out.push('фасовки «' + v + '»: «Печать» активна');
   }
-  setVal('[data-lbl="qty"]', '3');
-  if (has('.lbl-pop .ds-input--error')) out.push('фасовки 3: ошибка «' + T('.lbl-pop .ds-input__support > .ds-input__support') + '»');
-  if (T('.lbl-sum') !== 'К печати: 1 экземпляр · на каждой 3 фасовки (30 шт.)') out.push('итог 3 фасовки: ' + T('.lbl-sum'));
+  setVal('3');
+  if (has('.lbl-pad .ds-input--error') || has('.lbl-pad__err.is-on')) out.push('фасовки 3: ошибка «' + T('.lbl-pad__err') + '»');
+  if (T('.lbl-sum') !== 'К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)') out.push('итог 3 фасовки: ' + T('.lbl-sum'));
+  padClose();
+  if (has('.lbl-pad')) out.push('панель не закрылась по «Закрыть» при валидных фасовках');
+  if (!openPad('tirage')) return out;
+  if (T('.lbl-pad__label') !== 'Тираж') out.push('подпись поля тиража в панели: ' + T('.lbl-pad__label'));
   for (const v of ['0', '100', '2,5', '']) {
-    setVal('[data-lbl="tirage"]', v);
-    if (qa('.lbl-pop .ds-input__support > .ds-input__support')[1].textContent.trim() !== INT) out.push('тираж «' + v + '»: ошибка «' + qa('.lbl-pop .ds-input__support > .ds-input__support')[1].textContent.trim() + '»');
+    setVal(v);
+    if (!q('.lbl-pad__err.is-on') || T('.lbl-pad__err') !== INT) out.push('тираж «' + v + '»: ошибка «' + T('.lbl-pad__err') + '»');
     if (!q('.lbl-print').disabled) out.push('тираж «' + v + '»: «Печать» активна');
   }
-  setVal('[data-lbl="tirage"]', '2');
-  if (has('.lbl-pop .ds-input--error')) out.push('тираж 2: ошибка «' + qa('.lbl-pop .ds-input__support > .ds-input__support')[1].textContent.trim() + '»');
+  setVal('2');
+  if (has('.lbl-pad .ds-input--error') || has('.lbl-pad__err.is-on')) out.push('тираж 2: ошибка «' + T('.lbl-pad__err') + '»');
+  if (padVal() !== '2') out.push('значение тиража в поле панели: ' + padVal());
+  padClose();
+  if (has('.lbl-pad')) out.push('панель не закрылась после исправления тиража');
   if (T('.lbl-sum') !== 'К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)') out.push('итог 3×2: ' + T('.lbl-sum'));
   if (q('.lbl-print').disabled) out.push('«Печать» недоступна при 3 и 2');
-  if (qa('.lbl-qk').length) out.push('быстрые значения у фасовки: ' + qa('.lbl-qk').length);
   return out;
 })()`
 });
@@ -758,6 +917,9 @@ checks.push({
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   window.DSReviewState('lbl-qty-base');
   await sleep(60);
+  if (!q('.lbl-pad')) out.push('панель ввода не открыта в состоянии lbl-qty-base');
+  else q('.lbl-pad__cancel').click();
+  if (has('.lbl-pad')) out.push('панель ввода не закрылась по «Закрыть»');
   q('.lbl-print').click();
   if (!q('.lbl-spin')) out.push('нет «Отправка…»');
   await sleep(1000);
@@ -815,14 +977,14 @@ checks.push({
   title: 'Повторный тап по выбранному варианту не сбрасывает количество и тираж; смена варианта — сбрасывает',
   expr: `(() => { ${PRE}
   const click = (s) => { const e = q(s); if (!e) { out.push('нет ' + s); return false; } e.click(); return true; };
-  const vals = () => (q('[data-lbl="qty"]') ? q('[data-lbl="qty"]').value : 'нет') + '/' + (q('[data-lbl="tirage"]') ? q('[data-lbl="tirage"]').value : 'нет');
+  const vals = () => Array.from(document.querySelectorAll('.lbl-input .ds-input__field')).map(e => e.textContent.trim()).join('/');
   if (!click('[data-lbl="var"][data-id="big"]')) return out;
   if (vals() !== '3/2') out.push('повторный тап по выбранному варианту сбросил значения: ' + vals());
   if (T('.lbl-sum') !== 'К печати: 2 экземпляра · на каждой 3 фасовки (30 шт.)') out.push('итог после повторного тапа: ' + T('.lbl-sum'));
-  if (T('.lbl-var.is-sel .lbl-var__name') !== 'пакет большой') out.push('выбранный вариант потерялся: ' + T('.lbl-var.is-sel .lbl-var__name'));
+  if (T('.lbl-var.is-sel .lbl-var__name') !== 'Пакет большой') out.push('выбранный вариант потерялся: ' + T('.lbl-var.is-sel .lbl-var__name'));
   if (!click('[data-lbl="var"][data-id="sm"]')) return out;
   if (vals() !== '1/1') out.push('смена варианта не сбросила значения: ' + vals());
-  if (T('.lbl-var.is-sel .lbl-var__name') !== 'пакет малый') out.push('выбран не тот вариант: ' + T('.lbl-var.is-sel .lbl-var__name'));
+  if (T('.lbl-var.is-sel .lbl-var__name') !== 'Пакет малый') out.push('выбран не тот вариант: ' + T('.lbl-var.is-sel .lbl-var__name'));
   if (T('.lbl-sum') !== 'К печати: 1 экземпляр · на каждой 1 фасовка (5 шт.)') out.push('итог после смены варианта: ' + T('.lbl-sum'));
   click('[data-lbl="var"][data-id="sm"]');
   if (vals() !== '1/1') out.push('повторный тап по вновь выбранному сбросил значения: ' + vals());
@@ -842,8 +1004,10 @@ checks.push({
   if (active.length) out.push('во время отправки активны варианты: ' + active.map(b => b.getAttribute('data-id')).join(','));
   const base = q('[data-lbl="var"][data-id="base"]');
   if (base) base.click();
-  if (T('.lbl-var.is-sel .lbl-var__name') !== 'пакет большой') out.push('тап по другому варианту во время отправки сменил вариант: ' + T('.lbl-var.is-sel .lbl-var__name'));
-  if (q('[data-lbl="qty"]').value !== '3' || q('[data-lbl="tirage"]').value !== '2') out.push('значения изменились во время отправки: ' + q('[data-lbl="qty"]').value + '/' + q('[data-lbl="tirage"]').value);
+  if (T('.lbl-var.is-sel .lbl-var__name') !== 'Пакет большой') out.push('тап по другому варианту во время отправки сменил вариант: ' + T('.lbl-var.is-sel .lbl-var__name'));
+  if (qa('.lbl-input .ds-input__field').map(e => e.textContent.trim()).join('/') !== '3/2') out.push('значения изменились во время отправки: ' + qa('.lbl-input .ds-input__field').map(e => e.textContent.trim()).join('/'));
+  q('.lbl-input[data-key="qty"]').click();
+  if (has('.lbl-pad')) out.push('во время отправки панель ввода открылась');
   const back = q('[data-lbl="back"]');
   if (!back) out.push('нет кнопки «Назад»');
   else {
@@ -891,12 +1055,13 @@ checks.push({
   if (!click('[data-lbl="barcode-cancel"]')) return out;
   if (has('.lbl-dlg')) return out.concat(['диалог не закрылся по «Отменить»']);
   click('[data-lbl="var"][data-id="big"]');
-  if (q('[data-lbl="qty"]').value !== '3' || q('[data-lbl="tirage"]').value !== '2') out.push('повторный тап по выбранному варианту сбросил значения: ' + q('[data-lbl="qty"]').value + '/' + q('[data-lbl="tirage"]').value);
+  const cv = () => qa('.lbl-input .ds-input__field').map(e => e.textContent.trim()).join('/');
+  if (cv() !== '3/2') out.push('повторный тап по выбранному варианту сбросил значения: ' + cv());
   click('.lbl-print');
   if (!q('.lbl-dlg')) out.push('на варианте с непригодным штрихкодом предупреждение не показано повторно');
   else { const c = q('[data-lbl="barcode-cancel"]'); if (c) c.click(); }
   click('[data-lbl="var"][data-id="v1"]');
-  if (q('[data-lbl="qty"]').value !== '1' || q('[data-lbl="tirage"]').value !== '1') out.push('смена варианта не сбросила значения: ' + q('[data-lbl="qty"]').value + '/' + q('[data-lbl="tirage"]').value);
+  if (cv() !== '1/1') out.push('смена варианта не сбросила значения: ' + cv());
   click('.lbl-print');
   if (q('.lbl-dlg')) out.push('предупреждение о штрихкоде перенеслось на другой вариант печати');
   if (!q('.lbl-spin')) out.push('печать другого варианта не началась (нет «Отправка…»)');
@@ -949,7 +1114,6 @@ export default {
     { name: 'lbl-fail', state: 'lbl-fail', width: 1440, height: 900 },
     { name: 'lbl-barcode', state: 'lbl-barcode', width: 1440, height: 900 },
     { name: 'lbl-neworder', state: 'lbl-neworder', width: 1440, height: 900 },
-    { name: 'icons', state: 'icons', width: 1440, height: 900 },
     { name: 'story', state: 'story', width: 1440, height: 900 }
   ]
 };
