@@ -9,9 +9,12 @@
   Экран «Управление складом → Документы» (iikoWeb) с массовым проведением черновиков.
   Источник состава и сценариев — постановка «Приходная накладная: массовое проведение».
   Шапка приложения, левое меню, плашка ревью — из Design-System/connect.js (сами, не собираются).
-  DSBlocks: molecules.documents.header-content (заголовок раздела + поиск + действия),
-  molecules.documents.tabs-bar (вкладки), molecules.documents.table-toolbar (полоса фильтров/выделения),
-  molecules.documents.totals (подвал с итогами), organisms.base.right-panel (панель фильтров).
+  DSBlocks: molecules.base.page-grid (сетка страницы), molecules.documents.header-content
+  (заголовок раздела + поиск + действия), molecules.documents.tabs-bar (вкладки),
+  molecules.documents.table-toolbar (полоса фильтров/выделения), molecules.documents.totals
+  (подвал с итогами), molecules.documents.alert-dialog (сводка проведения), molecules.base.snackbar
+  (ход и итог прогона), molecules.base.linear-progress (полоса прогресса), molecules.base.menu
+  («Создать», «Столбцы», фильтр столбца), organisms.base.right-panel (панель фильтров).
   Компоненты ДС: Select form, Table, Checkbox (выбор документов для проведения, колонка 44 px + чекбокс
   в шапке), Button, Button group, Search, Status, Dialog view, Backdrop, Divider, Text UI, Icon size.
   Данные строк — вымышленные, но по реальным типам и статусам документов.
@@ -291,24 +294,6 @@
      страницы, как на экране 1; полосы с селектами нет, применённые фильтры — чипсы ДС под табами */
   .mp-filter-chips { flex-wrap: wrap; max-width: 100%; }
   /* шаг до таблицы — только molecules.base.page-grid: табы → таблица 16, полоса .tha → таблица 8 */
-  /* описание экрана — между шапкой ревью (.dsr-bar) и макетом (#panel), как в КДС; блок «Проблема / Решение»
-     без подложки: подписи цветные (Negative / Positive), текст обычный; сворачивается кнопкой в шапке */
-  .mp-screen-note {
-    /* ширина — как у макета (#panel): Full/1440/1024/375 подставляет syncNoteWidth, это запас до него;
-       текст — во всю ширину, с боковыми отступами 52 */
-    width: calc(100vw - 48px); margin: 16px auto 0; box-sizing: border-box;
-    padding: 0 52px;
-    font-family: var(--ds-font-family, Roboto, sans-serif);
-  }
-  .mp-screen-note[hidden] { display: none; }
-  /* кнопка «Описание» в шапке ревью: зазор до названия меньше общего зазора полосы — 8 px */
-  .dsr-bar__title + .mp-note-toggle { margin-left: calc(-1 * var(--ds-space-4x, 16px)); }
-  @media (max-width: 1520px) { .dsr-bar__title + .mp-note-toggle { margin-left: calc(-1 * var(--ds-space-1x, 4px)); } }
-  .mp-screen-note__row + .mp-screen-note__row { margin-top: var(--ds-space-2x, 8px); }
-  .mp-screen-note__text { margin: 0; color: var(--ds-color-text-primary, #333333); }
-  .mp-screen-note__label { margin-right: var(--ds-space-2x, 8px); font-weight: var(--ds-typography-font-weight-medium, 500); }
-  .mp-screen-note__label--problem { color: var(--ds-color-text-negative, #ff5252); }
-  .mp-screen-note__label--solution { color: var(--ds-color-text-positive, #14b456); }
 
   /* ── паттерны гайда Table: сортировка, ширина, перетаскивание и настройки столбцов ── */
   .mp-tbl { position: relative; }
@@ -477,7 +462,7 @@
 <div id="cfMenu" data-ds-block="molecules.base.menu"></div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=131"></script>
+<script src="documents-mass-post.js?v=132"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/Склад/Документы/documents.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>

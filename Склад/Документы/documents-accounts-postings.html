@@ -25,7 +25,7 @@
     molecules.documents.totals — итоги табличной части (профиль card);
     molecules.documents.alert-dialog — диалог «Удалить проводку оплаты?» (профиль delete-position);
     molecules.base.snackbar — снекбар «Проводка удалена» (single);
-    organisms.documents.requisites — «Детали» (реквизиты по профилю типа документа);
+    «Детали» — секции по фрейму Figma «Документы» (13098:122857) на DS Input (без бордеров, теней и иконок);
     organisms.documents.filter-panel — «Фильтры»: панель проводок (6 полей) и панель журнала (4 поля);
     molecules.base.menu — «Создать» (13 типов) и «Столбцы» (чек-лист + перетаскивание).
   Компоненты ДС: Table, Chips (чипсы отбора), Button / Button icon, Status, Select form, Text UI,
@@ -38,7 +38,7 @@
   (documents-mass-post.js) + 2 удалённых.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,organisms.documents.requisites,organisms.documents.filter-panel,molecules.base.menu" defer></script>
+<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,organisms.documents.filter-panel,molecules.base.menu" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -81,10 +81,31 @@
      чекбоксах — в покое не занимает место в сетке страницы */
   .page > .tha[hidden] { display: none !important; }
 
-  /* панель вкладки карточки: «Детали» — organisms.documents.requisites, «Продукты» — полоса
-     molecules.documents.table-toolbar + таблица + итоги molecules.documents.totals,
-     «ЭДО» и «Маркировка» — состояние УПД и статус позиций на компонентах ДС */
+  /* панель вкладки карточки: «Детали» — секции по фрейму Figma «Документы» (13098:122857),
+     «Продукты» — полоса molecules.documents.table-toolbar + таблица + итоги
+     molecules.documents.totals, «ЭДО» и «Маркировка» — состояние УПД и статус позиций на ДС */
   .mp-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+
+  /* вкладка «Детали» — «Основная информация» (3 колонки) и «Дополнительные данные» (2 колонки);
+     поля DS Input M readonly без бордеров, теней и иконок; заголовок секции — Body M + иконка 20 */
+  .mp-details { display: flex; flex-direction: column; gap: var(--ds-space-6x, 24px); min-width: 0; }
+  .mp-details__section { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); min-width: 0; }
+  .mp-details__head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-4x, 16px); min-height: 28px; }
+  .mp-details__title { display: inline-flex; align-items: center; gap: var(--ds-space-2x, 8px); margin: 0; }
+  .mp-details__title-icon { color: var(--ds-color-icon-secondary, #616161); }
+  .mp-details__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ds-space-3x, 12px) var(--ds-space-4x, 16px);
+    min-width: 0;
+  }
+  .mp-details__grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mp-details__wide { grid-column: 1 / -1; }
+  .mp-details__check { display: flex; align-items: center; min-height: 48px; min-width: 0; }
+  .mp-details__req { color: var(--ds-color-text-negative, #ff5252); }
+  .mp-details .ds-input__frame { border-color: transparent; box-shadow: none; }
+  .mp-details .ds-input__frame:hover { background: var(--ds-color-shapes-default-variant, #f8f9fc); }
+  .mp-details .ds-input__field { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #goodsTbl { margin-top: var(--ds-page-gap-table, 8px); }
   .mp-edo__title { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); flex-wrap: wrap; }
   .mp-tab-note { margin-top: var(--ds-space-1x, 4px); color: var(--ds-color-text-secondary, #616161); }
@@ -142,7 +163,7 @@
      и значения не обрезаются. Как в журнале, строки — по содержимому (max-content), поэтому на узком
      экране таблица прокручивается вбок, а не сжимает колонки; колонка действий закреплена справа */
   #ltbl .ds-table-header-row,
-  #ltbl .ds-table-content-row { width: max-content; min-width: 100%; }
+  #ltbl .ds-table-content-row { width: 100%; min-width: 0; }
   /* колонка выбора — чекбокс у каждой строки, как в массовом проведении документов (44 px) */
   #ltbl .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: flex-start; }
   #ltbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
@@ -222,7 +243,7 @@
   #ptbl.is-sticky-del .ds-table-header-cell.c-pdel,
   #ptbl.is-sticky-del .ds-table-content-cell.c-pdel { position: sticky; right: 0; }
   #ptbl.is-sticky-del .ds-table-header-row { overflow: visible; }
-  #ptbl.is-sticky-del .ds-table-header-cell.c-pdel { z-index: 4; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); }
+  #ptbl.is-sticky-del .ds-table-header-cell.c-pdel { z-index: 4; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); border-top-right-radius: var(--ds-table-row-header-border-radius-top-right, 8px); }
   #ptbl.is-sticky-del .ds-table-content-cell.c-pdel { z-index: 2; background: var(--ds-color-table-row-content-default-background, #ffffff); }
   #ptbl.is-sticky-del .ds-table-content-row:hover .ds-table-content-cell.c-pdel { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
   #ptbl.is-sticky-del.is-xr .ds-table-header-cell.c-pdel,
@@ -315,9 +336,11 @@
   <!-- Вкладки карточки — molecules.documents.tabs-bar, профиль card: 4 вкладки ТЗ v3 -->
   <div id="docTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="card"></div>
 
-  <!-- Вкладка «Детали» — organisms.documents.requisites: профиль типа документа, все поля заполнены -->
+  <!-- Вкладка «Детали» — макет Figma «Документы» (13098:122857) на компонентах ДС: секции
+       «Основная информация» / «Дополнительные данные», поля DS Input readonly без бордеров,
+       теней и лишних иконок -->
   <div class="mp-pane" id="paneDetails" role="tabpanel" aria-labelledby="tabDetails">
-    <div id="requisites" data-ds-block="organisms.documents.requisites" data-doc-requisites="purchase-invoice"></div>
+    <div class="mp-details" id="docDetails"></div>
   </div>
 
   <!-- Вкладка «Продукты» — molecules.documents.table-toolbar (профиль table) + табличная часть
@@ -392,7 +415,7 @@
 <div id="snack" data-ds-block="molecules.base.snackbar"></div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-accounts-postings.js?v=9"></script>
+<script src="documents-accounts-postings.js?v=10"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/Склад/Документы/documents-accounts-postings.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>

@@ -69,166 +69,6 @@
   ];
   var STATUS_LABEL = { draft: 'Черновик', posted: 'Проведён' };
 
-  /* описание каждого экрана — блок «Проблема / Решение» на канве под макетом (#panel):
-     «Проблема» — что не так по спеке задачи, «Решение» — что улучшаем на экране; без номеров задач */
-  var SCREEN_NOTES = {
-    '1': {
-      problem: 'В списке документов пропало общее поле поиска, а фильтры работают только по одному столбцу — документы приходится искать перебором.',
-      solution: 'В шапке страницы — иконка поиска, раскрывающая общее поле; в шапке таблицы у столбцов «Тип документа», «Поставщик», «Получатель», «Концепция» и «Сумма» — иконки фильтра.'
-    },
-    '2': {
-      problem: 'Нужно находить документ по входящей позиции, не открывая документы подряд: состав позиций в списке не виден.',
-      solution: 'Общий поиск ищет по составу позиций: запрос «лосось» оставляет документы, в которых есть «Лосось».'
-    },
-    '3': {
-      problem: 'Накладные с нулевой суммой — ошибка учёта; найти их обычным перебором сложно.',
-      solution: 'Общий поиск понимает числа: запрос «0» оставляет документы с нулевой суммой.'
-    },
-    '4': {
-      problem: 'В меню фильтра длинного списка значений трудно найти нужное.',
-      solution: 'В меню фильтра «Поставщик» сверху поле «Поиск»: подстрока оставляет только найденные значения, чекбоксы скрываются — клик по значению сразу применяет фильтр колонки; очистил поиск — вернулся мультивыбор с чекбоксами.'
-    },
-    '5': {
-      problem: 'Нужно отбирать документы по диапазону суммы, а не только по одному значению столбца.',
-      solution: 'В меню колонки «Сумма» — поля «От» и «До» (Input-Number S) и чекбокс «Нулевая сумма», внизу «Сбросить» и «Применить».'
-    },
-    '6': {
-      problem: 'Документы с нулевой суммой нужно быстро отделить от остальных.',
-      solution: 'Отмеченный чекбокс «Нулевая сумма» блокирует поля «От»/«До» и показывает только документы с суммой 0; применённый фильтр виден чипом «Сумма: Нулевая» в полосе над таблицей, крестик чипа снимает фильтр.'
-    },
-    '7': {
-      problem: 'Нужно видеть документы не меньше заданной суммы.',
-      solution: 'Заполненное поле «От» — суммы не меньше значения; граница включается, сумма 5 000 остаётся в списке; применённый фильтр — чип «Сумма: от 5 000».'
-    },
-    '8': {
-      problem: 'Поиск, фильтры колонок и диапазон суммы должны работать вместе, а не по очереди.',
-      solution: 'Поиск «лосось», фильтр поставщика и фильтр суммы применяются одновременно по И; активные фильтры видны точками на иконках и чипами «Поставщик: 1» и «Сумма: от 1 000» в полосе над таблицей.'
-    },
-    '9': {
-      problem: 'При запросе без совпадений список должен явно показывать пустой результат.',
-      solution: 'В таблице — строка пустого состояния, как в базе: «По запросу ничего не найдено»; при фильтрах без поиска — «Документов по выбранным фильтрам не найдено».'
-    },
-    '10': {
-      problem: 'Сценарии поиска и фильтров нужно проверять на живом интерфейсе.',
-      solution: 'Прогон 8 сценариев по шагам: строка пунктов, ▶ / ■ / ↻; клик по пункту проходит шаги 1…N.'
-    },
-    '11': {
-      problem: 'Фильтр по столбцу спрятан в меню под иконкой: чтобы что-то найти, нужно открыть меню, ввести запрос и выбрать значение.',
-      solution: 'Двойная шапка таблицы (как Table «Двухуровневый заголовок»): второй ряд — строка поиска по столбцам, живёт как обычная строка данных (белый фон, ячейки Table content cell ДС: ховер ячейки Neutral/100, фокус — синяя inset-обводка 1 px из fixes.css, ховер строки Table/Hover; между рядами линия 1 px, скругление только у верхних углов первого ряда, первая ячейка — иконка поиска). Клик по ячейке открывает поле поиска прямо в таблице, ввод «приход» в столбце «Тип документа» оставляет только приходные накладные; строка закреплена под шапкой, запрос очищается крестиком или Esc. В покое ячеек с текстом нет, у «ЭДО» поиска нет.'
-    }
-  };
-  var SCREEN_BY_STATE = { 'default': '1', search: '2', searchzero: '3', colfilter: '4', sumfilter: '5', sumzero: '6', sumrange: '7', combined: '8', empty: '9', story: '10', rowfilter: '11' };
-  function currentScreenKey() {
-    if (document.body && document.body.classList.contains('mp-story')) return '10';
-    return SCREEN_BY_STATE[screenState] || '1';
-  }
-      /* сворачивание описания экрана: кнопка «Описание» с шевроном в шапке ревью (.dsr-bar), как в КДС;
-     сам блок «Проблема / Решение» — между шапкой и макетом (#panel), сворачивается целиком */
-  var noteCollapsed = true;   /* по умолчанию описание экрана свёрнуто */
-  function syncNoteToggle() {
-    var note = document.getElementById('mpScreenNote');
-    if (note) note.hidden = noteCollapsed;
-    var btn = document.getElementById('mpNoteToggle');
-    if (!btn) return;
-    btn.setAttribute('aria-expanded', noteCollapsed ? 'false' : 'true');
-    var label = noteCollapsed ? 'Показать описание экрана' : 'Скрыть описание экрана';
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-    var ic = btn.querySelector('.material-icons');
-    if (ic) ic.textContent = noteCollapsed ? 'keyboard_arrow_down' : 'keyboard_arrow_up';
-  }
-  function setNoteCollapsed(v) {
-    noteCollapsed = !!v;
-    syncNoteToggle();
-    /* макет снова занимает всю высоту окна до низа: сворачивание описания освобождает место */
-    if (typeof syncPanelTop === 'function') syncPanelTop();
-  }
-  function ensureNoteToggle() {
-    if (document.getElementById('mpNoteToggle')) { syncNoteToggle(); return; }
-    var bar = document.querySelector('.dsr-bar');
-    if (!bar) {
-      /* панель ревью (ds-review.js) может строиться позже — пробуем, пока не появится */
-      if (!window.__mpNoteToggleWait) {
-        window.__mpNoteToggleWait = 0;
-        var t = setInterval(function () {
-          window.__mpNoteToggleWait++;
-          if (document.getElementById('mpNoteToggle') || window.__mpNoteToggleWait > 40) { clearInterval(t); return; }
-          ensureNoteToggle();
-        }, 150);
-      }
-      return;
-    }
-    var btn = el('button', 'ds-btn ds-btn--xs ds-btn--neutral ds-btn--outlined mp-note-toggle');
-    btn.type = 'button';
-    btn.id = 'mpNoteToggle';
-    btn.setAttribute('aria-controls', 'mpScreenNote');
-    var icWrap = el('span', 'ds-btn__icon');
-    var size = el('span', 'ds-icon-size ds-icon-size--4x');
-    var ic = el('span', 'material-icons', 'keyboard_arrow_up');
-    ic.setAttribute('aria-hidden', 'true');
-    size.appendChild(ic);
-    icWrap.appendChild(size);
-    btn.appendChild(icWrap);
-    btn.appendChild(el('span', 'ds-btn__label', 'Описание'));
-    btn.addEventListener('click', function () { setNoteCollapsed(!noteCollapsed); });
-    var title = bar.querySelector('.dsr-bar__title');
-    if (title) bar.insertBefore(btn, title.nextSibling); else bar.insertBefore(btn, bar.firstChild);
-    syncNoteToggle();
-  }
-  /* ширина описания — как у макета (#panel): Full, 1440, 1024, 375 из панели «Размер» */
-  function syncNoteWidth() {
-    var note = document.getElementById('mpScreenNote');
-    var panel = document.getElementById('panel') || document.querySelector('.panel');
-    if (!note || !panel) return;
-    var w = Math.round(panel.getBoundingClientRect().width);
-    if (w > 0) note.style.width = w + 'px';
-  }
-  function observeNoteWidth(panel) {
-    if (typeof ResizeObserver !== 'function' || window.__mpNoteWidthObs) return;
-    window.__mpNoteWidthObs = new ResizeObserver(function () { syncNoteWidth(); });
-    window.__mpNoteWidthObs.observe(panel);
-  }
-/* описание экрана — между шапкой ревью (.dsr-bar) и макетом (#panel), как в КДС;
-          блок «Проблема / Решение»: две строки в карточке, подписи цветные, между строками разделитель */
-  function updateScreenNote() {
-    var panel = document.getElementById('panel') || document.querySelector('.panel');
-    if (!panel || panel.parentNode !== document.body) return;
-    var key = currentScreenKey();
-    var note = document.getElementById('mpScreenNote');
-    if (!note) {
-      note = el('section', 'mp-screen-note');
-      note.id = 'mpScreenNote';
-      note.setAttribute('aria-label', 'Проблема и решение');
-    }
-    if (note.getAttribute('data-screen') !== key) {
-      var data = SCREEN_NOTES[key] || SCREEN_NOTES['1'];
-      note.innerHTML = '';
-      note.setAttribute('data-screen', key);
-      var body = el('div', 'mp-screen-note__body');
-      [
-        { cls: 'problem', label: 'Проблема', text: data.problem },
-        { cls: 'solution', label: 'Решение', text: data.solution }
-      ].forEach(function (r) {
-        var row = el('div', 'mp-screen-note__row');
-        var txt = el('p', 'mp-screen-note__text ds-text-body-s-14-normal-regular');
-        txt.appendChild(el('span', 'mp-screen-note__label mp-screen-note__label--' + r.cls + ' ds-text-body-s-14-normal-medium', r.label));
-        txt.appendChild(document.createTextNode(r.text));
-        row.appendChild(txt);
-        body.appendChild(row);
-      });
-      note.appendChild(body);
-    }
-    /* блок — между шапкой ревью и макетом: перед подложкой Chrome (.dsr-chrome), если она видна, иначе перед #panel */
-    var noteAnchor = panel;
-    var prev = panel.previousElementSibling;
-    if (prev && prev.classList && prev.classList.contains('dsr-chrome') && !prev.hidden) noteAnchor = prev;
-    if (noteAnchor.previousElementSibling !== note) panel.parentNode.insertBefore(note, noteAnchor);
-    syncNoteToggle();
-    ensureNoteToggle();
-    syncNoteWidth();
-    observeNoteWidth(panel);
-  }
-
   var docs = [];
   var searchQuery = '';
   var filter = { type: [], status: [], sup: [], rec: [], conc: [] };
@@ -1163,7 +1003,6 @@
     updatePageChips();
     syncTableSticky();
     syncTableHeader();
-    updateScreenNote();
   }
 
   /* 17.12.2026: шапка страницы (H1 + табы) сворачивается при прокрутке таблицы вниз и возвращается при прокрутке
@@ -2487,7 +2326,6 @@
     layoutQuickFilters();
     syncTableSticky();
     syncTableHeader();
-    updateScreenNote();
     var docY = window.pageYOffset || document.documentElement.scrollTop || 0;
     document.body.classList.toggle('mp-doc-scrolled', docY > 2);
   }
@@ -2730,7 +2568,7 @@
       setTimeout(hideRunProgress, 900);
     } else {
       showSnackResult('Проведено ' + posted + ' ' + plural(posted, ['документ', 'документа', 'документов'])
-        + (notDone ? ', не проведено ' + notDone : ''), persist);
+        + (notDone ? ', не проведено ' + notDone : ''), persist, undefined, notDone ? 'warning' : 'success');
     }
     syncRunButtons();
   }
@@ -2784,9 +2622,9 @@
       progress: p, icon: 'autorenew', spin: true, duration: 0
     });
   }
-  function showSnackResult(text, persist, duration) {
+  function showSnackResult(text, persist, duration, status) {
     snackShow({
-      kind: 'single', title: text, icon: 'check_circle', spin: false,
+      kind: 'single', title: text, status: status || 'success', spin: false,
       duration: persist ? 0 : (duration || 5000)
     });
   }

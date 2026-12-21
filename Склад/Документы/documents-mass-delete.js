@@ -692,7 +692,7 @@
     var host = document.getElementById('snack');
     if (!host || !window.Snackbar) return;
     window.Snackbar.show(host, {
-      kind: 'single', title: text, icon: 'check_circle', spin: false,
+      kind: 'single', title: text, status: 'success', spin: false,
       ids: { box: 'snackBox', title: 'snackTitle', description: 'snackDesc', icon: 'snackIcon', progress: 'snackBar' },
       duration: persist ? 0 : 5000
     });
