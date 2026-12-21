@@ -12,13 +12,35 @@
    подробное описание экранов — в TZ-documents-mass-post.md.
    Список с чекбоксами выборочного проведения: полоса app-table-header-actions в режиме
    выделения (вариант 2) — «Выбрано: N» + крестик «Очистить выбор» и «Провести: N»;
-   прогон сценариев — 9 шагов, 9-й — выбор 5 документов и «Провести: 5».
+   прогон сценариев — 9 шагов, 9-й — выбор 5 документов и «Провести: 5». */
 /* текущий файл: общий documents.html или копия задачи documents-<задача>.html — экраны ведут в него же */
 var __docsFile = (function () {
   var f = (location.pathname.split('/').pop() || '').split('?')[0];
   return /^documents(?:-[^/]+)?\.html$/i.test(f) ? f : 'documents.html';
 })();
-window.dsLayouts = {
+window.dsLayouts = __docsFile.toLowerCase() === 'documents-search.html' ? {
+  /* копия задачи «Документы — поиск и фильтры»: 11 экранов поиска и фильтров */
+  проект: 'Склад · Документы',
+  задача: {
+    ключ: 'PB-8598 · PB-8596 · PB-8576',
+    название: 'Документы — поиск и фильтры',
+    url: 'https://jira.iiko.ru/browse/PB-8598'
+  },
+  адаптив: true,
+  шаги: [
+{ file: __docsFile, state: 'default', title: '1. Список документов — поиск свёрнут' },
+{ file: __docsFile, state: 'search', title: '2. Поиск по составу — «лосось»' },
+{ file: __docsFile, state: 'searchzero', title: '3. Поиск по сумме — «0»' },
+{ file: __docsFile, state: 'colfilter', title: '4. Меню фильтра «Поставщик» — поиск и выбор значения' },
+{ file: __docsFile, state: 'sumfilter', title: '5. Меню фильтра «Сумма»' },
+{ file: __docsFile, state: 'sumzero', title: '6. Фильтр «Нулевая сумма»' },
+{ file: __docsFile, state: 'sumrange', title: '7. Фильтр «Сумма» — от 5 000' },
+{ file: __docsFile, state: 'combined', title: '8. Поиск + поставщик + сумма' },
+{ file: __docsFile, state: 'empty', title: '9. Нет результатов' },
+{ file: __docsFile, state: 'story', title: '10. Прогон сценариев' },
+{ file: __docsFile, state: 'rowfilter', title: '11. Поиск по столбцу в строке таблицы' },
+  ]
+} : {
   проект: 'Склад · Документы',
   задача: {
     ключ: 'PB-8431',
