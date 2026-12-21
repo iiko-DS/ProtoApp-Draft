@@ -17,7 +17,7 @@
   Данные строк — вымышленные, но по реальным типам и статусам документов.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.base.snackbar,organisms.base.right-panel" defer></script>
+<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.right-panel" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -142,8 +142,8 @@
   /* группы идут одной лентой без промежутков (просьба заказчика): границу даёт жёлтая шапка группы */
   .mp-dlg-groups { display: flex; flex-direction: column; }
   /* отступ только перед разделом «Не будет проведено» — 24 px (гайд: между подблоками внутри группы) */
-  .mp-dlg-slot > .mp-dlg-sect { margin-top: var(--ds-space-6x, 24px); }
-  .mp-dlg-slot > .mp-dlg-sect:first-child { margin-top: 0; }
+  #ovSummary .ds-dialog-content > .mp-dlg-sect { margin-top: var(--ds-space-6x, 24px); }
+  #ovSummary .ds-dialog-content > .mp-dlg-sect:first-child { margin-top: 0; }
   /* полосы ДС свёрстаны колонкой — разворачиваем в строку (пробел ДС, fixes.md) */
   .mp-dlg-tbl .ds-table-header-row,
   .mp-dlg-tbl .ds-table-content-row { width: 100%; flex-direction: row; }
@@ -203,73 +203,24 @@
   .mp-dlg-sect { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
   .mp-dlg-cap { color: var(--ds-color-text-primary, #333333); }
 
-  /* ── Linear progress из Angular Material (@angular/material 20, .mdc-linear-progress) ─────────
-     Значения как в исходнике: высота дорожки и индикатора 4 px, скругления нет (corner-none),
-     индикатор — primary, дорожка — surface variant. Цвета заменены токенами ДС.
-     Источник: material.angular.dev/components/progress-bar/examples */
-  .mp-progress { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px);
-    padding: var(--ds-space-3x, 12px) var(--ds-space-4x, 16px);
-    background: var(--ds-color-surface-default, #ffffff);
-    border: 1px solid var(--ds-color-stroke-default, #e0e0e0); border-radius: var(--ds-radius-2x, 8px);
-    --mat-progress-bar-track-height: 4px;
-    --mat-progress-bar-active-indicator-height: 4px;
-    --mat-progress-bar-track-color: var(--ds-palette-neutral-100, #ebebeb);
-    --mat-progress-bar-active-indicator-color: var(--ds-color-button-accent-default, #448aff);
-    --mat-progress-bar-track-shape: 0; }
-  .mp-progress[hidden] { display: none; }
-  .mp-progress__head { display: flex; align-items: baseline; gap: var(--ds-space-2x, 8px); }
-  .mp-progress__count { color: var(--ds-color-text-secondary, #616161); }
-  .mp-progress__pct { margin-left: auto; color: var(--ds-color-text-secondary, #616161); font-variant-numeric: tabular-nums; }
-  .mdc-linear-progress { position: relative; width: 100%; overflow-x: hidden; transition: opacity 250ms cubic-bezier(.4, 0, .6, 1);
-    height: max(var(--mat-progress-bar-track-height), var(--mat-progress-bar-active-indicator-height)); }
-  .mdc-linear-progress__buffer { display: flex; position: absolute; inset: 0; margin: auto 0; width: 100%; overflow: hidden;
-    height: var(--mat-progress-bar-track-height); border-radius: var(--mat-progress-bar-track-shape);
-    background: var(--mat-progress-bar-track-color); }
-  .mdc-linear-progress__buffer-bar { flex: 0 1 100%; transition: flex-basis 250ms cubic-bezier(.4, 0, .6, 1); }
-  .mdc-linear-progress__bar { position: absolute; inset: 0; margin: auto 0; width: 100%;
-    height: var(--mat-progress-bar-active-indicator-height); transform-origin: top left;
-    transition: transform 250ms cubic-bezier(.4, 0, .6, 1); }
-  .mdc-linear-progress__bar-inner { display: inline-block; position: absolute; width: 100%;
-    border-top-style: solid; border-color: var(--mat-progress-bar-active-indicator-color);
-    border-top-width: var(--mat-progress-bar-active-indicator-height); }
+  /* ход прогона — molecules.base.linear-progress, снекбар — molecules.base.snackbar: разметка и стили в блоках ДС */
 
-  /* ход и результат прогона — molecules.base.snackbar: разметка и стили в блоке ДС */
-
-  /* оверлеи: Backdrop ДС + Dialog view по центру — внутри макета (#panel), а не на всё окно:
-     границы макета считает syncPanelTop (--app-panel-left/right/top/bottom/w/h), шапка страницы,
-     строка пунктов и хром ревью диалогом не затемняются */
-  .mp-overlay { position: absolute; inset: 0; display: none; z-index: 200; }
-  .mp-overlay.is-open { display: flex; }
-  .mp-overlay .ds-backdrop { position: absolute; inset: 0; opacity: .4; }
-  .mp-overlay__center { position: relative; margin: auto; width: min(500px, calc(var(--app-panel-w, 100vw) - 32px)); max-height: calc(var(--app-panel-h, 100vh) - 96px); display: flex; }
-  .mp-overlay .ds-dialog-view { width: 100%; display: flex; flex-direction: column; max-height: calc(var(--app-panel-h, 100vh) - 96px); overflow: hidden; }
-  /* окно итоговой сводки шире стандартных 500: внутри таблица «документ / дата / сумма» — всё должно быть видно;
-     при нехватке высоты включается внутренний скролл (правило Dialog) */
-  /* ширина Диалога: 500 — дефолт, не фиксирована; но не больше 640 (максимум для любого диалога/попапа) */
-  #ovSummary .mp-overlay__center { width: min(640px, calc(var(--app-panel-w, 100vw) - 32px)); max-height: calc(var(--app-panel-h, 100vh) - 64px); }
-  #ovSummary .ds-dialog-view { max-height: calc(var(--app-panel-h, 100vh) - 64px); }
-  /* части диалога — на всю ширину окна: снимаем артбордные 500 у шапки и контента (как в гайде компонента) */
-  .mp-overlay .ds-dialog-header,
-  .mp-overlay .ds-dialog-content { width: auto; min-width: 0; }
-  /* контент диалога сжимается и прокручивается внутри своей части, шапка и подвал стоят (правило Dialog) */
-  .mp-overlay .ds-dialog-content { flex: 1 1 auto; min-height: 0; overflow: hidden; }
-  /* шапка: заголовок + описание — паддинги 16/16/8/16 и зазор 8 по гайду Dialog */
-  .mp-dlg-head { display: flex; flex-direction: column; gap: var(--ds-dialog-header-gap, 8px);
-    padding: var(--ds-dialog-header-pad-top, 16px) var(--ds-dialog-header-pad-right, 16px) var(--ds-dialog-header-pad-bottom, 8px) var(--ds-dialog-header-pad-left, 16px); }
-  .mp-dlg-head .ds-dialog-header__label { flex: 1 0 0; min-width: 1px; }
-  .mp-overlay .ds-dialog-header__icon { cursor: pointer; }
-  /* описание в две строки: второе предложение («Порядок: …») начинается с новой строки */
-  .mp-dlg-head .ds-dialog-header__description { white-space: pre-line; }
-  /* контент: слот с паддингами 8/16 и зазором 16 по гайду Dialog */
-  .mp-dlg-slot { flex: 1 1 auto; min-width: 1px; display: flex; flex-direction: column; gap: 0;
-    padding: var(--ds-dialog-content-pad-top, 8px) var(--ds-dialog-content-pad-right, 16px) var(--ds-dialog-content-pad-bottom, 8px) var(--ds-dialog-content-pad-left, 16px);
-    min-height: 0; overflow-y: auto; }
-  /* подвал: кнопки справа */
-  .mp-overlay .ds-dialog-view__action { flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; }
-  .mp-overlay .ds-dialog-view__action > .ds-btn { flex: 0 0 auto; }
+  /* Итоговая сводка — molecules.documents.alert-dialog (профиль result): диалог ДС и Backdrop внутри
+     макета (#panel), шапка страницы и хром ревью диалогом не затемняются; ширина 640 — внутри таблица
+     «документ / дата / сумма», при нехватке высоты прокручивается контент (правило Dialog) */
+  #ovSummary.ad { position: absolute; inset: 0; z-index: 200; }
+  #ovSummary .ad__positioner { padding: 0; width: 100%; max-height: 100%; }
+  #ovSummary .ad__dialog { width: min(640px, calc(var(--app-panel-w, 100vw) - 32px)); max-height: calc(var(--app-panel-h, 100vh) - 64px); }
+  #ovSummary .ds-dialog-header,
+  #ovSummary .ds-dialog-content { width: auto; min-width: 0; }
+  #ovSummary .ds-dialog-header__description { white-space: pre-line; }
+  #ovSummary .ds-dialog-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0; }
+  #ovSummary .ds-dialog-view__action { flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; }
+  #ovSummary .ds-dialog-view__action > .ds-btn { flex: 0 0 auto; }
   /* разделители шапки и подвала — только когда контент диалога прокручивается (правило ДС) */
-  .mp-overlay .ds-dialog-view.is-scroll .ds-dialog-header { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
-  .mp-overlay .ds-dialog-view.is-scroll .ds-dialog-view__footer { border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  #ovSummary .ds-dialog-view.is-scroll .ds-dialog-header { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  #ovSummary .ds-dialog-view.is-scroll .ds-dialog-view__footer { border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+
   /* ── правая панель «Фильтры» ──────────────────────────────────────────────
      каркас и поведение — organism organisms.base.right-panel (.rp): Card shadow, затемнение Backdrop,
      крестик/Esc/клик по затемнению, слоты body/footer; страница только наполняет слоты.
@@ -346,12 +297,16 @@
   .mp-filter-chips { flex-wrap: wrap; max-width: 100%; }
   body.mp-hdr-filters .page > .mp-tbl { margin-top: 0; padding-top: 0; }
   body.mp-hdr-filters .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
-  /* описание экрана — на канве под макетом (#panel): блок «Проблема / Решение» без подложки —
-     просто тексты: подписи цветные (Negative / Positive), текст обычный */
+  /* описание экрана — между шапкой ревью (.dsr-bar) и макетом (#panel), как в КДС; блок «Проблема / Решение»
+     без подложки: подписи цветные (Negative / Positive), текст обычный; сворачивается кнопкой в шапке */
   .mp-screen-note {
-    width: calc(100vw - 48px); max-width: 1280px; margin: 20px auto 32px; box-sizing: border-box;
+    /* ширина — как у макета (#panel): Full/1440/1024/375 подставляет syncNoteWidth, это запас до него;
+       текст — во всю ширину, с боковыми отступами 52 */
+    width: calc(100vw - 48px); margin: 16px auto 0; box-sizing: border-box;
+    padding: 0 52px;
     font-family: var(--ds-font-family, Roboto, sans-serif);
   }
+  .mp-screen-note[hidden] { display: none; }
   .mp-screen-note__row + .mp-screen-note__row { margin-top: var(--ds-space-2x, 8px); }
   .mp-screen-note__text { margin: 0; color: var(--ds-color-text-primary, #333333); }
   .mp-screen-note__label { margin-right: var(--ds-space-2x, 8px); font-weight: var(--ds-typography-font-weight-medium, 500); }
@@ -375,22 +330,7 @@
   .th-resizer { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 6; }
   .mp-resizeline { position: absolute; width: 2px; background: var(--ds-color-icon-accent, #448aff); pointer-events: none; z-index: 2; display: none; border-radius: 1px; }
   .mp-resizeline.is-on { display: block; }
-  /* меню «Столбцы» (компонент Menu container ДС) */
-  .mp-colmenu { position: fixed; z-index: 420; width: 240px; }
-  .mp-colmenu .ds-menu-item { cursor: pointer; }
-  .mp-colmenu .ds-menu-item__label { flex: 1 1 auto; min-width: 0; }
-  .mp-colmenu .ds-menu-item__element-right { margin-left: auto; display: inline-flex; align-items: center; }
-  .mp-colmenu .ds-menu-item.is-dragging { opacity: .4; }
-  /* «Номер» и «Тип документа»: неактивен только чекбокс, подпись — обычным цветом */
-  .mp-colmenu .ds-menu-item--disabled .ds-menu-item__label { color: var(--ds-color-menu-item-text-color, #333333); }
-  .mp-colmenu .ds-menu-item.is-drop { box-shadow: inset 0 2px 0 var(--ds-color-icon-accent, #448aff); }
-  .mp-colmenu .ds-menu-container__button-group { display: flex; gap: 8px; justify-content: flex-end; padding: 8px 16px; height: auto; }
-  .mp-colmenu .ds-menu-container__button-group .ds-btn { flex: 0 1 auto; min-width: 0; }
-  .mp-colmenu .ds-btn-icon[data-cdrag] { cursor: grab; }
-  .mp-colmenu .ds-btn-icon[data-cdrag]:active { cursor: grabbing; }
-  /* меню кнопки «Создать»: список типов документов (Menu container ДС) */
-  .mp-createmenu { position: fixed; z-index: 430; width: 240px; max-height: min(420px, calc(100vh - 24px)); overflow-y: auto; }
-  .mp-createmenu .ds-menu-item { cursor: pointer; }
+  /* меню «Создать», «Столбцы» и фильтр столбца — molecules.base.menu (разметка и стили в блоке) */
 
   /* ── экран «фильтры в шапке таблицы» (гайд Table_DS: иконка в слоте Element right,
      меню столбца — Menu container с Checkbox, «Выбрать все», «Сбросить»/«Применить», точка Badge) ── */
@@ -404,28 +344,8 @@
   .th-filter:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; border-radius: 50%; }
   .th-filter-dot { position: absolute; top: -2px; right: -2px; }
   .th-filter-dot[hidden] { display: none; }
-  .mp-cfmenu { position: fixed; z-index: 440; width: 240px; max-height: min(440px, calc(100vh - 24px)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-  .mp-cfmenu > .ds-menu-item, .mp-cfmenu > .ds-divider { flex: none; }   /* «Выбрать все» и Dividers не сжимаются в ограниченной высоте меню */
-  .mp-cfmenu [hidden] { display: none !important; }
-  /* поиск вверху выпадающей панели — Search S ДС в блоке .ds-menu-container__search (40 px: поле 36 + отступ 4) */
-  .mp-cfmenu__search { flex: none; }
-  .mp-cfmenu__search-box { width: 100%; }
-  .mp-cfmenu__search-box:focus-within { border-color: var(--ds-color-search-focus-border-color, #448aff); }
-  .mp-cfmenu__empty { cursor: default; }
-  .mp-cfmenu__empty .ds-menu-item__label { color: var(--ds-color-text-secondary, #616161); }
-  /* список в Menu container + полоса компонента Scroll ДС (ds-scroll--v, 12 px) рядом в строке — как на стенде Menu_DS;
-     родная полоса скрыта, горизонтального скролла нет */
-  .mp-cfmenu__row { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: row; align-items: stretch; width: 100%; }
-  .mp-cfmenu__list { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
-  .mp-cfmenu__list::-webkit-scrollbar { width: 0; height: 0; }
-  .mp-cfmenu__list > * { flex: none; }   /* в flex-колонке пункты не сжимаются — иначе утрамбовываются вместо прокрутки */
-  .mp-cfmenu__scroll { flex: none; align-self: stretch; }
-  .mp-cfmenu .ds-menu-item { cursor: pointer; }
-  /* длинное значение пункта не обрезается: не помещается в строку — переносится на вторую */
-  .mp-cfmenu .ds-menu-item__label, .mp-createmenu .ds-menu-item__label { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: break-word; }
-  .mp-cfmenu .ds-menu-item--checked { background: var(--ds-palette-accent-10, #f5f9ff); }
-  .mp-cfmenu .ds-menu-container__button-group { display: flex; gap: 8px; justify-content: flex-end; padding: 8px 16px; height: auto; flex: 0 0 auto; }
-  .mp-cfmenu .ds-menu-container__button-group .ds-btn { flex: 0 1 auto; min-width: 0; }
+  /* меню фильтра столбца — molecules.base.menu (разметка и стили в блоке) */
+
 
   /* ── экран 10 «Итог · прогон сценариев»: строка пунктов-сценариев — отдельно между шапкой
      страницы (.dsr-bar) и самим макетом (.dsr-chrome + #panel), вне макета: без фона и рамки
@@ -512,18 +432,8 @@
     <div class="ds-chips-group mp-filter-chips" id="activeFilterChips" aria-label="Применённые фильтры" hidden data-tt-slot="chips"></div>
   </div>
 
-  <!-- ход прогона: Linear progress из Angular Material (в ДС компонента нет) -->
-  <div class="mp-progress" id="runProgress" role="status" aria-live="polite" hidden>
-    <div class="mp-progress__head">
-      <span class="ds-text-body-s-14-normal-medium">Проведение документов</span>
-      <span class="mp-progress__count ds-text-caption-l-12-normal-regular" id="runCount">Обработано 0 из 0 · проведено 0</span>
-      <span class="mp-progress__pct ds-text-caption-l-12-normal-regular" id="runPct">0 %</span>
-    </div>
-    <div class="mdc-linear-progress" role="progressbar" aria-label="Проведение документов" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div class="mdc-linear-progress__buffer"><span class="mdc-linear-progress__buffer-bar"></span></div>
-      <div class="mdc-linear-progress__bar mdc-linear-progress__primary-bar" id="runBar"><span class="mdc-linear-progress__bar-inner"></span></div>
-    </div>
-  </div>
+  <!-- ход прогона — molecules.base.linear-progress (состояние progressbar) -->
+  <div id="runProgress" data-ds-block="molecules.base.linear-progress"></div>
 
   <div class="mp-tbl" id="tbl">
     <div class="ds-table-header-row" id="thead"></div>
@@ -558,37 +468,19 @@
     </div>
   </aside>
 
-<!-- Итоговая сводка — структура по гайду Dialog: header (заголовок + описание) → content (слот) → footer -->
-<div class="mp-overlay" id="ovSummary">
-  <div class="ds-backdrop"></div>
-  <div class="mp-overlay__center">
-    <div class="ds-dialog-view" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
-      <div class="ds-dialog-header">
-        <div class="mp-dlg-head">
-          <div class="ds-dialog-header__title-container">
-            <span class="ds-dialog-header__label" id="sumTitle">Проведение завершено</span>
-            <span class="ds-dialog-header__icon" role="button" tabindex="0" aria-label="Закрыть" data-close="ovSummary"><span class="ds-icon-size ds-icon-size--6x ds-icon-size--state"><span class="material-icons" aria-hidden="true">close</span></span></span>
-          </div>
-          <span class="ds-dialog-header__description" id="sumDesc"></span>
-        </div>
-      </div>
-      <div class="ds-dialog-content">
-        <div class="mp-dlg-slot" id="sumBody"></div>
-      </div>
-      <div class="ds-dialog-view__footer">
-        <div class="ds-dialog-view__action">
-          <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" data-close="ovSummary"><span class="ds-btn__label">Закрыть</span></button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
+<!-- Итоговая сводка — molecules.documents.alert-dialog (профиль result): заголовок, описание (setDescription),
+     слот content (таблица «Не проведено») и кнопка «Закрыть» -->
+<div id="ovSummary" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="result"></div>
 <!-- ход и результат прогона — molecules.base.snackbar (complex на время, single на итог) -->
 <div id="snack" data-ds-block="molecules.base.snackbar"></div>
 
+<!-- Меню — molecules.base.menu: «Создать», «Столбцы», фильтр столбца -->
+<div id="createMenu" data-ds-block="molecules.base.menu"></div>
+<div id="colMenu" data-ds-block="molecules.base.menu"></div>
+<div id="cfMenu" data-ds-block="molecules.base.menu"></div>
+
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=123"></script>
+<script src="documents-mass-post.js?v=130"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/Склад/Документы/documents.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>
