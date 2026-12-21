@@ -70,159 +70,6 @@
   ];
   var STATUS_LABEL = { draft: 'Черновик', posted: 'Проведён' };
 
-  /* описание каждого экрана — блок «Проблема / Решение» на канве под макетом (#panel):
-     «Проблема» — что не так по спеке задачи, «Решение» — что улучшаем на экране; без номеров задач */
-  var SCREEN_NOTES = {
-    '1': {
-      problem: 'Черновики проводятся по одному: нужно открыть документ, провести, вернуться к списку и выбрать следующий — при десятках накладных это занимает много времени.',
-      solution: 'Документы отмечаются чекбоксами в списке; над таблицей появляются «Выбрано: N» и кнопка «Провести: N» — проведение запускается сразу для отмеченной пачки, без проверки перед проведением. Чекбоксы активны у всех строк: проведённые документы просто не проводятся второй раз (это не ошибка), черновики инвентаризаций проводятся как обычные черновики; что не проведено и почему — в итоговой сводке.'
-    },
-    '2': {
-      problem: 'Массово проводятся не все черновики: из десяти документов пользователю часто нужно провести только часть — пять, два или семь.',
-      solution: 'Чекбоксы активны у всех документов списка; отметки ставятся вручную, фильтры и поиск их не добавляют.'
-    },
-    '3': {
-      problem: 'Нужно отбирать документы по нескольким столбцам одновременно, а не искать по одному значению.',
-      solution: 'Фильтры открываются из шапки таблицы у столбцов «Тип документа», «Поставщик», «Получатель», «Концепция»; несколько фильтров работают вместе.'
-    },
-    '4': {
-      problem: 'При проведении пачки документов нужно видеть ход операции: сколько обработано и сколько успешно проведено.',
-      solution: 'Снекбар внизу экрана: «Обработано N из M · проведено K · P %»; повторный запуск во время прогона заблокирован.'
-    },
-    '5': {
-      problem: 'Для длительного прогона прогресс должен обновляться не реже раза в 2 секунды.',
-      solution: 'Полоса Linear progress в карточке над таблицей: «Обработано N из M · проведено K» и процент.'
-    },
-    '6': {
-      problem: 'Непроведённые документы остаются черновиками и должны попасть в итог с причиной; документ, уже проведённый другим пользователем, не вызывает ошибки.',
-      solution: 'Диалог итога: «Проведено N, не проведено M» и причина по каждому; статусы в списке обновляются без перезагрузки.'
-    },
-    '7': {
-      problem: 'Когда под фильтром нет черновиков для проведения, кнопка проведения не должна предлагать действие.',
-      solution: 'При пустом отборе и активных фильтрах-чипсах кнопка «Провести» скрыта; в таблице — проведённые документы с активными чекбоксами, повторно они не проводятся.'
-    },
-    '8': {
-      problem: 'Без права проведения массовое проведение недоступно.',
-      solution: 'Черновики отмечены, кнопка «Провести: N» видна, но недоступна, с подсказкой «Нет права проведения».'
-    },
-    '9': {
-      problem: 'Сценарии массового проведения нужно проверять на живом интерфейсе: выбор, запуск, прогресс, итог, фильтры, отсутствие права.',
-      solution: 'Прогон сценариев по шагам: строка пунктов, ▶ / ■ / ↻; 9-й шаг — выбор 5 документов и «Провести: 5».'
-    }
-  };
-  var SCREEN_BY_STATE = { plus: '1', default: '2', colfilter: '3', progress: '4', progressbar: '5', summary: '6', empty: '7', norights: '8', story: '9' };
-  function currentScreenKey() {
-    if (document.body && document.body.classList.contains('mp-story')) return '9';
-    if (isScreen1()) return '1';
-    return SCREEN_BY_STATE[screenState] || '2';
-  }
-      /* сворачивание описания экрана: кнопка «Описание» с шевроном в шапке ревью (.dsr-bar), как в КДС;
-     сам блок «Проблема / Решение» — между шапкой и макетом (#panel), сворачивается целиком */
-  var noteCollapsed = true;   /* по умолчанию описание экрана свёрнуто */
-  function syncNoteToggle() {
-    var note = document.getElementById('mpScreenNote');
-    if (note) note.hidden = noteCollapsed;
-    var btn = document.getElementById('mpNoteToggle');
-    if (!btn) return;
-    btn.setAttribute('aria-expanded', noteCollapsed ? 'false' : 'true');
-    var label = noteCollapsed ? 'Показать описание экрана' : 'Скрыть описание экрана';
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-    var ic = btn.querySelector('.material-icons');
-    if (ic) ic.textContent = noteCollapsed ? 'keyboard_arrow_down' : 'keyboard_arrow_up';
-  }
-  function setNoteCollapsed(v) {
-    noteCollapsed = !!v;
-    syncNoteToggle();
-    /* макет снова занимает всю высоту окна до низа: сворачивание описания освобождает место */
-    if (typeof syncPanelTop === 'function') syncPanelTop();
-  }
-  function ensureNoteToggle() {
-    if (document.getElementById('mpNoteToggle')) { syncNoteToggle(); return; }
-    var bar = document.querySelector('.dsr-bar');
-    if (!bar) {
-      /* панель ревью (ds-review.js) может строиться позже — пробуем, пока не появится */
-      if (!window.__mpNoteToggleWait) {
-        window.__mpNoteToggleWait = 0;
-        var t = setInterval(function () {
-          window.__mpNoteToggleWait++;
-          if (document.getElementById('mpNoteToggle') || window.__mpNoteToggleWait > 40) { clearInterval(t); return; }
-          ensureNoteToggle();
-        }, 150);
-      }
-      return;
-    }
-    var btn = el('button', 'ds-btn ds-btn--xs ds-btn--neutral ds-btn--outlined mp-note-toggle');
-    btn.type = 'button';
-    btn.id = 'mpNoteToggle';
-    btn.setAttribute('aria-controls', 'mpScreenNote');
-    var icWrap = el('span', 'ds-btn__icon');
-    var size = el('span', 'ds-icon-size ds-icon-size--4x');
-    var ic = el('span', 'material-icons', 'keyboard_arrow_up');
-    ic.setAttribute('aria-hidden', 'true');
-    size.appendChild(ic);
-    icWrap.appendChild(size);
-    btn.appendChild(icWrap);
-    btn.appendChild(el('span', 'ds-btn__label', 'Описание'));
-    btn.addEventListener('click', function () { setNoteCollapsed(!noteCollapsed); });
-    var title = bar.querySelector('.dsr-bar__title');
-    if (title) bar.insertBefore(btn, title.nextSibling); else bar.insertBefore(btn, bar.firstChild);
-    syncNoteToggle();
-  }
-  /* ширина описания — как у макета (#panel): Full, 1440, 1024, 375 из панели «Размер» */
-  function syncNoteWidth() {
-    var note = document.getElementById('mpScreenNote');
-    var panel = document.getElementById('panel') || document.querySelector('.panel');
-    if (!note || !panel) return;
-    var w = Math.round(panel.getBoundingClientRect().width);
-    if (w > 0) note.style.width = w + 'px';
-  }
-  function observeNoteWidth(panel) {
-    if (typeof ResizeObserver !== 'function' || window.__mpNoteWidthObs) return;
-    window.__mpNoteWidthObs = new ResizeObserver(function () { syncNoteWidth(); });
-    window.__mpNoteWidthObs.observe(panel);
-  }
-/* описание экрана — между шапкой ревью (.dsr-bar) и макетом (#panel), как в КДС;
-     блок «Проблема / Решение»: две строки в карточке, подписи цветные, между строками разделитель */
-  function updateScreenNote() {
-    var panel = document.getElementById('panel') || document.querySelector('.panel');
-    if (!panel || panel.parentNode !== document.body) return;
-    var key = currentScreenKey();
-    var note = document.getElementById('mpScreenNote');
-    if (!note) {
-      note = el('section', 'mp-screen-note');
-      note.id = 'mpScreenNote';
-      note.setAttribute('aria-label', 'Проблема и решение');
-    }
-    if (note.getAttribute('data-screen') !== key) {
-      var data = SCREEN_NOTES[key] || SCREEN_NOTES['2'];
-      note.innerHTML = '';
-      note.setAttribute('data-screen', key);
-      var body = el('div', 'mp-screen-note__body');
-      [
-        { cls: 'problem', label: 'Проблема', text: data.problem },
-        { cls: 'solution', label: 'Решение', text: data.solution }
-      ].forEach(function (r) {
-        var row = el('div', 'mp-screen-note__row');
-        var txt = el('p', 'mp-screen-note__text ds-text-body-s-14-normal-regular');
-        txt.appendChild(el('span', 'mp-screen-note__label mp-screen-note__label--' + r.cls + ' ds-text-body-s-14-normal-medium', r.label));
-        txt.appendChild(document.createTextNode(r.text));
-        row.appendChild(txt);
-        body.appendChild(row);
-      });
-      note.appendChild(body);
-    }
-    /* блок — между шапкой ревью и макетом: перед подложкой Chrome (.dsr-chrome), если она видна, иначе перед #panel */
-    var noteAnchor = panel;
-    var prev = panel.previousElementSibling;
-    if (prev && prev.classList && prev.classList.contains('dsr-chrome') && !prev.hidden) noteAnchor = prev;
-    if (noteAnchor.previousElementSibling !== note) panel.parentNode.insertBefore(note, noteAnchor);
-    syncNoteToggle();
-    ensureNoteToggle();
-    syncNoteWidth();
-    observeNoteWidth(panel);
-  }
-
   var docs = [];
   var searchQuery = '';
   var filter = { type: [], status: [], sup: [], rec: [], conc: [] };
@@ -989,7 +836,6 @@
     updatePageChips();
     syncTableSticky();
     syncTableHeader();
-    updateScreenNote();
   }
 
   /* 17.12.2026: шапка страницы (H1 + табы) сворачивается при прокрутке таблицы вниз и возвращается при прокрутке
@@ -1915,7 +1761,6 @@
     layoutQuickFilters();
     syncTableSticky();
     syncTableHeader();
-    updateScreenNote();
     var docY = window.pageYOffset || document.documentElement.scrollTop || 0;
     document.body.classList.toggle('mp-doc-scrolled', docY > 2);
   }
@@ -2059,7 +1904,7 @@
       setTimeout(hideRunProgress, 900);
     } else {
       showSnackResult('Проведено ' + posted + ' ' + plural(posted, ['документ', 'документа', 'документов'])
-        + (notDone ? ', не проведено ' + notDone : ''), persist);
+        + (notDone ? ', не проведено ' + notDone : ''), persist, undefined, notDone ? 'warning' : 'success');
     }
     syncRunButtons();
   }
@@ -2113,9 +1958,9 @@
       progress: p, icon: 'autorenew', spin: true, duration: 0
     });
   }
-  function showSnackResult(text, persist, duration) {
+  function showSnackResult(text, persist, duration, status) {
     snackShow({
-      kind: 'single', title: text, icon: 'check_circle', spin: false,
+      kind: 'single', title: text, status: status || 'success', spin: false,
       duration: persist ? 0 : (duration || 5000)
     });
   }
@@ -2873,7 +2718,7 @@
         /* выбраны только проведённые (или заблокированные в ЭДО) — повторно они не проводятся, это не ошибка */
         var sel = selectedDocs();
         var allPosted = sel.length > 0 && sel.every(function (d) { return d.st === 'posted'; });
-        showSnackResult(allPosted ? 'Все выбранные документы уже проведены — повторно они не проводятся.' : 'Нет документов для проведения.', false, 2500);
+        showSnackResult(allPosted ? 'Все выбранные документы уже проведены — повторно они не проводятся.' : 'Нет документов для проведения.', false, 2500, 'info');
         return;
       }
       run();
