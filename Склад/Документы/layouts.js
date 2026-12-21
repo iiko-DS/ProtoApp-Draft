@@ -39,8 +39,8 @@ window.dsLayouts = __docsFile.toLowerCase() === 'documents-search.html' ? {
 { file: __docsFile, state: 'sumrange', title: '7. Фильтр «Сумма» — от 5 000' },
 { file: __docsFile, state: 'combined', title: '8. Поиск + поставщик + сумма' },
 { file: __docsFile, state: 'empty', title: '9. Нет результатов' },
-{ file: __docsFile, state: 'story', title: '10. Прогон сценариев' },
-{ file: __docsFile, state: 'rowfilter', title: '11. Поиск по столбцу в строке таблицы' },
+{ file: __docsFile, state: 'rowfilter', title: '10. Поиск по столбцу в строке таблицы' },
+{ file: __docsFile, state: 'story', title: '11. Прогон сценариев' },
   ]
 } : __docsFile.toLowerCase() === 'documents-mass-delete.html' ? {
   /* копия задачи «Документы — массовое удаление позиций»: 8 экранов */
