@@ -61,6 +61,23 @@ window.dsLayouts = __docsFile.toLowerCase() === 'documents-search.html' ? {
 { file: __docsFile, state: 'readonly', title: '7. Проведённый документ — только чтение' },
 { file: __docsFile, state: 'story', title: '8. Прогон сценариев' },
   ]
+} : __docsFile.toLowerCase() === 'documents-accounts-postings.html' ? {
+  /* копия задачи «Документы — Счета и проводки: переходы-мосты» (PB-4641): 6 экранов */
+  проект: 'Склад · Документы',
+  задача: {
+    ключ: 'PB-4641',
+    название: 'Документы: переход в проводки по счёту',
+    url: 'https://jira.iiko.ru/browse/PB-4641'
+  },
+  адаптив: true,
+  шаги: [
+{ file: __docsFile, state: 'doc', title: '1. Карточка ПН — кнопка «Счета и проводки»' },
+{ file: __docsFile, state: 'docmenu', title: '2. Расходная накладная — пункт в меню ⋮' },
+{ file: __docsFile, state: 'postings', title: '3. Проводки документа — 3 проводки' },
+{ file: __docsFile, state: 'empty', title: '4. Документ без проводок' },
+{ file: __docsFile, state: 'norights', title: '5. Нет права на просмотр проводок' },
+{ file: __docsFile, state: 'story', title: '6. Прогон сценариев' },
+  ]
 } : {
   проект: 'Склад · Документы',
   задача: {

@@ -739,10 +739,11 @@
           '<button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--text"><span class="ds-btn__label">Карта</span></button>' +
           '</span>';
       };
-      /* шапка приложения — статичный экземпляр организма app-header (app-header.js MARKUP), без его JS */
+      /* шапка приложения — статичный экземпляр организма app-header (app-header.js MARKUP), без его JS;
+         копия без «Поиск»: в организме он скрыт всегда (apph--no-search, заказчик 21.12.2026) */
       var apphHeader = function (cls) {
         var A = '../../Design-System/organisms/app-header/';
-        return '<div class="apph ' + (cls || 'apph--mobile') + '" style="width:100%">' +
+        return '<div class="apph apph--no-search ' + (cls || 'apph--mobile') + '" style="width:100%">' +
           '<div class="apph__left">' +
             '<div class="apph__logo-block">' +
               '<span class="apph__item ds-icon-size ds-icon-size--6x ds-icon-size--state" role="button" tabindex="0" aria-label="Меню"><img src="' + A + 'icon-menu.svg" width="24" height="24" alt=""></span>' +
