@@ -6,33 +6,47 @@
 <title>Документы · Счета и проводки — прототип на ДС</title>
 <link rel="icon" href="data:,">
 <!--
-  «Документы — Счета и проводки: переходы-мосты» (PB-4641). ТЗ: TZ-documents-accounts-postings.md.
-  Из карточки документа — в его проводки (раздел «Счета и проводки» с предустановленным отбором
-  по типу и номеру документа) и обратно — клик по «Номеру» в строке проводки открывает карточку.
+  «Документы — Счета и проводки» (PB-4641 · PB-8725 · PB-8682 · PB-4671). ТЗ: TZ-documents-accounts-postings.md.
+  Полный путь заказчика: список документов → полная карточка документа → проводки документа →
+  удаление проводки оплаты → обратно в карточку по клику на «Номер» проводки; отдельно — проводки
+  по счёту из ОПиУ.
+  Состояния (?state=): list (список, по умолчанию), doc (ПН 510108), docmenu (РН 510057, тип-исключение),
+  postings (проводки ПН, иконки удаления у проводок оплаты), delconfirm (диалог «Удалить проводку
+  оплаты?»), afterdelete (после удаления — остаток пересчитан, снекбар), nodel (нет права на удаление),
+  opiu (проводки по счёту из ОПиУ), empty (документ без проводок), norights (нет права на проводки),
+  story (прогон 10 сценариев).
   Каркас (шапка приложения, левое меню, плашка ревью) — Design-System/connect.js.
-  DSBlocks: molecules.documents.header-content (шапка карточки), molecules.documents.tabs-bar (вкладки
-  карточки), organisms.base.filter-panel (панель «Фильтры» проводок).
-  Компоненты ДС: Table (14 колонок Figma «Финансы»), Chips (чипсы отбора), Button / Button group,
-  Status, Select form, Input, Text UI, Icon size, Material Icons.
-  Данные демо вымышленные (ПН № 510108 — 3 проводки из ТЗ; РН № 510057 — 2 строки по образцу).
+  DSBlocks (data-blocks):
+    molecules.base.page-grid — сетка страницы (поля 20/30/24, шаг 16, перед таблицей 8);
+    molecules.documents.header-content — шапка журнала (journal) и шапка карточки (view);
+    molecules.documents.tabs-bar — вкладки журнала (journal) и карточки (card);
+    molecules.documents.table-toolbar — полоса вкладки «Продукты» карточки (профиль table) и полоса
+    выбора/чипсов списка (профиль journal);
+    molecules.documents.totals — итоги табличной части (профиль card);
+    molecules.documents.alert-dialog — диалог «Удалить проводку оплаты?» (профиль delete-position);
+    molecules.base.snackbar — снекбар «Проводка удалена» (single);
+    organisms.documents.requisites — «Детали» (реквизиты по профилю типа документа);
+    organisms.documents.filter-panel — «Фильтры»: панель проводок (6 полей) и панель журнала (4 поля);
+    molecules.base.menu — «Создать» (13 типов) и «Столбцы» (чек-лист + перетаскивание).
+  Компоненты ДС: Table, Chips (чипсы отбора), Button / Button icon, Status, Select form, Text UI,
+  Icon size, Material Icons (лигатурой). Готовых организмов для вкладок «ЭДО» (состояние УПД) и
+  «Маркировка» (статус позиций) в ДС нет — собраны из компонентов ДС (Text body, Status, Text/UI
+  link) по правилу «если готового организма для куска нет — собирать из компонентов ДС».
+  Данные вымышленные (ТЗ): ПН № 510108 — 4 позиции на 6 642,00 ₽, 3 проводки; РН № 510057 —
+  2 позиции, пункт «Счета и проводки» в меню ⋮; ПН № 510090 — документ без проводок; ПН № 510052 и
+  № 510044 — проводки по счёту для моста из ОПиУ; список — 26 документов демо-базы
+  (documents-mass-post.js) + 2 удалённых.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.documents.header-content,molecules.documents.tabs-bar,organisms.base.filter-panel" defer></script>
+<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,organisms.documents.requisites,organisms.documents.filter-panel,molecules.base.menu" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
-  .frame { padding: 0; }
-
-  /* ── раскладка страницы (обвязка; всё оформление — классы ДС) ───────────── */
-  .page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-4x, 16px);
-    padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px);
-  }
+  /* ── раскладка страницы ───────────────────────────────────────────────────
+     сетка — molecules.base.page-grid: поля 20/30/24, шаг блоков 16, перед таблицей 8;
+     .page (data-page-scroll) — сам слой прокрутки и держит поля */
   .page [hidden] { display: none !important; }
   .page[hidden] { display: none !important; }
-  .mp-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* каркас приложения: кадр ровно в видимую область окна (высоту и перелив считает syncPanelTop) */
   html { min-height: 100%; overflow-x: clip; overflow-y: auto; }
@@ -55,70 +69,149 @@
 
   /* вкладки карточки */
   .page > .ds-tabs { flex: 0 0 auto; }
+  /* полоса выделения строк (molecules.documents.table-toolbar) показывается только при выбранных
+     чекбоксах — в покое не занимает место в сетке страницы */
+  .page > .tha[hidden] { display: none !important; }
 
-  /* вкладка «Детали» — как в карточке ТЗ №2 (WEB-25196): Дата, Номер документа, Поставщик*, Склад* */
-  .mp-details {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--ds-space-4x, 16px);
-    max-width: 960px;
-  }
-  .mp-details .ds-select-form { width: 100%; }
-  .mp-details .ds-select-form--disabled { cursor: default; }
-  .mp-details .ds-input__field { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* панель вкладки карточки: «Детали» — organisms.documents.requisites, «Продукты» — полоса
+     molecules.documents.table-toolbar + таблица + итоги molecules.documents.totals,
+     «ЭДО» и «Маркировка» — состояние УПД и статус позиций на компонентах ДС */
+  .mp-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  #goodsTbl { margin-top: var(--ds-page-gap-table, 8px); }
+  .mp-edo__title { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); flex-wrap: wrap; }
+  .mp-tab-note { margin-top: var(--ds-space-1x, 4px); color: var(--ds-color-text-secondary, #616161); }
+  .mp-tab-links { display: flex; align-items: center; gap: var(--ds-space-4x, 16px); margin-top: var(--ds-space-3x, 12px); }
+  .mp-mark__summary { margin: 0 0 var(--ds-space-3x, 12px); }
+  .mp-mark__list { display: flex; flex-direction: column; gap: var(--ds-space-2x, 8px); }
+  .mp-mark__row { color: var(--ds-color-text-primary, #333333); }
 
-  /* ── экран «Проводки документа» — фрагмент раздела «Счета и проводки» ───── */
+  /* ── таблица (Table ДС): журнал, «Продукты», проводки ──────────────────── */
+  .mp-tbl { overflow-x: auto; overflow-y: hidden; min-width: 0; }
+  .mp-tbl .ds-table-header-row,
+  .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
+  .mp-tbl .ds-table-content-cell { align-items: flex-start; }
+  .mp-tbl .ds-table-content-cell__element { min-width: 0; max-width: 100%; flex: 1 1 auto; }
+  .mp-tbl .ds-table-content-cell__label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .mp-tbl .ds-table-header-cell__label { white-space: nowrap; }
+  .mp-tbl .is-num { justify-content: flex-end; }
+  .mp-tbl .ds-table-content-cell.is-num .ds-table-content-cell__element { justify-content: flex-end; }
+  .mp-tbl .ds-table-content-row.is-last { border-bottom: 0; }
+  .c-actions { flex: 0 0 52px; width: 52px; min-width: 52px; justify-content: center; }
+
+  /* номер-ссылка: цвет Text/UI Link; ховер-подчёркивание (ТЗ v3, колонка «Номер» проводок) */
+  .mp-num-link { color: var(--ds-color-text-accent, #448aff); }
+  .mp-tbl .ds-table-content-cell--link .ds-text-ui__list-item { cursor: pointer; }
+  .mp-tbl .ds-table-content-cell--link .ds-text-ui__list-item:hover { text-decoration: underline; }
+  .mp-tbl .ds-table-content-cell--link .ds-text-ui__list-item:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 2px; }
+
+  /* сортировка по клику на шапку (паттерн таблиц Документов: th-sort + стрелка Icon size 5x) */
+  .mp-tbl .th-sort { cursor: pointer; user-select: none; }
+  .mp-tbl .th-sort .ds-text-ui__element-right .th-ico { color: var(--ds-color-icon-primary-light, #9e9e9e); }
+  .mp-tbl .th-sort:hover .ds-text-ui__element-right .th-ico:not(.is-on) { color: var(--ds-color-icon-primary, #616161); }
+  .mp-tbl .ds-table-header-cell.th-sort .ds-text-ui__element-right .th-ico.is-on { color: var(--ds-color-icon-accent, #448aff); }
+  .mp-tbl .th-sort:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui,
+  .mp-tbl .ds-table-header-cell .ds-text-ui__content { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui__list-item { white-space: nowrap; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui__element-right { flex: none; }
+
+  /* настройки столбцов: слот иконки 20 px (демо Table_DS) — ячейка шапки остаётся 36 px */
+  .mp-colsettings { cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
+  .mp-colsettings:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 0; border-radius: var(--ds-size-circular, 9999px); }
+
+  /* колонки таблицы журнала (8 колонок ТЗ v3; состав — из documents.html). Ширины подобраны так,
+     чтобы 8 колонок + «Столбцы» вставали в кадр 1440 без горизонтальной прокрутки; «Тип документа»,
+     «Поставщик», «Получатель» — тянущиеся (на 1280 сжимаются с многоточием) */
+  #ltbl .ds-table-header-row,
+  #ltbl .ds-table-content-row { width: 100%; }
+  /* колонка выбора — чекбокс у каждой строки, как в массовом проведении документов (44 px) */
+  #ltbl .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: flex-start; }
+  #ltbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
+  #ltbl .c-lnum { flex: 0 0 78px; width: 78px; min-width: 78px; }
+  #ltbl .c-ltype { flex: 1 1 170px; min-width: 118px; }
+  #ltbl .c-ldate { flex: 0 0 140px; width: 140px; min-width: 140px; }
+  #ltbl .c-lsup { flex: 1 1 150px; min-width: 80px; }
+  #ltbl .c-lrec { flex: 1 1 150px; min-width: 80px; }
+  #ltbl .c-lsum { flex: 0 0 116px; width: 116px; min-width: 116px; }
+  #ltbl .c-lconc { flex: 0 0 90px; width: 90px; min-width: 90px; }
+  #ltbl .c-ledo { flex: 0 0 56px; width: 56px; min-width: 56px; }
+  #ltbl .c-actions { flex: 0 0 36px; width: 36px; min-width: 36px; }
+  #ltbl .ds-table-content-cell__label,
+  #ltbl .ds-table-content-cell .ds-text-ui__list-item { white-space: nowrap; }
+  /* текст в Text/UI колонки «Тип документа» и заголовки не выезжают в соседние ячейки на 1280 */
+  #ltbl .ds-table-content-cell .ds-text-ui,
+  #ltbl .ds-table-content-cell .ds-text-ui__content,
+  #ltbl .ds-table-header-cell .ds-text-ui,
+  #ltbl .ds-table-header-cell .ds-text-ui__content { min-width: 0; max-width: 100%; overflow: hidden; }
+  #ltbl .ds-table-content-cell .ds-text-ui__list-item,
+  #ltbl .ds-table-header-cell .ds-text-ui__list-item { display: block; overflow: hidden; text-overflow: ellipsis; }
+  /* выбранная строка (состояние ds-table-content-row--selected, гайд Table_DS: Accent/5) */
+  .mp-tbl .ds-table-content-row--selected,
+  .mp-tbl .ds-table-content-row--selected:hover { background: var(--ds-palette-accent-5, #f8f9fc); }
+  /* применённые фильтры списка — чипсы в полосе molecules.documents.table-toolbar */
+  .mp-filter-chips { flex-wrap: wrap; }
+
+  /* колонки табличной части «Продукты» — состав из ТЗ v3 (6 колонок) */
+  #goodsTbl .c-gname { flex: 1 1 240px; width: 240px; min-width: 240px; }
+  #goodsTbl .c-gcode { flex: 0 0 126px; width: 126px; min-width: 126px; }
+  #goodsTbl .c-gqty { flex: 0 0 120px; width: 120px; min-width: 120px; }
+  #goodsTbl .c-gunit { flex: 0 0 92px; width: 92px; min-width: 92px; }
+  #goodsTbl .c-gprice { flex: 0 0 116px; width: 116px; min-width: 116px; }
+  #goodsTbl .c-gsum { flex: 0 0 148px; width: 148px; min-width: 148px; }
+
+  /* ── экран «Проводки документа» ─────────────────────────────────────────── */
   .mp-ph { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-4x, 16px); min-height: 36px; }
+  .mp-ph__title { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
   .mp-h1 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mp-ph__actions { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); flex: none; }
 
   /* отбор по документу: чипсы ДС (Chips S Filled) + «Сбросить» */
   .mp-filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); }
   .mp-filter-row[hidden] { display: none !important; }
-  .mp-filter-label { color: var(--ds-color-text-secondary, #616161); }
-  .mp-filter-chips { flex-wrap: wrap; }
 
-  /* таблица проводок: 14 колонок Figma «Финансы» 1:1 (сумма ширин 2012 → горизонтальный скролл) */
-  .mp-tbl { overflow-x: auto; overflow-y: hidden; min-width: 0; margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); }
-  .mp-tbl .ds-table-header-row,
-  .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
-  .mp-tbl .ds-table-content-cell { align-items: flex-start; }
-  .mp-tbl .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
-  .mp-tbl .ds-table-content-cell__label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .mp-tbl .ds-table-header-cell__label { white-space: nowrap; }
-  .mp-tbl .is-num { justify-content: flex-end; }
-  .mp-tbl .ds-table-content-cell__element { flex: 1 1 auto; }
-  .mp-tbl .ds-table-content-cell.is-num .ds-table-content-cell__element { justify-content: flex-end; }
-  .mp-tbl .ds-table-content-row.is-last { border-bottom: 0; }
-  /* ячейка-ссылка «Номер» — обратный мост в карточку документа (Text/UI/Link) */
-  .mp-tbl .ds-table-content-cell--link, .mp-tbl .ds-table-content-cell--link:hover { cursor: default; }
-  .mp-tbl .ds-table-content-cell--link .ds-table-content-cell__label { cursor: pointer; }
-  .mp-tbl .ds-table-content-cell--link .ds-table-content-cell__label:hover { text-decoration: underline; }
-  .mp-tbl .ds-table-content-cell--link .ds-table-content-cell__label:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 2px; }
-
-  /* ширины колонок — из Figma «Финансы» (заголовок «Table header_План счетов», 2012 px);
-     «Тип» и «Корр. счёт» шире макета под демо-значения ТЗ («Зачет оплаты накладной»,
-     «Задолженность перед поставщиками»), иначе текст обрезается многоточием */
-  .c-accdate { flex: 0 0 155px; width: 155px; min-width: 155px; }
-  .c-postdate { flex: 0 0 167px; width: 167px; min-width: 167px; }
-  .c-ptype { flex: 0 0 196px; width: 196px; min-width: 196px; }
-  .c-pnum { flex: 0 0 110px; width: 110px; min-width: 110px; }
-  .c-order { flex: 0 0 161px; width: 161px; min-width: 161px; }
-  .c-corracc { flex: 0 0 284px; width: 284px; min-width: 284px; }
-  .c-chief { flex: 0 0 176px; width: 176px; min-width: 176px; }
-  .c-corr { flex: 0 0 182px; width: 182px; min-width: 182px; }
-  .c-comment { flex: 0 0 200px; width: 200px; min-width: 200px; }
-  .c-debit { flex: 0 0 105px; width: 105px; min-width: 105px; }
-  .c-credit { flex: 0 0 113px; width: 113px; min-width: 113px; }
-  .c-balance { flex: 0 0 119px; width: 119px; min-width: 119px; }
-  .c-concept { flex: 0 0 139px; width: 139px; min-width: 139px; }
-  .c-rest { flex: 0 0 146px; width: 146px; min-width: 146px; }
+  /* ширины колонок проводок — из Figma «Финансы» 1:1 (ТЗ v3: 14 колонок, сумма 2012 px →
+     горизонтальный скролл внутри таблицы) */
+  #ptbl .c-accdate { flex: 0 0 155px; width: 155px; min-width: 155px; }
+  #ptbl .c-postdate { flex: 0 0 167px; width: 167px; min-width: 167px; }
+  #ptbl .c-ptype { flex: 0 0 196px; width: 196px; min-width: 196px; }
+  #ptbl .c-pnum { flex: 0 0 110px; width: 110px; min-width: 110px; }
+  #ptbl .c-order { flex: 0 0 161px; width: 161px; min-width: 161px; }
+  #ptbl .c-corracc { flex: 0 0 284px; width: 284px; min-width: 284px; }
+  #ptbl .c-chief { flex: 0 0 176px; width: 176px; min-width: 176px; }
+  #ptbl .c-corr { flex: 0 0 182px; width: 182px; min-width: 182px; }
+  #ptbl .c-comment { flex: 0 0 200px; width: 200px; min-width: 200px; }
+  #ptbl .c-debit { flex: 0 0 105px; width: 105px; min-width: 105px; }
+  #ptbl .c-credit { flex: 0 0 113px; width: 113px; min-width: 113px; }
+  #ptbl .c-balance { flex: 0 0 119px; width: 119px; min-width: 119px; }
+  #ptbl .c-concept { flex: 0 0 139px; width: 139px; min-width: 139px; }
+  #ptbl .c-rest { flex: 0 0 146px; width: 146px; min-width: 146px; }
+  /* служебная колонка удаления проводки оплаты (PB-8725): иконка Icon/Delete у проводок оплаты;
+     закреплена по правому краю таблицы (паттерн Table_DS «Закрепление столбцов»), чтобы иконка
+     удаления была в видимой области без горизонтальной прокрутки */
+  #ptbl .c-pdel { flex: 0 0 52px; width: 52px; min-width: 52px; justify-content: center; align-items: center; }
+  #ptbl.is-sticky-del .ds-table-header-cell.c-pdel,
+  #ptbl.is-sticky-del .ds-table-content-cell.c-pdel { position: sticky; right: 0; }
+  #ptbl.is-sticky-del .ds-table-header-row { overflow: visible; }
+  #ptbl.is-sticky-del .ds-table-header-cell.c-pdel { z-index: 4; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); }
+  #ptbl.is-sticky-del .ds-table-content-cell.c-pdel { z-index: 2; background: var(--ds-color-table-row-content-default-background, #ffffff); }
+  #ptbl.is-sticky-del .ds-table-content-row:hover .ds-table-content-cell.c-pdel { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
+  #ptbl.is-sticky-del.is-xr .ds-table-header-cell.c-pdel,
+  #ptbl.is-sticky-del.is-xr .ds-table-content-cell.c-pdel { box-shadow: -2px 0 0 var(--ds-color-stroke-default, #e0e0e0); }
 
   /* пустое состояние таблицы: одна ячейка на всю ширину полосы */
   .mp-tbl .mp-empty-cell { flex: 1 1 auto; width: auto; min-width: 100%; }
   .mp-empty-box { display: flex; flex-direction: column; gap: var(--ds-space-1x, 4px); align-items: flex-start; }
   .mp-empty-title { font-weight: var(--ds-typography-font-weight-medium, 500); }
   .mp-empty-text { color: var(--ds-color-text-secondary, #616161); white-space: normal; }
+
+  /* ── диалог подтверждения удаления проводки: molecules.documents.alert-dialog по центру макета ──
+     каркас/Backdrop/Dialog — у блока; страница только якорит оверлей в кадре, а не во вьюпорте */
+  #delPostingDialog.ad { position: absolute; inset: 0; z-index: 200; }
+  #delPostingDialog .ad__positioner { width: 100%; max-height: calc(100% - 96px); padding: 0; box-sizing: border-box; }
+  #delPostingDialog .ad__dialog { width: min(500px, calc(100% - 32px)); max-height: calc(100% - 96px); }
+  #delPostingDialog .ad__dialog .ds-dialog-header__description { display: block; white-space: normal; }
+
+  /* ── снекбар — molecules.base.snackbar: разметка и стили в блоке ДС ─────── */
 
   /* ── экран story: строка пунктов-сценариев между шапкой ревью (.dsr-bar) и макетом ── */
   .mp-railbar { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%;
@@ -148,11 +241,6 @@
   .mp-rail__num { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--ds-palette-neutral-600, #757575); }
   .dsr-bar .mp-showbar { margin-left: var(--ds-space-1x, 4px); }
 
-  /* косяк ДС: organisms.base.filter-panel показывает подпись поля Select всегда, даже в пустом
-     состоянии (видно «Тип» в подписи и «Тип» в поле); в макете «Фильтры» у пустого поля — только
-     плейсхолдер, подпись появляется с выбранным значением → прячем подпись у пустого поля */
-  #filtersPanel .ds-select-form--empty .ds-input__label { display: none; }
-
   /* на окнах уже 1440 (1280×800) макет и хром ревью рвутся по ширине окна, а не по 1440 */
   @media (max-width: 1439px) {
     #panel.panel { width: calc(100vw - 48px) !important; }
@@ -162,29 +250,75 @@
 </head>
 <body>
 
-<!-- ЭКРАН 1: карточка документа -->
-<div class="page" id="pageCard">
+<!-- ЭКРАН 1: список документов — журнал «Документы» -->
+<div class="page" id="pageList" data-page-scroll hidden>
 
-  <!-- Шапка карточки — molecules.documents.header-content (просмотр проведённого документа) -->
+  <!-- Шапка журнала — molecules.documents.header-content (журнал: поиск, Обновить, Создать) -->
+  <header id="listHeader" data-ds-block="molecules.documents.header-content" data-doc-mode="journal"></header>
+
+  <!-- Вкладки журнала — molecules.documents.tabs-bar: «Активные (26)» / «Удалённые (2)» -->
+  <div id="listTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="journal"></div>
+
+  <!-- Полоса под таблицей-панелью — molecules.documents.table-toolbar (профиль journal):
+       в покое скрыта; при выбранных строках — «Выбрано: N» + «Очистить выбор» (как в массовом
+       проведении документов), при применённых фильтрах — чипсы выведенного отбора -->
+  <div id="listBar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="journal" data-doc-mode="default" data-doc-count="0" hidden>
+    <div class="ds-chips-group mp-filter-chips" id="activeFilterChips" data-tt-slot="chips" aria-label="Применённые фильтры"></div>
+  </div>
+
+  <!-- Таблица списка: колонка выбора (чекбоксы), Номер (ссылка), Тип документа (+статус), Дата,
+       Поставщик, Получатель, Сумма, Концепция, ЭДО + шестерёнка «Столбцы»; сортировка по клику на шапку -->
+  <div class="mp-tbl" id="ltbl">
+    <div class="ds-table-header-row" id="lhead"></div>
+    <div id="lbody"></div>
+  </div>
+
+</div>
+
+<!-- ЭКРАН 2: полная карточка документа -->
+<div class="page" id="pageCard" data-page-scroll hidden>
+
+  <!-- Шапка карточки — molecules.documents.header-content (просмотр проведённого документа:
+       H1 + статус «Проведён» + «История» / «Счета и проводки» / меню ⋮) -->
   <header id="docHeader" data-ds-block="molecules.documents.header-content"></header>
 
-  <!-- Вкладки карточки — molecules.documents.tabs-bar: «Детали», «Продукты», «ЭДО», «Маркировка» -->
+  <!-- Вкладки карточки — molecules.documents.tabs-bar, профиль card: 4 вкладки ТЗ v3 -->
   <div id="docTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="card"></div>
 
-  <!-- Вкладка «Детали» — поля карточки по образцу ТЗ №2 (Дата, Номер документа, Поставщик*, Склад*) -->
-  <div class="mp-pane" id="paneDetails" role="tabpanel" aria-labelledby="tabDetails"></div>
-  <div class="mp-pane" id="paneProducts" role="tabpanel" aria-labelledby="tabProducts" hidden></div>
+  <!-- Вкладка «Детали» — organisms.documents.requisites: профиль типа документа, все поля заполнены -->
+  <div class="mp-pane" id="paneDetails" role="tabpanel" aria-labelledby="tabDetails">
+    <div id="requisites" data-ds-block="organisms.documents.requisites" data-doc-requisites="purchase-invoice"></div>
+  </div>
+
+  <!-- Вкладка «Продукты» — molecules.documents.table-toolbar (профиль table) + табличная часть
+       (6 колонок ТЗ v3) + итоги molecules.documents.totals (профиль card) -->
+  <div class="mp-pane" id="paneProducts" role="tabpanel" aria-labelledby="tabProducts" hidden>
+    <div id="ptblBar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="table" data-doc-title="Продукты"></div>
+    <div class="mp-tbl" id="goodsTbl">
+      <div class="ds-table-header-row" id="gtHead"></div>
+      <div id="gtBody"></div>
+    </div>
+    <div id="goodsTotals" data-ds-block="molecules.documents.totals" data-doc-totals="card"></div>
+  </div>
+
+  <!-- Вкладка «ЭДО» — состояние УПД: статус, текст блокировки, ссылки «Просмотр УПД» / «Скачать XML» -->
   <div class="mp-pane" id="paneEdo" role="tabpanel" aria-labelledby="tabEdo" hidden></div>
+
+  <!-- Вкладка «Маркировка» — статус по позициям -->
   <div class="mp-pane" id="paneMarking" role="tabpanel" aria-labelledby="tabMarking" hidden></div>
 
 </div>
 
-<!-- ЭКРАН 2: проводки документа (фрагмент раздела «Счета и проводки») -->
-<div class="page" id="pagePostings" hidden>
+<!-- ЭКРАН 4: проводки документа (фрагмент раздела «Счета и проводки») -->
+<div class="page" id="pagePostings" data-page-scroll hidden>
 
   <div class="mp-ph">
-    <h1 class="ds-text-header-m-24-normal-medium mp-h1" id="postingsTitle">Проводки документа: № 510108</h1>
+    <div class="mp-ph__title">
+      <h1 class="ds-text-header-m-24-normal-medium mp-h1" id="postingsTitle">Проводки документа: № 510108</h1>
+    </div>
     <div class="mp-ph__actions">
+      <!-- «Фильтры» — правая панель organisms.documents.filter-panel: Тип, Корр. счёт,
+           Шеф-контрагент, Корр.-контрагент, Концепции, Статья ДДС (ТЗ v3) -->
       <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnOpenFilters" aria-haspopup="dialog">
         <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span>
         <span class="ds-btn__label">Фильтры</span>
@@ -192,23 +326,37 @@
     </div>
   </div>
 
-  <!-- предустановленный отбор по документу: тип + номер (чипсы ДС), видно, что отбор активен -->
-  <div class="mp-filter-row" id="postingsFilter"></div>
+  <!-- предустановленный отбор по документу: чипсы ДС «Тип документа: …» + «Номер: …» + «Сбросить»;
+       полоса идёт вплотную к таблице (data-page-strip → molecules.base.page-grid: 8 px до таблицы) -->
+  <div class="mp-filter-row" id="postingsFilter" data-page-strip hidden></div>
 
-  <!-- таблица проводок — классы Table ДС, колонки Figma «Финансы» 1:1 -->
+  <!-- таблица проводок — 14 колонок Figma «Финансы» 1:1 и ширины из ТЗ v3; «Номер» — ссылка
+       обратного моста в карточку документа -->
   <div class="mp-tbl" id="ptbl">
     <div class="ds-table-header-row" id="pthead"></div>
     <div id="ptbody"></div>
-    <div id="ptfoot"></div>
   </div>
 
 </div>
 
-<!-- «Фильтры» — organisms.base.filter-panel: правая панель, как в макете Figma «Финансы» -->
-<div id="filtersPanel" data-ds-block="organisms.base.filter-panel"></div>
+<!-- «Фильтры» проводок — organisms.documents.filter-panel (6 полей панели ТЗ v3) -->
+<div id="filtersPanel" data-ds-block="organisms.documents.filter-panel" data-doc-filters="journal"></div>
+
+<!-- «Фильтры» журнала — organisms.documents.filter-panel, профиль journal-extended (4 поля) -->
+<div id="listFilters" data-ds-block="organisms.documents.filter-panel" data-doc-filters="journal-extended"></div>
+
+<!-- меню «Создать» (13 типов документов) и «Столбцы» — molecules.base.menu -->
+<div id="createMenu" data-ds-block="molecules.base.menu"></div>
+<div id="colsMenu" data-ds-block="molecules.base.menu"></div>
+
+<!-- Диалог подтверждения удаления проводки оплаты — molecules.documents.alert-dialog (профиль delete-position) -->
+<div id="delPostingDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="delete-position"></div>
+
+<!-- Снекбар «Проводка удалена» — molecules.base.snackbar (single) -->
+<div id="snack" data-ds-block="molecules.base.snackbar"></div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-accounts-postings.js?v=1"></script>
+<script src="documents-accounts-postings.js?v=6"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/Склад/Документы/documents-accounts-postings.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>

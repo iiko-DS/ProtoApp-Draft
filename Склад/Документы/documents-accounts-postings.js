@@ -1,114 +1,262 @@
-/* Документы · Счета и проводки — переходы-мосты документ ↔ проводки (PB-4641).
-   Состояния: ?state=doc|docmenu|postings|empty|norights|story; панель ревью — событие dsreview:state. */
+/* Документы · Счета и проводки — переходы-мосты документ ↔ проводки, удаление проводки оплаты,
+   мост из ОПиУ (PB-4641 · PB-8725 · PB-8682 · PB-4671). ТЗ: TZ-documents-accounts-postings.md.
+   Состояния (?state=): list | doc | docmenu | postings | delconfirm | afterdelete | nodel | opiu |
+   empty | norights | story.
+   Каркас — Design-System/connect.js; блоки ДС (data-blocks): molecules.base.page-grid,
+   molecules.documents.header-content, molecules.documents.tabs-bar, molecules.documents.table-toolbar,
+   molecules.documents.totals, molecules.documents.alert-dialog, molecules.base.snackbar,
+   organisms.documents.requisites, organisms.documents.filter-panel, molecules.base.menu. */
 (function () {
   'use strict';
 
-  /* Иконка кнопки/пункта «Счета и проводки» — кандидат из ТЗ (account_balance_wallet);
-     согласовать на приёмке (другие кандидаты — receipt_long, moving). */
-  var POSTINGS_ICON = 'account_balance_wallet';
+  /* «Ставка НДС» из ТЗ в профиле «Приходная накладная» блока реквизитов отсутствует —
+     поле добавляется в секцию «Дополнительные данные» (разметку строит блок) */
+  var VAT_FIELD = { id: 'vatRate', type: 'input', label: 'Ставка НДС' };
 
-  /* Типы-исключения: у проведённого документа этих типов кнопки в шапке нет — пункт «Счета и проводки»
-     в меню ⋮ (паттерн «История событий документа», вики 129650523; ТЗ). */
-  var EXCEPTION_TYPES = { 'expense-invoice': 1, 'inventory': 1, 'service-provision': 1 };
-
-  /* Документы демо. ПН № 510108 — из ТЗ (3 проводки); РН № 510057 — тип-исключение (состояние docmenu,
-     2 вымышленные строки проводок по образцу базы); ПН № 510090 — документ без проводок (состояние empty). */
   var DOCS = {
     pn: {
       headerType: 'purchase-invoice',
       typeLabel: 'Приходная накладная',
       number: '510108',
-      details: [
-        { kind: 'input', label: 'Дата', value: '14.12.2026' },
-        { kind: 'input', label: 'Номер документа', value: '510108' },
-        { kind: 'select', label: 'Поставщик', value: 'ООО «Кофе Трейд»', required: true },
-        { kind: 'select', label: 'Склад', value: 'Основной склад', required: true }
-      ]
+      date: '14.12.2026',
+      headerTitle: 'Приходная накладная № 510108 от 14.12.2026',
+      reqProfile: 'purchase-invoice',
+      reqValues: {
+        date: '14.12.2026',
+        number: '510108',
+        supplier: 'ООО «Пряники»',
+        warehouse: 'Основной',
+        orderLink: '002-047',
+        vatInvoice: 'СФ-0212-510108',
+        vatDate: '14.12.2026',
+        incomingNumber: 'ВХ-510108',
+        ttn: '003-000000001',
+        paymentAccountNumber: '002-047',
+        concept: 'Пицца',
+        creditEmployee: false,
+        comment: 'Поставка недели 50',
+        vatRate: '20 %'
+      },
+      products: [
+        { name: 'Томаты сладкие 500 г', code: '20210-003', qty: 2, unit: 'шт', price: 149,  sum: 298 },
+        { name: 'Моцарелла 2 кг',       code: '20211-001', qty: 1, unit: 'шт', price: 1249, sum: 1249 },
+        { name: 'Мука пшеничная 10 кг', code: '20300-007', qty: 3, unit: 'шт', price: 899,  sum: 2697 },
+        { name: 'Пеперони 1 кг',        code: '20215-004', qty: 2, unit: 'шт', price: 1199, sum: 2398 }
+      ],
+      totals: { sumVat: 6642, vat: 1107, noVat: 5535 },
+      edo: {
+        title: 'УПД № 510108-УПД от 14.12.2026',
+        status: 'Подписан', tone: 'positive',
+        note: 'Документ подписан в ЭДО — редактирование заблокировано'
+      },
+      marks: {
+        summary: 'Промаркировано 2 из 4 позиций',
+        rows: [
+          { name: 'Томаты сладкие 500 г', status: 'промаркирован' },
+          { name: 'Моцарелла 2 кг',       status: 'промаркирован' },
+          { name: 'Мука пшеничная 10 кг', status: 'не требуется' },
+          { name: 'Пеперони 1 кг',        status: 'не требуется' }
+        ]
+      }
     },
     rn: {
       headerType: 'expense-invoice',
       typeLabel: 'Расходная накладная',
       number: '510057',
-      details: [
-        { kind: 'input', label: 'Дата', value: '01.06.2026' },
-        { kind: 'input', label: 'Номер документа', value: '510057' },
-        { kind: 'select', label: 'Склад', value: 'Склад Авроры_211', required: true },
-        { kind: 'select', label: 'Получатель', value: 'vp26' }
-      ]
+      date: '14.12.2026',
+      headerTitle: 'Расходная накладная № 510057 от 14.12.2026',
+      reqProfile: 'expense-invoice',
+      reqValues: {
+        date: '14.12.2026',
+        number: '510057',
+        supplier: 'ООО «Продавцы кваса»',
+        warehouse: 'Основной',
+        counterpartyType: 'Внешний поставщик',
+        revenueAccount: 'Торговая выручка',
+        expenseAccount: 'Расход продуктов',
+        paymentAccountNumber: '002-048',
+        concept: 'Без концепции',
+        comment: 'Реализация по накладной',
+        vatRate: '20 %'
+      },
+      products: [
+        { name: 'Американо', code: '00101', qty: 1, unit: 'шт', price: 250, sum: 250 },
+        { name: 'Капучино',  code: '00102', qty: 1, unit: 'шт', price: 250, sum: 250 }
+      ],
+      totals: { sumVat: 500, vat: 83.33, noVat: 416.67 },
+      edo: {
+        title: 'УПД № 510057-УПД от 14.12.2026',
+        status: 'Отправлен', tone: 'warning',
+        note: 'УПД отправлен получателю — ожидается подпись'
+      },
+      marks: {
+        summary: 'Промаркировано 1 из 2 позиций',
+        rows: [
+          { name: 'Американо', status: 'промаркирован' },
+          { name: 'Капучино',  status: 'не требуется' }
+        ]
+      }
+    },
+    /* документы для экрана «Проводки по счёту из ОПиУ» (PB-8682): номера 510052 и 510044 */
+    pn052: {
+      headerType: 'purchase-invoice',
+      typeLabel: 'Приходная накладная',
+      number: '510052',
+      date: '05.12.2026',
+      headerTitle: 'Приходная накладная № 510052 от 05.12.2026',
+      reqProfile: 'purchase-invoice',
+      reqValues: {
+        date: '05.12.2026',
+        number: '510052',
+        supplier: 'ООО «Молочный дом»',
+        warehouse: 'Основной',
+        concept: 'Пицца',
+        comment: 'Поставка молочной продукции',
+        vatRate: '20 %'
+      },
+      products: [
+        { name: 'Молоко 3,2% 1 л', code: '20101-004', qty: 10, unit: 'шт', price: 85,  sum: 850 },
+        { name: 'Сливки 33% 1 л',  code: '20104-002', qty: 5,  unit: 'шт', price: 450, sum: 2250 }
+      ],
+      totals: { sumVat: 3100, vat: 516.67, noVat: 2583.33 },
+      edo: {
+        title: 'УПД № 510052-УПД от 05.12.2026',
+        status: 'Подписан', tone: 'positive',
+        note: 'Документ подписан в ЭДО — редактирование заблокировано'
+      },
+      marks: {
+        summary: 'Промаркировано 2 из 2 позиций',
+        rows: [
+          { name: 'Молоко 3,2% 1 л', status: 'промаркирован' },
+          { name: 'Сливки 33% 1 л',  status: 'промаркирован' }
+        ]
+      }
+    },
+    pn044: {
+      headerType: 'purchase-invoice',
+      typeLabel: 'Приходная накладная',
+      number: '510044',
+      date: '12.12.2026',
+      headerTitle: 'Приходная накладная № 510044 от 12.12.2026',
+      reqProfile: 'purchase-invoice',
+      reqValues: {
+        date: '12.12.2026',
+        number: '510044',
+        supplier: 'ООО «Пряники»',
+        warehouse: 'Основной',
+        concept: 'Пицца',
+        comment: 'Допоставка сырья',
+        vatRate: '20 %'
+      },
+      products: [
+        { name: 'Томаты сладкие 500 г', code: '20210-003', qty: 8, unit: 'шт', price: 160, sum: 1280 }
+      ],
+      totals: { sumVat: 1280, vat: 213.33, noVat: 1066.67 },
+      edo: {
+        title: 'УПД № 510044-УПД от 12.12.2026',
+        status: 'Подписан', tone: 'positive',
+        note: 'Документ подписан в ЭДО — редактирование заблокировано'
+      },
+      marks: {
+        summary: 'Промаркировано 1 из 1 позиции',
+        rows: [
+          { name: 'Томаты сладкие 500 г', status: 'промаркирован' }
+        ]
+      }
     },
     pnEmpty: {
       headerType: 'purchase-invoice',
       typeLabel: 'Приходная накладная',
       number: '510090',
-      details: [
-        { kind: 'input', label: 'Дата', value: '09.02.2026' },
-        { kind: 'input', label: 'Номер документа', value: '510090' },
-        { kind: 'select', label: 'Поставщик', value: 'ООО «Молочный дом»', required: true },
-        { kind: 'select', label: 'Склад', value: 'Основной склад', required: true }
-      ]
+      date: '09.02.2026',
+      headerTitle: 'Приходная накладная № 510090 от 09.02.2026',
+      reqProfile: 'purchase-invoice',
+      reqValues: {
+        date: '09.02.2026',
+        number: '510090',
+        supplier: 'ООО «Молочный дом»',
+        warehouse: 'Основной',
+        concept: 'Без концепции',
+        comment: '',
+        vatRate: '20 %'
+      },
+      products: [],
+      totals: { sumVat: 0, vat: 0, noVat: 0 },
+      edo: {
+        title: 'УПД по документу не формировался',
+        status: 'Не сформирован', tone: '',
+        note: 'Документ не проведён — УПД в ЭДО не отправлялся'
+      },
+      marks: {
+        summary: 'Маркировки нет',
+        rows: []
+      }
     }
   };
 
-  /* Колонки таблицы проводок — из Figma «Финансы» (стр. «Счета и проводки», «Table header_План счетов»),
-     состав и порядок 1:1 (14 колонок). */
-  var COLS = [
-    { key: 'accDate',    title: 'Учётная дата',     cls: 'c-accdate' },
-    { key: 'postDate',   title: 'Дата проводки',    cls: 'c-postdate' },
-    { key: 'type',       title: 'Тип',              cls: 'c-ptype' },
-    { key: 'number',     title: 'Номер',            cls: 'c-pnum', link: true },
-    { key: 'orderNo',    title: 'Номер ордера',     cls: 'c-order' },
-    { key: 'corrAcc',    title: 'Корр. счёт',       cls: 'c-corracc' },
-    { key: 'chief',      title: 'Шеф-контрагент',   cls: 'c-chief' },
-    { key: 'corrCpty',   title: 'Корр.-контрагент', cls: 'c-corr' },
-    { key: 'comment',    title: 'Комментарий',      cls: 'c-comment' },
-    { key: 'debit',      title: 'Дебет',            cls: 'c-debit',    num: true, money: true },
-    { key: 'credit',     title: 'Кредит',           cls: 'c-credit',   num: true, money: true },
-    { key: 'balance',    title: 'Остаток',          cls: 'c-balance',  num: true, money: true },
-    { key: 'concept',    title: 'Концепция',        cls: 'c-concept' },
-    { key: 'restaurant', title: 'Ресторан',         cls: 'c-rest' }
+  /* Колонки таблицы проводок — 14 колонок Figma «Финансы» 1:1 и ширины из ТЗ v3 */
+  var POSTING_COLS = [
+    { key: 'accDate',  title: 'Учётная дата',     cls: 'c-accdate' },
+    { key: 'postDate', title: 'Дата проводки',    cls: 'c-postdate' },
+    { key: 'type',     title: 'Тип',              cls: 'c-ptype' },
+    { key: 'number',   title: 'Номер',            cls: 'c-pnum', link: true },
+    { key: 'orderNo',  title: 'Номер ордера',     cls: 'c-order' },
+    { key: 'corrAcc',  title: 'Корр. счёт',       cls: 'c-corracc' },
+    { key: 'chief',    title: 'Шеф-контрагент',   cls: 'c-chief' },
+    { key: 'corrCpty', title: 'Корр.-контрагент', cls: 'c-corr' },
+    { key: 'comment',  title: 'Комментарий',      cls: 'c-comment' },
+    { key: 'debit',    title: 'Дебет',            cls: 'c-debit',   num: true, money: true },
+    { key: 'credit',   title: 'Кредит',           cls: 'c-credit',  num: true, money: true },
+    { key: 'balance',  title: 'Остаток',          cls: 'c-balance', num: true, money: true },
+    { key: 'concept',  title: 'Концепция',        cls: 'c-concept' },
+    { key: 'restaurant', title: 'Ресторан',       cls: 'c-rest' }
   ];
 
-  /* Проводки (демо, вымышленные). Дебет = Кредит в каждой строке. Остаток — нарастающий внутри документа:
-     прибавляется сумма прихода (dir: 1) и вычитается сумма оплаты (dir: -1):
-     ПН 510108: Приход 19 567,91 → 19 567,91; Оплата накладной 19 567,91 → 0,00;
-     Зачет оплаты накладной (частичная оплата авансом) 5 000,00 → -5 000,00 (переплата).
-     У строки «Оплата накладной» есть «Статья ДДС «Оплата накладных»» — в 14 колонках Figma колонки
-     «Статья ДДС» нет (она только в фильтрах), поэтому значение хранится в ddvs и выводится в подсказке «Типа». */
+  /* Проводки — таблица из ТЗ v3 (Дебет = Кредит в строке, Остаток нарастающий: 6 642,00 → 4 642,00 → 0,00).
+     dir: 1 — приход (остаток растёт), -1 — оплата/зачёт (остаток уменьшается). */
   var POSTINGS = [
     { doc: 'pn', accDate: '14.12.2026', postDate: '14.12.2026', type: 'Приход', number: '510108',
-      orderNo: '—', corrAcc: 'Задолженность перед поставщиками', chief: '—', corrCpty: '—', comment: '—',
-      debit: 19567.91, credit: 19567.91, dir: 1, concept: 'Пицца', restaurant: '—' },
-    { doc: 'pn', accDate: '14.12.2026', postDate: '14.12.2026', type: 'Оплата накладной', number: '510108',
-      orderNo: '—', corrAcc: 'Денежные средства, банк', chief: '—', corrCpty: '—', comment: '—',
-      ddvs: 'Оплата накладных',
-      debit: 19567.91, credit: 19567.91, dir: -1, concept: '—', restaurant: '—' },
-    { doc: 'pn', accDate: '14.12.2026', postDate: '14.12.2026', type: 'Зачет оплаты накладной', number: '510108',
-      orderNo: '—', corrAcc: 'Денежные средства, аванс', chief: '—', corrCpty: '—', comment: '—',
-      debit: 5000.00, credit: 5000.00, dir: -1, concept: '—', restaurant: '—' },
-    { doc: 'rn', accDate: '01.06.2026', postDate: '01.06.2026', type: 'Расход', number: '510057',
-      orderNo: '—', corrAcc: 'Товары', chief: '—', corrCpty: '—', comment: '—',
-      debit: 5.00, credit: 5.00, dir: 1, concept: '—', restaurant: '—' },
-    { doc: 'rn', accDate: '01.06.2026', postDate: '01.06.2026', type: 'Оплата накладной', number: '510057',
-      orderNo: '—', corrAcc: 'Денежные средства, банк', chief: '—', corrCpty: '—', comment: '—',
-      debit: 5.00, credit: 5.00, dir: -1, concept: '—', restaurant: '—' }
+      orderNo: '—', corrAcc: 'Задолженность перед поставщиками', chief: '—', corrCpty: 'ООО «Пряники»',
+      comment: 'Поставка недели 50', debit: 6642, credit: 6642, dir: 1, concept: 'Пицца', restaurant: 'Основной', opiu: true },
+    { doc: 'pn', accDate: '15.12.2026', postDate: '15.12.2026', type: 'Зачет оплаты накладной', number: '510108',
+      orderNo: '—', corrAcc: 'Денежные средства, банк', chief: '—', corrCpty: 'ООО «Пряники»',
+      comment: 'Аванс по счёту № 45', debit: 2000, credit: 2000, dir: -1, concept: 'Пицца', restaurant: 'Основной' },
+    { doc: 'pn', accDate: '20.12.2026', postDate: '20.12.2026', type: 'Оплата накладной', number: '510108',
+      orderNo: '—', corrAcc: 'Денежные средства, банк', chief: '—', corrCpty: 'ООО «Пряники»',
+      comment: 'Оплата остатка, статья ДДС «Оплата накладных»', debit: 4642, credit: 4642, dir: -1,
+      concept: 'Пицца', restaurant: 'Основной' },
+    /* проводки по счёту для моста из ОПиУ (PB-8682): «Задолженность перед поставщиками», период 01–31.12.2026 */
+    { doc: 'pn052', accDate: '05.12.2026', postDate: '05.12.2026', type: 'Приход', number: '510052',
+      orderNo: '—', corrAcc: 'Задолженность перед поставщиками', chief: '—', corrCpty: 'ООО «Молочный дом»',
+      comment: 'Поставка молочной продукции', debit: 3100, credit: 3100, dir: 1, concept: 'Пицца', restaurant: 'Основной', opiu: true },
+    { doc: 'pn044', accDate: '12.12.2026', postDate: '12.12.2026', type: 'Приход', number: '510044',
+      orderNo: '—', corrAcc: 'Задолженность перед поставщиками', chief: '—', corrCpty: 'ООО «Пряники»',
+      comment: 'Допоставка сырья', debit: 1280, credit: 1280, dir: 1, concept: 'Пицца', restaurant: 'Основной', opiu: true },
+    { doc: 'rn', accDate: '14.12.2026', postDate: '14.12.2026', type: 'Расход', number: '510057',
+      orderNo: '—', corrAcc: 'Товары', chief: '—', corrCpty: 'ООО «Продавцы кваса»',
+      comment: 'Реализация по накладной', debit: 500, credit: 500, dir: 1, concept: 'Без концепции', restaurant: 'Основной' },
+    { doc: 'rn', accDate: '14.12.2026', postDate: '14.12.2026', type: 'Оплата накладной', number: '510057',
+      orderNo: '—', corrAcc: 'Денежные средства, банк', chief: '—', corrCpty: 'ООО «Продавцы кваса»',
+      comment: 'Оплата накладной', debit: 500, credit: 500, dir: -1, concept: 'Без концепции', restaurant: 'Основной' }
   ];
 
-  /* Панель «Фильтры» проводок — 6 полей из Figma «Финансы» (варианты — значения из демо-данных). */
-  var FILTER_FIELDS = [
+  /* Панель «Фильтры» проводок — organisms.documents.filter-panel, 6 полей из ТЗ v3 (каркас) */
+  var POSTING_FILTER_FIELDS = [
     { id: 'type', type: 'multiselect', label: 'Тип', placeholder: 'Тип',
       options: ['Приход', 'Оплата накладной', 'Зачет оплаты накладной', 'Расход'] },
     { id: 'corrAcc', type: 'multiselect', label: 'Корр. счёт', placeholder: 'Корр. счёт',
-      options: ['Задолженность перед поставщиками', 'Денежные средства, банк', 'Денежные средства, аванс', 'Товары'] },
+      options: ['Задолженность перед поставщиками', 'Денежные средства, банк', 'Товары'] },
     { id: 'chief', type: 'multiselect', label: 'Шеф-контрагент', placeholder: 'Шеф-контрагент',
-      options: ['ООО «Кофе Трейд»', 'ООО «Молочный дом»'] },
+      options: ['ООО «Пряники»', 'ООО «Продавцы кваса»'] },
     { id: 'corrCpty', type: 'multiselect', label: 'Корр.-контрагент', placeholder: 'Корр.-контрагент',
-      options: ['ООО «Кофе Трейд»', 'ООО «Молочный дом»'] },
+      options: ['ООО «Пряники»', 'ООО «Продавцы кваса»'] },
     { id: 'concept', type: 'multiselect', label: 'Концепции', placeholder: 'Концепции',
-      options: ['Пицца'] },
+      options: ['Пицца', 'Без концепции'] },
     { id: 'ddvs', type: 'multiselect', label: 'Статья ДДС', placeholder: 'Статья ДДС',
       options: ['Оплата накладных'] }
   ];
 
+  /* Вкладки карточки — 4 вкладки ТЗ v3 */
   var TABS = [
     { id: 'details',  elId: 'tabDetails',  label: 'Детали',     pane: 'paneDetails' },
     { id: 'products', elId: 'tabProducts', label: 'Продукты',   pane: 'paneProducts' },
@@ -116,10 +264,90 @@
     { id: 'marking',  elId: 'tabMarking',  label: 'Маркировка', pane: 'paneMarking' }
   ];
 
-  var view = { screen: 'card', docKey: 'pn', rights: true, tab: 'details', filter: null };
-  var screenState = 'doc';
+  /* Колонки таблицы «Продукты» — состав ТЗ v3: Название, Код, Кол-во, Ед., Цена, Сумма */
+  var PRODUCT_COLS = [
+    { key: 'name',  title: 'Название', cls: 'c-gname' },
+    { key: 'code',  title: 'Код',      cls: 'c-gcode' },
+    { key: 'qty',   title: 'Кол-во',   cls: 'c-gqty',   num: true },
+    { key: 'unit',  title: 'Ед.',      cls: 'c-gunit' },
+    { key: 'price', title: 'Цена',     cls: 'c-gprice', num: true, money: true },
+    { key: 'sum',   title: 'Сумма',    cls: 'c-gsum',   num: true, money: true }
+  ];
 
-  function $(sel) { return document.querySelector(sel); }
+  /* Колонки списка документов (журнал) — 8 колонок ТЗ v3; перед ними колонка выбора (чекбоксы) */
+  var LIST_COLS = [
+    { key: 'num',  title: 'Номер',         cls: 'c-lnum', link: true },
+    { key: 'type', title: 'Тип документа', cls: 'c-ltype' },
+    { key: 'date', title: 'Дата',          cls: 'c-ldate' },
+    { key: 'sup',  title: 'Поставщик',     cls: 'c-lsup' },
+    { key: 'rec',  title: 'Получатель',    cls: 'c-lrec' },
+    { key: 'sum',  title: 'Сумма',         cls: 'c-lsum', num: true },
+    { key: 'conc', title: 'Концепция',     cls: 'c-lconc' },
+    { key: 'edo',  title: 'ЭДО',           cls: 'c-ledo' }
+  ];
+
+  /* 13 типов документов для меню «Создать» — как в documents.html (демо-база iikoWeb) */
+  var CREATE_TYPES = ['Приходная накладная', 'Расходная накладная', 'Возврат поставщику',
+    'Возврат от покупателя', 'Внутреннее перемещение', 'Акт списания', 'Акт реализации',
+    'Акт переработки', 'Акт приготовления', 'Акт разбора', 'Акт приема услуг', 'Акт оказания услуг',
+    'Инвентаризация'];
+
+  /* Данные журнала: 26 активных + 2 удалённых документа демо-базы iikoWeb (documents-mass-post.js);
+     ПН № 510108 и РН № 510057 — в верхних строках (дата 14.12.2026, сортировка «Дата» по убыванию) */
+  var LIST_ACTIVE = [
+    {"t":"Приходная накладная","n":"510108","sup":"ООО «Пряники»","rec":"Основной","d":"14.12.2026 10:00","conc":"Пицца","s":6642,"st":"posted","edo":1,"del":0},
+    {"t":"Инвентаризация","n":"510056","sup":"Склад Авроры_211","rec":"Склад Авроры_211","d":"10.11.2026 23:59","conc":"Без концепции","s":137921.96,"st":"posted","edo":0,"del":0},
+    {"t":"Приходная накладная","n":"510291","sup":"Магнит","rec":"Склад Авроры_211","d":"25.09.2026 14:46","conc":"Без концепции","s":450,"st":"posted","edo":0,"del":0},
+    {"t":"Акт реализации","n":"510107","sup":"Склад Авроры_211","rec":"—","d":"08.09.2026 23:00","conc":"Без концепции","s":908,"st":"posted","edo":0,"del":0},
+    {"t":"Инвентаризация","n":"510055","sup":"Склад Авроры_211","rec":"Склад Авроры_211","d":"12.08.2026 23:59","conc":"Без концепции","s":0,"st":"draft","edo":0,"del":0},
+    {"t":"Возврат от покупателя","n":"510017","sup":"—","rec":"Склад Авроры_211","d":"28.07.2026 13:17","conc":"Без концепции","s":240,"st":"posted","edo":0,"del":0},
+    {"t":"Акт списания","n":"510113","sup":"Склад кухни","rec":"—","d":"06.07.2026 23:00","conc":"Без концепции","s":0,"st":"draft","edo":1,"del":0},
+    {"t":"Приходная накладная","n":"510287","sup":"ИП Агеев Денис Александрович","rec":"Склад Авроры_211","d":"06.07.2026 09:57","conc":"Без концепции","s":0,"st":"draft","edo":0,"del":0},
+    {"t":"Акт списания","n":"510112","sup":"Склад Авроры_211","rec":"—","d":"26.06.2026 23:00","conc":"Без концепции","s":2078.89,"st":"posted","edo":0,"del":0},
+    {"t":"Расходная накладная","n":"510057","sup":"Основной","rec":"ООО «Продавцы кваса»","d":"14.12.2026 09:00","conc":"Без концепции","s":500,"st":"posted","edo":1,"del":0},
+    {"t":"Акт реализации","n":"510081","sup":"Склад Авроры_211","rec":"—","d":"26.05.2026 23:00","conc":"Без концепции","s":3325,"st":"draft","edo":1,"del":0},
+    {"t":"Акт приема услуг","n":"510030","sup":"—","rec":"—","d":"22.05.2026 09:00","conc":"Без концепции","s":0.55,"st":"posted","edo":0,"del":0},
+    {"t":"Приходная накладная","n":"510271","sup":"Demka-victory-3: Склад НКБШ_Победы_37","rec":"Склад Авроры_211","d":"20.05.2026 09:39","conc":"Без концепции","s":122,"st":"draft","edo":0,"del":0},
+    {"t":"Акт разбора","n":"510005","sup":"Бар","rec":"Бар","d":"08.05.2026 23:59","conc":"Без концепции","s":122,"st":"posted","edo":0,"del":0},
+    {"t":"Внутреннее перемещение","n":"510013","sup":"Бар","rec":"Новый склад Мишаня","d":"08.05.2026 14:40","conc":"Без концепции","s":15006,"st":"posted","edo":0,"del":0},
+    {"t":"Возврат поставщику","n":"510010","sup":"Бар","rec":"манты","d":"08.05.2026 14:14","conc":"Закупщик БИКО","s":144,"st":"posted","edo":0,"del":0},
+    {"t":"Приходная накладная","n":"510265","sup":"Магнит","rec":"Бар","d":"08.05.2026 14:02","conc":"Закупщик БИКО","s":1230,"st":"draft","edo":0,"del":0},
+    {"t":"Акт приготовления","n":"510007","sup":"Бар","rec":"Новый склад Мишаня","d":"08.05.2026 11:00","conc":"Без концепции","s":122,"st":"posted","edo":0,"del":0},
+    {"t":"Приходная накладная","n":"510259","sup":"Demka-victory-3: Склад НКБШ_Победы_37","rec":"Склад Авроры_211","d":"04.05.2026 11:01","conc":"Без концепции","s":1252,"st":"draft","edo":0,"del":0},
+    {"t":"Расходная накладная","n":"510044","sup":"Склад Авроры_211","rec":"Demka-revolution-2: Революционная_133","d":"04.05.2026 09:42","conc":"Без концепции","s":651,"st":"draft","edo":0,"del":0},
+    {"t":"Акт переработки","n":"510023","sup":"Склад кухни","rec":"Склад кухни","d":"22.04.2026 08:00","conc":"Без концепции","s":95,"st":"posted","edo":0,"del":0},
+    {"t":"Приходная накладная","n":"510206","sup":"Еда Века, ООО","rec":"Новый склад Мишаня","d":"08.04.2026 08:00","conc":"Без концепции","s":950,"st":"draft","edo":0,"del":0},
+    {"t":"Приходная накладная","n":"510154","sup":"Магнит","rec":"Склад Авроры_211","d":"16.03.2026 14:16","conc":"Без концепции","s":500,"st":"draft","edo":0,"del":0},
+    {"t":"Акт оказания услуг","n":"510004","sup":"—","rec":"Mikki","d":"02.03.2026 23:00","conc":"Без концепции","s":0,"st":"posted","edo":0,"del":0},
+    {"t":"Возврат поставщику","n":"510004","sup":"Склад Авроры_211","rec":"Test test 1","d":"20.02.2026 17:44","conc":"Без концепции","s":2,"st":"draft","edo":0,"del":0},
+    {"t":"Приходная накладная","n":"510090","sup":"Demka-victory-3: Склад НКБШ_Победы_37","rec":"Склад Авроры_211","d":"09.02.2026 09:00","conc":"Без концепции","s":5000,"st":"draft","edo":0,"del":0}
+  ];
+  var LIST_DELETED = [
+    {"t":"Приходная накладная","n":"510301","sup":"Магнит","rec":"Склад Авроры_211","d":"15.12.2026 10:20","conc":"Без концепции","s":1840,"st":"posted","edo":0,"del":1},
+    {"t":"Акт списания","n":"510302","sup":"Склад кухни","rec":"—","d":"10.12.2026 18:05","conc":"Без концепции","s":0,"st":"posted","edo":0,"del":1}
+  ];
+
+  var view = {
+    screen: 'list', docKey: 'pn', rights: true, tab: 'details',
+    filter: null, listTab: 'active', listQuery: '', selected: {},
+    listSort: { key: 'date', dir: 'desc' }, listCols: ['num', 'type', 'date', 'sup', 'rec', 'sum', 'conc', 'edo'],
+    /* проводки: право удаления (nodel — нет), удалённые проводки, проводка в диалоге удаления */
+    canDeletePostings: true, deletedPostings: {}, pendingPosting: null
+  };
+
+  /* фильтры списка (иконка в шапке → organisms.documents.filter-panel, вывод — чипсами) */
+  var LIST_STATUS = [{ value: 'draft', label: 'Черновик' }, { value: 'posted', label: 'Проведён' }];
+  var listFilter = { type: [], status: [], sup: [], rec: [] };
+
+  /* предустановленный отбор экрана «Проводки по счёту из ОПиУ» (спека P&L 2.5, PB-8682) */
+  var OPIU_FILTER = {
+    account: 'Задолженность перед поставщиками',
+    period: '01.12.2026 — 31.12.2026',
+    restaurant: 'Основной'
+  };
+  var PAYMENT_TYPES = ['Оплата накладной', 'Зачет оплаты накладной', 'Зачёт оплаты накладной'];
+
+  /* ── утилиты ────────────────────────────────────────────────────────────── */
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -136,257 +364,367 @@
     return Number(v).toLocaleString('ru-RU', { minimumFractionDigits: min, maximumFractionDigits: max });
   }
   function fmtMoney(v) { return fmtNum(v, 2, 2) + ' ₽'; }
-
-  /* ── проводки: отбор, расчёт остатка, отрисовка ─────────────────────────── */
-  function filterActive() { return !!(view.filter && (view.filter.type || view.filter.number)); }
-
-  function matchesFilter(p) {
-    var f = view.filter;
-    if (!f || (!f.type && !f.number)) return true;
-    var base = DOCS[f.docKey];
-    var d = DOCS[p.doc];
-    if (!base || !d) return false;
-    if (f.type && d.typeLabel !== base.typeLabel) return false;
-    if (f.number && d.number !== base.number) return false;
-    return true;
+  function listDateKey(d) {
+    var m = String(d || '').match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
+    if (!m) return '';
+    return m[3] + m[2] + m[1] + (m[4] || '00') + (m[5] || '00');
   }
-  function computeRows() {
-    var list = POSTINGS.filter(matchesFilter).map(copy);
-    var bal = {};
-    list.forEach(function (p) {
-      var cur = bal[p.doc] || 0;
-      cur = round2(cur + (p.dir < 0 ? -p.credit : p.debit));
-      bal[p.doc] = cur;
-      p.balance = cur;
+  function panelEl() { return document.getElementById('panel') || document.querySelector('.panel'); }
+
+  /* ── экран 1: список документов (журнал «Документы») ────────────────────── */
+  function listRows() {
+    var src = view.listTab === 'deleted' ? LIST_DELETED : LIST_ACTIVE;
+    var q = view.listQuery.trim().toLowerCase();
+    var rows = src.filter(function (r) {
+      if (!matchesListFilter(r)) return false;
+      if (!q) return true;
+      var hay = [r.t, r.n, r.d, r.sup, r.rec, r.conc, String(r.s)].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
     });
-    return list;
-  }
-  function cellText(p, col) {
-    if (col.money) return fmtMoney(p[col.key] || 0);
-    var v = p[col.key];
-    return (v === undefined || v === null || v === '') ? '—' : String(v);
-  }
-
-  function buildPostingsHead() {
-    var head = document.getElementById('pthead');
-    if (!head) return;
-    head.innerHTML = '';
-    COLS.forEach(function (col) {
-      var th = el('div', 'ds-table-header-cell ' + col.cls + (col.num ? ' is-num' : ''));
-      th.appendChild(el('span', 'ds-table-header-cell__label', col.title));
-      head.appendChild(th);
+    var s = view.listSort;
+    return rows.slice().sort(function (a, b) {
+      var av = listSortValue(a, s.key), bv = listSortValue(b, s.key);
+      if (av === bv) return 0;
+      return (av > bv ? 1 : -1) * (s.dir === 'desc' ? -1 : 1);
     });
   }
-  function postingsCell(p, col) {
-    var text = cellText(p, col);
+  function listSortValue(r, key) {
+    if (key === 'date') return listDateKey(r.d);
+    if (key === 'sum') return r.s || 0;
+    if (key === 'edo') return r.edo ? 1 : 0;
+    var v = r[key];
+    return (v === undefined || v === null) ? '' : String(v).toLowerCase();
+  }
+  function toggleListSort(key) {
+    var s = view.listSort;
+    view.listSort = (s.key === key) ? { key: key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key: key, dir: 'asc' };
+    renderListTable();
+  }
+  function sortHeaderCell(col, sortState, onToggle) {
+    var active = sortState.key === col.key;
+    var th = el('div', 'ds-table-header-cell th-sort ' + col.cls + (col.num ? ' is-num' : ''));
+    th.setAttribute('data-col', col.key);
+    th.setAttribute('role', 'button');
+    th.setAttribute('tabindex', '0');
+    th.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
+    if (active) th.setAttribute('aria-sort', sortState.dir === 'asc' ? 'ascending' : 'descending');
+    var ec = el('div', 'ds-element-cell ds-element-cell--text-ui');
+    var ui = el('div', 'ds-text-ui');
+    var content = el('div', 'ds-text-ui__content');
+    content.appendChild(el('span', 'ds-text-ui__list-item', col.title));
+    var right = el('span', 'ds-text-ui__element-right');
+    var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (active ? ' is-on' : ''));
+    var glyph = el('span', 'material-icons', active && sortState.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
+    glyph.setAttribute('aria-hidden', 'true');
+    ico.appendChild(glyph);
+    right.appendChild(ico);
+    ui.appendChild(content);
+    ui.appendChild(right);
+    ec.appendChild(ui);
+    th.appendChild(ec);
+    th.addEventListener('click', function () { onToggle(col.key); });
+    th.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(col.key); }
+    });
+    return th;
+  }
+  function listStatus(r) {
+    return r.st === 'draft'
+      ? { label: 'Черновик', cls: 'ds-status ds-status--text ds-status--warning' }
+      : { label: 'Проведён', cls: 'ds-status ds-status--text ds-status--positive' };
+  }
+  function listCell(r, col) {
     var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : '') +
       (col.link ? ' ds-table-content-cell--link' : ''));
     var box = el('div', 'ds-table-content-cell__element');
-    if (col.link) {
-      /* ячейка-ссылка «Номер»: обратный мост — открывает карточку этого документа */
+    if (col.key === 'num') {
       var ui = el('div', 'ds-text-ui');
       var content = el('div', 'ds-text-ui__content');
-      var link = el('span', 'ds-text-ui__list-item', text);
+      var link = el('span', 'ds-text-ui__list-item mp-num-link', String(r.n));
       link.setAttribute('role', 'link');
       link.setAttribute('tabindex', '0');
-      link.setAttribute('data-postings-number', p.number);
-      link.setAttribute('data-postings-doc', p.doc);
-      link.setAttribute('aria-label', 'Открыть документ № ' + p.number);
-      link.setAttribute('title', 'Открыть документ № ' + p.number);
-      link.addEventListener('click', function () { openCardFromPostings(p.doc); });
-      link.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCardFromPostings(p.doc); }
-      });
+      link.setAttribute('aria-label', 'Открыть документ № ' + r.n);
+      link.setAttribute('title', 'Открыть документ № ' + r.n);
       content.appendChild(link);
       ui.appendChild(content);
       box.appendChild(ui);
+    } else if (col.key === 'type') {
+      var st = listStatus(r);
+      var tui = el('div', 'ds-text-ui');
+      var tcontent = el('div', 'ds-text-ui__content');
+      tcontent.appendChild(el('span', 'ds-text-ui__list-item', r.t));
+      var down = el('span', 'ds-text-ui__label-down');
+      var badge = el('span', st.cls);
+      badge.appendChild(el('span', 'ds-status__label', st.label));
+      down.appendChild(badge);
+      tcontent.appendChild(down);
+      tui.appendChild(tcontent);
+      box.appendChild(tui);
+    } else if (col.key === 'sum') {
+      box.appendChild(el('span', 'ds-table-content-cell__label', r.s ? fmtMoney(r.s) : '—'));
+    } else if (col.key === 'edo') {
+      if (r.edo) box.appendChild(el('span', 'ds-table-content-cell__label', 'УПД'));
     } else {
-      var lbl = el('span', 'ds-table-content-cell__label', text);
-      if (text.length > 8) lbl.setAttribute('title', text);
-      if (p.ddvs && col.key === 'type') lbl.setAttribute('title', text + ' · Статья ДДС: ' + p.ddvs);
-      box.appendChild(lbl);
+      var v = col.key === 'date' ? r.d : r[col.key];
+      var text = (v === undefined || v === null || v === '') ? '—' : String(v);
+      var label = el('span', 'ds-table-content-cell__label', text);
+      /* колонка узкая — полное значение в подсказке (иначе обрезается многоточием) */
+      if (text.length > 12) label.setAttribute('title', text);
+      box.appendChild(label);
     }
     td.appendChild(box);
     return td;
   }
-  function buildPostingsBody(rows) {
-    var tb = document.getElementById('ptbody');
-    if (!tb) return;
-    tb.innerHTML = '';
-    if (!rows.length) {
-      var empty = el('div', 'ds-table-content-row is-last');
-      var c = el('div', 'ds-table-content-cell mp-empty-cell');
-      var box = el('div', 'ds-table-content-cell__element mp-empty-box');
-      box.appendChild(el('span', 'ds-table-content-cell__label mp-empty-title', 'Проводок нет'));
-      box.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text',
-        'По документу № ' + (view.filter ? DOCS[view.filter.docKey].number : '') +
-        ' проводки не найдены. Сбросьте отбор или измените условия фильтра.'));
-      c.appendChild(box);
-      empty.appendChild(c);
-      tb.appendChild(empty);
-      return;
-    }
-    rows.forEach(function (p, i) {
-      var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : ''));
-      COLS.forEach(function (col) { row.appendChild(postingsCell(p, col)); });
-      tb.appendChild(row);
+  function visibleListCols() {
+    var out = [];
+    view.listCols.forEach(function (key) {
+      LIST_COLS.forEach(function (c) { if (c.key === key) out.push(c); });
     });
+    return out.length ? out : LIST_COLS.slice();
   }
-  function buildPostingsFoot(rows) {
-    var tf = document.getElementById('ptfoot');
-    if (!tf) return;
-    tf.innerHTML = '';
-    if (!rows.length) return;
-    var debit = 0, credit = 0;
-    rows.forEach(function (p) { debit += p.debit; credit += p.credit; });
-    var foot = el('div', 'ds-table-content-row ds-table-content-row--footer is-last');
-    COLS.forEach(function (col) {
-      var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
-      var box = el('div', 'ds-table-content-cell__element');
-      var text = '';
-      if (col.key === 'comment') text = 'Итого:';
-      else if (col.key === 'debit') text = fmtMoney(round2(debit));
-      else if (col.key === 'credit') text = fmtMoney(round2(credit));
-      if (text) box.appendChild(el('span', 'ds-table-content-cell__label', text));
-      td.appendChild(box);
-      foot.appendChild(td);
+  function rowKey(r) { return r.n + '|' + r.t; }
+
+  /* ── выбор строк чекбоксами (как в массовом проведении документов: колонка 44 px,
+     чекбокс в шапке — «отметить все»; полоса molecules.documents.table-toolbar) ────────── */
+  function checkCell(r) {
+    var key = rowKey(r);
+    var td = el('div', 'ds-table-content-cell c-check');
+    var lab = el('label', 'ds-checkbox');
+    var inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.className = 'ds-checkbox__input';
+    inp.setAttribute('data-check-row', key);
+    inp.setAttribute('aria-label', 'Выбрать документ № ' + r.n);
+    inp.checked = !!view.selected[key];
+    inp.addEventListener('change', function () {
+      if (inp.checked) view.selected[key] = 1; else delete view.selected[key];
+      syncSelectionUi();
     });
-    tf.appendChild(foot);
+    lab.appendChild(inp);
+    lab.appendChild(el('span', 'ds-checkbox__box'));
+    td.appendChild(lab);
+    return td;
+  }
+  function checkHeadCell(rows) {
+    var total = rows.length;
+    var sel = 0;
+    rows.forEach(function (r) { if (view.selected[rowKey(r)]) sel++; });
+    var all = total > 0 && sel === total;
+    var th = el('div', 'ds-table-header-cell c-check');
+    var lab = el('label', 'ds-checkbox' + (total ? '' : ' ds-checkbox--disabled'));
+    var inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.className = 'ds-checkbox__input';
+    inp.id = 'checkAll';
+    inp.disabled = !total;
+    inp.checked = all;
+    inp.indeterminate = sel > 0 && sel < total;
+    inp.setAttribute('aria-label', 'Отметить все документы в списке');
+    inp.setAttribute('title', total
+      ? (all ? 'Снять отметку со всех документов в списке' : 'Отметить все документы в списке')
+      : 'Нет документов для выбора');
+    inp.addEventListener('change', function () {
+      rows.forEach(function (r) { if (inp.checked) view.selected[rowKey(r)] = 1; else delete view.selected[rowKey(r)]; });
+      syncSelectionUi();
+    });
+    lab.appendChild(inp);
+    lab.appendChild(el('span', 'ds-checkbox__box'));
+    th.appendChild(lab);
+    return th;
+  }
+  /* состояние выбора: подсветка строк, чекбокс шапки и полоса molecules.documents.table-toolbar
+     (профиль journal: «Выбрано: N» + «Очистить выбор»; в покое — только чипсы применённых фильтров) */
+  function syncSelectionUi() {
+    var rows = listRows();
+    var sel = 0;
+    rows.forEach(function (r) { if (view.selected[rowKey(r)]) sel++; });
+    var body = document.getElementById('lbody');
+    if (body) {
+      [].forEach.call(body.querySelectorAll('.ds-table-content-row'), function (row) {
+        var on = !!view.selected[row.getAttribute('data-list-row')];
+        row.classList.toggle('ds-table-content-row--selected', on);
+        var cb = row.querySelector('input[data-check-row]');
+        if (cb) cb.checked = on;
+      });
+    }
+    var all = document.getElementById('checkAll');
+    if (all) {
+      all.checked = rows.length > 0 && sel === rows.length;
+      all.indeterminate = sel > 0 && sel < rows.length;
+    }
+    applySelectionBar(sel);
+  }
+  function applySelectionBar(n) {
+    var host = document.getElementById('listBar');
+    if (!host || !window.DocumentsTableToolbar) return;
+    if (!host.__ttApplied) {
+      window.DocumentsTableToolbar.apply(host, {
+        profile: 'journal',
+        parts: { title: false, after: false, filters: false, chips: true, selection: true, actions: false }
+      });
+      host.__ttApplied = true;
+    }
+    window.DocumentsTableToolbar.setSelectedCount(host, n);
+    host.hidden = n === 0 && !anyListFilter();
+    syncPanelTop();
   }
 
-  /* чип применённого фильтра — Chips ДС (S, Filled), крестик снимает параметр отбора */
-  function filterChip(label, aria, onClear) {
-    var chip = el('span', 'ds-chips ds-chips--filled ds-chips--s');
-    var box = el('span', 'ds-chips__chip-container');
-    box.appendChild(el('span', 'ds-chips__chip-text', label));
-    chip.appendChild(box);
-    var close = el('span', 'ds-chips__close');
-    close.setAttribute('role', 'button');
-    close.setAttribute('tabindex', '0');
-    close.setAttribute('aria-label', aria);
-    var icon = el('span', 'ds-chips__icon');
-    var glyph = el('span', 'material-icons', 'close');
-    glyph.setAttribute('aria-hidden', 'true');
-    icon.appendChild(glyph);
-    close.appendChild(icon);
-    chip.appendChild(close);
-    function act(e) {
-      if (e) { e.stopPropagation(); if (e.type === 'keydown') e.preventDefault(); }
-      onClear();
-    }
-    close.addEventListener('click', act);
-    close.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') act(e); });
-    return chip;
+  /* ── фильтр списка: иконка в шапке → organisms.documents.filter-panel; применённые фильтры
+     выводятся чипсами в полосе molecules.documents.table-toolbar ──────────────────────────── */
+  var LIST_FILTER_KINDS = [
+    { kind: 'type', label: 'Тип документа' },
+    { kind: 'status', label: 'Статус документа' },
+    { kind: 'sup', label: 'Поставщик' },
+    { kind: 'rec', label: 'Получатель' }
+  ];
+  function uniqueOptions(rows, key) {
+    var seen = {}, out = [];
+    rows.forEach(function (r) {
+      var v = r[key];
+      if (v === undefined || v === null || v === '' || v === '—' || seen[v]) return;
+      seen[v] = 1;
+      out.push({ value: v, label: v });
+    });
+    return out.sort(function (a, b) { return a.label.localeCompare(b.label, 'ru'); });
   }
-  function buildFilterChips() {
-    var host = document.getElementById('postingsFilter');
+  function listFilterOptions(kind) {
+    if (kind === 'status') return LIST_STATUS.slice();
+    if (kind === 'type') return uniqueOptions(LIST_ACTIVE, 't');
+    if (kind === 'sup') return uniqueOptions(LIST_ACTIVE, 'sup');
+    return uniqueOptions(LIST_ACTIVE, 'rec');
+  }
+  function anyListFilter() {
+    return LIST_FILTER_KINDS.some(function (q) { return listFilter[q.kind].length > 0; });
+  }
+  function matchesListFilter(r) {
+    if (listFilter.type.length && listFilter.type.indexOf(r.t) === -1) return false;
+    if (listFilter.status.length && listFilter.status.indexOf(r.st) === -1) return false;
+    if (listFilter.sup.length && listFilter.sup.indexOf(r.sup) === -1) return false;
+    if (listFilter.rec.length && listFilter.rec.indexOf(r.rec) === -1) return false;
+    return true;
+  }
+  function updateListChips() {
+    var host = document.getElementById('activeFilterChips');
     if (!host) return;
     host.innerHTML = '';
-    var f = view.filter;
-    if (!f || (!f.type && !f.number)) { host.hidden = true; return; }
-    host.hidden = false;
-    var doc = DOCS[f.docKey];
-    host.appendChild(el('span', 'ds-text-body-s-14-normal-regular mp-filter-label', 'Отбор:'));
-    if (f.type) {
-      host.appendChild(filterChip('Тип: ' + doc.typeLabel, 'Снять отбор «Тип: ' + doc.typeLabel + '»', function () {
-        f.type = false;
-        afterFilterChange();
-      }));
+    var any = false;
+    LIST_FILTER_KINDS.forEach(function (q) {
+      var list = listFilter[q.kind] || [];
+      if (!list.length) return;
+      var chip = filterChip(q.label + ': ' + list.length, 'Снять фильтр «' + q.label + '»', function () {
+        listFilter[q.kind] = [];
+        view.selected = {};
+        renderList();
+      });
+      host.appendChild(chip);
+      any = true;
+    });
+    host.hidden = !any;
+  }  function renderListTable() {
+    var head = document.getElementById('lhead');
+    var body = document.getElementById('lbody');
+    if (!head || !body) return;
+    head.innerHTML = '';
+    body.innerHTML = '';
+    var cols = visibleListCols();
+    var rows = listRows();
+    head.appendChild(checkHeadCell(rows));
+    cols.forEach(function (col) { head.appendChild(sortHeaderCell(col, view.listSort, toggleListSort)); });
+    /* шестерёнка «Столбцы» — ячейка шапки c-actions, слот иконки 20 px как в таблице Документов
+       (иначе ячейка шапки 44 вместо 36); меню — molecules.base.menu */
+    var gearCell = el('div', 'ds-table-header-cell c-actions');
+    var gear = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state mp-colsettings');
+    gear.id = 'btnColSettings';
+    gear.setAttribute('role', 'button');
+    gear.setAttribute('tabindex', '0');
+    gear.setAttribute('aria-haspopup', 'menu');
+    gear.setAttribute('aria-label', 'Настройки столбцов');
+    gear.setAttribute('title', 'Настройки столбцов');
+    var gearGlyph = el('span', 'material-icons', 'settings');
+    gearGlyph.setAttribute('aria-hidden', 'true');
+    gear.appendChild(gearGlyph);
+    gear.addEventListener('click', function (e) { e.stopPropagation(); openColumnsMenu(gear); });
+    gear.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); openColumnsMenu(gear); }
+    });
+    gearCell.appendChild(gear);
+    head.appendChild(gearCell);
+
+    if (!rows.length) {
+      var emptyRow = el('div', 'ds-table-content-row is-last');
+      var ec = el('div', 'ds-table-content-cell mp-empty-cell');
+      var ebox = el('div', 'ds-table-content-cell__element mp-empty-box');
+      ebox.appendChild(el('span', 'ds-table-content-cell__label mp-empty-title', 'Документов нет'));
+      ebox.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text',
+        view.listTab === 'deleted' ? 'Удалённых документов нет' : 'По запросу документы не найдены'));
+      ec.appendChild(ebox);
+      emptyRow.appendChild(ec);
+      body.appendChild(emptyRow);
+      syncSelectionUi();
+      return;
     }
-    if (f.number) {
-      host.appendChild(filterChip('Номер: ' + doc.number, 'Снять отбор «Номер: ' + doc.number + '»', function () {
-        f.number = false;
-        afterFilterChange();
-      }));
-    }
-    var reset = document.createElement('button');
-    reset.type = 'button';
-    reset.id = 'btnResetPostingsFilter';
-    reset.className = 'ds-btn ds-btn--s ds-btn--neutral ds-btn--text';
-    reset.innerHTML = '<span class="ds-btn__label">Сбросить</span>';
-    reset.addEventListener('click', function () { resetPostingsFilter(); });
-    host.appendChild(reset);
+    rows.forEach(function (r, i) {
+      var on = !!view.selected[rowKey(r)];
+      var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : '') +
+        (on ? ' ds-table-content-row--selected' : ''));
+      row.setAttribute('data-list-row', rowKey(r));
+      row.appendChild(checkCell(r));
+      cols.forEach(function (col) { row.appendChild(listCell(r, col)); });
+      row.appendChild(el('div', 'ds-table-content-cell c-actions'));
+      body.appendChild(row);
+    });
+    syncSelectionUi();
   }
-  function afterFilterChange() {
-    if (view.filter && !view.filter.type && !view.filter.number) view.filter = null;
-    renderPostings();
+  /* шапка журнала: «Документы», поиск Search S, «Обновить» (refresh), «Все фильтры» (иконка →
+     organisms.documents.filter-panel), «Создать» (accent filled, меню 13 типов) */
+  function applyListHeader() {
+    var host = document.getElementById('listHeader');
+    if (!host || !window.DocumentsHeaderContent) return;
+    window.DocumentsHeaderContent.apply(host, {
+      mode: 'journal',
+      actionOverrides: {
+        refresh: { style: 'neutral-outlined', icon: 'refresh', iconSource: 'material' },
+        filters: { style: 'neutral-outlined', ariaLabel: 'Все фильтры', title: 'Все фильтры' },
+        create: { style: 'accent-filled' }
+      }
+    });
   }
-  function resetPostingsFilter() {
-    view.filter = null;
-    closeFilters();
-    if (view.screen === 'postings') renderPostings();
+  function applyListTabs() {
+    var host = document.getElementById('listTabs');
+    if (!host || !window.DocumentsTabsBar) return;
+    window.DocumentsTabsBar.apply(host, {
+      profile: 'journal', counters: false, active: view.listTab,
+      items: [
+        { id: 'active', elId: 'tabActive', label: 'Активные (' + LIST_ACTIVE.length + ')' },
+        { id: 'deleted', elId: 'tabDeleted', label: 'Удалённые (' + LIST_DELETED.length + ')' }
+      ]
+    });
+  }
+  function renderList() {
+    applyListHeader();
+    applyListTabs();
+    updateListChips();
+    renderListTable();
   }
 
-  function renderPostings() {
-    var title = document.getElementById('postingsTitle');
-    var f = view.filter;
-    if (title) {
-      title.textContent = (f && f.type && f.number)
-        ? 'Проводки документа: № ' + DOCS[f.docKey].number
-        : 'Проводки';
-    }
-    buildFilterChips();
-    buildPostingsHead();
-    var rows = computeRows();
-    buildPostingsBody(rows);
-    buildPostingsFoot(rows);
-  }
-
-  /* ── карточка документа: шапка, вкладки, «Детали» ───────────────────────── */
+  /* ── карточка документа ─────────────────────────────────────────────────── */
   function applyHeader() {
     var host = document.getElementById('docHeader');
     if (!host || !window.DocumentsHeaderContent) return;
     var doc = DOCS[view.docKey];
+    /* «Счета и проводки» и «История» — действия шапки из продуктовых правил
+       molecules.documents.header-content; postings: false — права на проводки нет */
     window.DocumentsHeaderContent.apply(host, {
-      mode: 'view', type: doc.headerType, status: 'posted', number: doc.number
+      mode: 'view', type: doc.headerType, status: 'posted', number: doc.number,
+      title: doc.headerTitle, postings: !!view.rights
     });
-    injectPostingsEntry(host, doc);
-  }
-
-  /* Вход в проводки в шапке карточки. Косяк ДС: в molecules.documents.header-content (config.js)
-     нет действия «Счета и проводки» — правило view-posted знает только «Изменить» и меню ⋮;
-     поэтому кнопка/пункт добавляются в уже отрендеренную шапку с data-hc-action="postings"
-     (клик/клавиатуру обрабатывает базовая молекула header-content и шлёт documents-header-action).
-     Тип-исключение — пункт в меню ⋮ вместо кнопки; нет права на проводки — не добавляется вовсе. */
-  function injectPostingsEntry(host, doc) {
-    if (!view.rights) return;
-    if (EXCEPTION_TYPES[doc.headerType]) {
-      var pop = host.querySelector('.hc__menu-popover');
-      if (!pop) return;
-      var item = document.createElement('div');
-      item.id = 'miPostings';
-      item.className = 'ds-menu-item hc__menu-item';
-      item.setAttribute('role', 'menuitem');
-      item.setAttribute('tabindex', '0');
-      item.setAttribute('data-hc-action', 'postings');
-      item.innerHTML = '<span class="ds-menu-item__icon"><span class="ds-icon-size ds-icon-size--5x">' +
-        '<span class="material-icons" aria-hidden="true">' + POSTINGS_ICON + '</span></span></span>' +
-        '<span class="ds-menu-item__label">Счета и проводки</span>';
-      var divider = pop.querySelector('.ds-divider');
-      if (divider) pop.insertBefore(item, divider); else pop.appendChild(item);
-      return;
-    }
-    var actions = host.querySelector('.hc__actions');
-    if (!actions) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'btnPostings';
-    btn.className = 'ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined';
-    btn.setAttribute('data-hc-action', 'postings');
-    btn.innerHTML = '<span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x">' +
-      '<span class="material-icons" aria-hidden="true">' + POSTINGS_ICON + '</span></span></span>' +
-      '<span class="ds-btn__label">Счета и проводки</span>';
-    var primary = actions.querySelector('button[data-doc-primary], button.ds-btn--accent');
-    if (primary) actions.insertBefore(btn, primary); else actions.appendChild(btn);
   }
   function openHeaderMenu() {
-    /* после текущего клика (клик по пункту сценария всплывает в document и закрывает меню) */
     setTimeout(function () {
       var toggle = document.querySelector('#docHeader .hc__menu-toggle');
       if (toggle) toggle.click();
     }, 0);
   }
-
   function applyTabs() {
     var host = document.getElementById('docTabs');
     if (host && window.DocumentsTabsBar) window.DocumentsTabsBar.apply(host, {
@@ -407,123 +745,524 @@
     renderPanes();
   }
 
-  function renderDetails(doc) {
-    var host = document.getElementById('paneDetails');
+  /* «Детали» — organisms.documents.requisites: профиль типа документа, значения ТЗ, только чтение */
+  function renderRequisites(doc) {
+    var host = document.getElementById('requisites');
+    if (!host || !window.DocumentsRequisites) return;
+    var base = window.DocumentsRequisites.resolve({ profile: doc.reqProfile });
+    var sections = (base && base.sections ? base.sections : []).map(function (s) {
+      return { key: s.key, title: s.title, fields: s.fields.slice() };
+    });
+    var extra = sections[sections.length - 1];
+    if (extra && !extra.fields.some(function (f) { return f.id === VAT_FIELD.id; })) {
+      extra.fields.push({ id: VAT_FIELD.id, type: VAT_FIELD.type, label: VAT_FIELD.label });
+    }
+    window.DocumentsRequisites.apply(host, {
+      profile: doc.reqProfile, sections: sections, values: doc.reqValues, readonly: true
+    });
+  }
+
+  /* «Продукты» — полоса molecules.documents.table-toolbar + таблица ДС (6 колонок ТЗ) +
+     итоги molecules.documents.totals (профиль card: Сумма (с НДС) · Сумма НДС · Сумма без НДС) */
+  function renderProducts(doc) {
+    var bar = document.getElementById('ptblBar');
+    if (bar && window.DocumentsTableToolbar) window.DocumentsTableToolbar.apply(bar, { profile: 'table', title: 'Продукты' });
+    var head = document.getElementById('gtHead');
+    var body = document.getElementById('gtBody');
+    var foot = document.getElementById('goodsTotals');
+    if (!head || !body) return;
+    head.innerHTML = '';
+    body.innerHTML = '';
+    PRODUCT_COLS.forEach(function (col) {
+      var th = el('div', 'ds-table-header-cell ' + col.cls + (col.num ? ' is-num' : ''));
+      th.appendChild(el('span', 'ds-table-header-cell__label', col.title));
+      head.appendChild(th);
+    });
+    var rows = doc.products || [];
+    if (!rows.length) {
+      var emptyRow = el('div', 'ds-table-content-row is-last');
+      var ec = el('div', 'ds-table-content-cell mp-empty-cell');
+      ec.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text', 'В документе нет продуктов'));
+      emptyRow.appendChild(ec);
+      body.appendChild(emptyRow);
+    } else {
+      rows.forEach(function (p, i) {
+        var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : ''));
+        PRODUCT_COLS.forEach(function (col) {
+          var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
+          var box = el('div', 'ds-table-content-cell__element');
+          var text = col.money ? fmtMoney(p[col.key] || 0) : String(p[col.key] === undefined ? '—' : p[col.key]);
+          box.appendChild(el('span', 'ds-table-content-cell__label', text));
+          td.appendChild(box);
+          row.appendChild(td);
+        });
+        body.appendChild(row);
+      });
+    }
+    if (foot && window.DocumentsTotals) {
+      foot.hidden = !rows.length;
+      if (rows.length) window.DocumentsTotals.apply(foot, { profile: 'card', values: doc.totals });
+    }
+  }
+
+  /* «ЭДО» — состояние УПД (текст ТЗ v3 на компонентах ДС: Text/UI + Status + ссылки) */
+  function renderEdo(doc) {
+    var host = document.getElementById('paneEdo');
     if (!host) return;
     host.innerHTML = '';
-    var grid = el('div', 'mp-details');
-    doc.details.forEach(function (f, i) {
-      if (f.kind === 'select') {
-        var wrap = el('div', 'ds-select-form ds-select-form--m ds-select-form--populated ds-select-form--disabled');
-        wrap.setAttribute('role', 'combobox');
-        wrap.setAttribute('aria-disabled', 'true');
-        wrap.setAttribute('aria-label', f.label);
-        var inp = el('div', 'ds-input ds-input--m ds-input--populated ds-input--disabled');
-        var frame = el('div', 'ds-input__frame');
-        var content = el('div', 'ds-input__content');
-        content.appendChild(el('span', 'ds-input__label', f.label + (f.required ? ' *' : '')));
-        content.appendChild(el('span', 'ds-input__field', f.value));
-        frame.appendChild(content);
-        var ic = el('span', 'ds-input__icon');
-        var sz = el('span', 'ds-icon-size ds-icon-size--5x');
-        var glyph = el('span', 'material-icons', 'arrow_drop_down');
-        glyph.setAttribute('aria-hidden', 'true');
-        sz.appendChild(glyph);
-        ic.appendChild(sz);
-        frame.appendChild(ic);
-        inp.appendChild(frame);
-        wrap.appendChild(inp);
-        grid.appendChild(wrap);
-      } else {
-        var box = el('div', 'ds-input ds-input--m ds-input--populated');
-        var fr = el('div', 'ds-input__frame');
-        var ct = el('div', 'ds-input__content');
-        var id = 'detField' + i;
-        var lab = el('label', 'ds-input__label', f.label);
-        lab.setAttribute('for', id);
-        var input = document.createElement('input');
-        input.className = 'ds-input__field';
-        input.id = id;
-        input.type = 'text';
-        input.value = f.value;
-        input.readOnly = true;
-        input.setAttribute('aria-readonly', 'true');
-        ct.appendChild(lab);
-        ct.appendChild(input);
-        fr.appendChild(ct);
-        box.appendChild(fr);
-        grid.appendChild(box);
-      }
+    var edo = doc.edo || {};
+    var line = el('div', 'mp-edo__title');
+    line.appendChild(el('span', 'ds-text-body-m-16-normal-medium', edo.title || ''));
+    if (edo.status) {
+      var badge = el('span', 'ds-status ds-status--text ' +
+        (edo.tone === 'positive' ? 'ds-status--positive' : edo.tone === 'warning' ? 'ds-status--warning' : ''));
+      badge.appendChild(el('span', 'ds-status__label', edo.status));
+      line.appendChild(badge);
+    }
+    host.appendChild(line);
+    if (edo.note) host.appendChild(el('div', 'ds-text-body-s-14-normal-regular mp-tab-note', edo.note));
+    var links = el('div', 'mp-tab-links');
+    ['Просмотр УПД', 'Скачать XML'].forEach(function (label) {
+      var ui = el('div', 'ds-text-ui');
+      var content = el('div', 'ds-text-ui__content');
+      var a = el('span', 'ds-text-ui__list-item mp-num-link', label);
+      a.setAttribute('role', 'link');
+      a.setAttribute('tabindex', '0');
+      a.setAttribute('aria-label', label);
+      content.appendChild(a);
+      ui.appendChild(content);
+      links.appendChild(ui);
     });
-    host.appendChild(grid);
+    host.appendChild(links);
+  }
+
+  /* «Маркировка» — статус по позициям (ТЗ v3) */
+  function renderMarking(doc) {
+    var host = document.getElementById('paneMarking');
+    if (!host) return;
+    host.innerHTML = '';
+    var m = doc.marks || { summary: '', rows: [] };
+    host.appendChild(el('div', 'ds-text-body-m-16-normal-medium mp-mark__summary', m.summary || ''));
+    var list = el('div', 'mp-mark__list');
+    (m.rows || []).forEach(function (row) {
+      list.appendChild(el('div', 'ds-text-body-s-14-normal-regular mp-mark__row', row.name + ' — ' + row.status));
+    });
+    host.appendChild(list);
   }
 
   function renderCard() {
+    var doc = DOCS[view.docKey];
     applyHeader();
     applyTabs();
     renderPanes();
-    renderDetails(DOCS[view.docKey]);
+    renderRequisites(doc);
+    renderProducts(doc);
+    renderEdo(doc);
+    renderMarking(doc);
+  }
+
+  /* ── экран 4: проводки документа / проводки по счёту из ОПиУ ───────────── */
+  function postingKey(p) { return p.doc + '|' + p.type + '|' + p.accDate; }
+  function isPaymentType(type) { return PAYMENT_TYPES.indexOf(type) !== -1; }
+  function matchesFilter(p) {
+    var f = view.filter;
+    if (!f) return true;
+    if (f.mode === 'account') {
+      if (!f.account && !f.period && !f.restaurant) return true;
+      return !!p.opiu;
+    }
+    if (!f.type && !f.number) return true;
+    return f.docKey === p.doc;
+  }
+  function computeRows() {
+    var f = view.filter;
+    var list = POSTINGS.filter(function (p) {
+      return !view.deletedPostings[postingKey(p)] && matchesFilter(p);
+    }).map(copy);
+    if (f && f.mode === 'account') {
+      /* остаток по счёту — нарастающий по всем проводкам отбора (в порядке учётных дат) */
+      list.sort(function (a, b) { return listDateKey(a.accDate) - listDateKey(b.accDate); });
+      var run = 0;
+      list.forEach(function (p) {
+        run = round2(run + (p.dir < 0 ? -p.credit : p.debit));
+        p.balance = run;
+      });
+      return list;
+    }
+    var bal = {};
+    list.forEach(function (p) {
+      var cur = bal[p.doc] || 0;
+      cur = round2(cur + (p.dir < 0 ? -p.credit : p.debit));
+      bal[p.doc] = cur;
+      p.balance = cur;
+    });
+    return list;
+  }
+  function cellText(p, col) {
+    if (col.money) return fmtMoney(p[col.key] || 0);
+    var v = p[col.key];
+    return (v === undefined || v === null || v === '') ? '—' : String(v);
+  }
+  function syncPostingsSticky() {
+    var tbl = document.getElementById('ptbl');
+    if (!tbl) return;
+    tbl.classList.toggle('is-sticky-del', !!view.canDeletePostings);
+    var rest = tbl.scrollWidth - tbl.clientWidth - Math.max(0, Math.round(tbl.scrollLeft));
+    tbl.classList.toggle('is-xr', rest > 1);
+  }
+  function buildPostingsHead() {
+    var head = document.getElementById('pthead');
+    if (!head) return;
+    head.innerHTML = '';
+    POSTING_COLS.forEach(function (col) {
+      var th = el('div', 'ds-table-header-cell ' + col.cls + (col.num ? ' is-num' : ''));
+      th.appendChild(el('span', 'ds-table-header-cell__label', col.title));
+      head.appendChild(th);
+    });
+    if (view.canDeletePostings) head.appendChild(el('div', 'ds-table-header-cell c-pdel'));
+    syncPostingsSticky();
+  }
+  /* служебная колонка удаления (PB-8725): иконка Icon/Delete только у проводок оплаты;
+     иконка — Button icon ДС, в Tab-порядке строки, Enter/клик открывает диалог подтверждения */
+  function postingsDeleteCell(p) {
+    var td = el('div', 'ds-table-content-cell c-pdel');
+    if (!isPaymentType(p.type)) return td;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--negative ds-btn-icon--text';
+    btn.setAttribute('data-posting-del', postingKey(p));
+    btn.setAttribute('data-posting-type', p.type);
+    btn.setAttribute('aria-label', 'Удалить проводку');
+    btn.setAttribute('title', 'Удалить проводку');
+    btn.innerHTML = '<span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">delete</span></span>';
+    btn.addEventListener('click', function () { openPostingDialog(p); });
+    td.appendChild(btn);
+    return td;
+  }
+  function postingsCell(p, col) {
+    var text = cellText(p, col);
+    var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : '') +
+      (col.link ? ' ds-table-content-cell--link' : ''));
+    var box = el('div', 'ds-table-content-cell__element');
+    if (col.link) {
+      /* ячейка-ссылка «Номер»: обратный мост — клик открывает карточку этого документа */
+      var ui = el('div', 'ds-text-ui');
+      var content = el('div', 'ds-text-ui__content');
+      var link = el('span', 'ds-text-ui__list-item mp-num-link', text);
+      link.setAttribute('role', 'link');
+      link.setAttribute('tabindex', '0');
+      link.setAttribute('data-postings-number', p.number);
+      link.setAttribute('data-postings-doc', p.doc);
+      link.setAttribute('aria-label', 'Открыть документ № ' + p.number);
+      link.setAttribute('title', 'Открыть документ № ' + p.number);
+      link.addEventListener('click', function () { openCardFromPostings(p.doc); });
+      link.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCardFromPostings(p.doc); }
+      });
+      content.appendChild(link);
+      ui.appendChild(content);
+      box.appendChild(ui);
+    } else {
+      var lbl = el('span', 'ds-table-content-cell__label', text);
+      if (text.length > 8) lbl.setAttribute('title', text);
+      box.appendChild(lbl);
+    }
+    td.appendChild(box);
+    return td;
+  }
+  function buildPostingsBody(rows) {
+    var tb = document.getElementById('ptbody');
+    if (!tb) return;
+    tb.innerHTML = '';
+    if (!rows.length) {
+      var empty = el('div', 'ds-table-content-row is-last');
+      var c = el('div', 'ds-table-content-cell mp-empty-cell');
+      var box = el('div', 'ds-table-content-cell__element mp-empty-box');
+      box.appendChild(el('span', 'ds-table-content-cell__label mp-empty-title', 'Проводок нет'));
+      box.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text', 'По этому документу проводок ещё не было'));
+      c.appendChild(box);
+      empty.appendChild(c);
+      tb.appendChild(empty);
+      syncPostingsSticky();
+      return;
+    }
+    rows.forEach(function (p, i) {
+      var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : ''));
+      POSTING_COLS.forEach(function (col) { row.appendChild(postingsCell(p, col)); });
+      if (view.canDeletePostings) row.appendChild(postingsDeleteCell(p));
+      tb.appendChild(row);
+    });
+    syncPostingsSticky();
+  }
+  /* чип применённого фильтра — Chips ДС (S, Filled) */
+  function filterChip(label, aria, onClear) {
+    var chip = el('span', 'ds-chips ds-chips--filled ds-chips--s');
+    var box = el('span', 'ds-chips__chip-container');
+    box.appendChild(el('span', 'ds-chips__chip-text', label));
+    chip.appendChild(box);
+    var close = el('span', 'ds-chips__close');
+    close.setAttribute('role', 'button');
+    close.setAttribute('tabindex', '0');
+    close.setAttribute('aria-label', aria);
+    var icon = el('span', 'ds-chips__icon');
+    var glyph = el('span', 'material-icons', 'close');
+    glyph.setAttribute('aria-hidden', 'true');
+    icon.appendChild(glyph);
+    close.appendChild(icon);
+    chip.appendChild(close);
+    function act(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      onClear();
+    }
+    close.addEventListener('click', act);
+    close.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') act(e); });
+    return chip;
+  }
+  function appendResetChip(host) {
+    var reset = document.createElement('button');
+    reset.type = 'button';
+    reset.id = 'btnResetPostingsFilter';
+    reset.className = 'ds-btn ds-btn--s ds-btn--neutral ds-btn--text';
+    reset.innerHTML = '<span class="ds-btn__label">Сбросить</span>';
+    reset.addEventListener('click', function () { resetPostingsFilter(); });
+    host.appendChild(reset);
+  }
+  function buildFilterChips() {
+    var host = document.getElementById('postingsFilter');
+    if (!host) return;
+    host.innerHTML = '';
+    var f = view.filter;
+    if (!f) { host.hidden = true; return; }
+    if (f.mode === 'account') {
+      if (!f.account && !f.period && !f.restaurant) { host.hidden = true; return; }
+      host.hidden = false;
+      if (f.account) {
+        host.appendChild(filterChip('Счёт: ' + OPIU_FILTER.account, 'Снять отбор «Счёт: ' + OPIU_FILTER.account + '»', function () {
+          f.account = false;
+          afterFilterChange();
+        }));
+      }
+      if (f.period) {
+        host.appendChild(filterChip('Период: ' + OPIU_FILTER.period, 'Снять отбор «Период: ' + OPIU_FILTER.period + '»', function () {
+          f.period = false;
+          afterFilterChange();
+        }));
+      }
+      if (f.restaurant) {
+        host.appendChild(filterChip('Ресторан: ' + OPIU_FILTER.restaurant, 'Снять отбор «Ресторан: ' + OPIU_FILTER.restaurant + '»', function () {
+          f.restaurant = false;
+          afterFilterChange();
+        }));
+      }
+      appendResetChip(host);
+      return;
+    }
+    if (!f.type && !f.number) { host.hidden = true; return; }
+    host.hidden = false;
+    var doc = DOCS[f.docKey];
+    if (f.type) {
+      host.appendChild(filterChip('Тип документа: ' + doc.typeLabel, 'Снять отбор «Тип документа: ' + doc.typeLabel + '»', function () {
+        f.type = false;
+        afterFilterChange();
+      }));
+    }
+    if (f.number) {
+      host.appendChild(filterChip('Номер: ' + doc.number, 'Снять отбор «Номер: ' + doc.number + '»', function () {
+        f.number = false;
+        afterFilterChange();
+      }));
+    }
+    appendResetChip(host);
+  }
+  function afterFilterChange() {
+    var f = view.filter;
+    if (f) {
+      if (f.mode === 'account') { if (!f.account && !f.period && !f.restaurant) view.filter = null; }
+      else if (!f.type && !f.number) view.filter = null;
+    }
+    renderPostings();
+  }
+  function resetPostingsFilter() {
+    view.filter = null;
+    closeFilters();
+    if (view.screen === 'postings') renderPostings();
+  }
+  function renderPostings() {
+    var title = document.getElementById('postingsTitle');
+    var f = view.filter;
+    if (title) {
+      if (f && f.mode === 'account') title.textContent = 'Проводки по счёту: ' + OPIU_FILTER.account;
+      else if (f && f.number) title.textContent = 'Проводки документа: № ' + DOCS[f.docKey].number;
+      else title.textContent = 'Проводки';
+    }
+    buildFilterChips();
+    buildPostingsHead();
+    buildPostingsBody(computeRows());
   }
 
   /* ── навигация между экранами ───────────────────────────────────────────── */
   function render() {
+    var list = document.getElementById('pageList');
     var card = document.getElementById('pageCard');
     var post = document.getElementById('pagePostings');
+    var isList = view.screen === 'list';
     var isPost = view.screen === 'postings';
-    if (card) card.hidden = isPost;
+    if (list) list.hidden = !isList;
+    if (card) card.hidden = isList || isPost;
     if (post) post.hidden = !isPost;
-    if (isPost) renderPostings(); else renderCard();
+    if (isList) renderList();
+    else if (isPost) renderPostings();
+    else renderCard();
     syncPanelTop();
   }
+  function showList() {
+    closePostingDialog('state');
+    hideSnack();
+    view.screen = 'list';
+    closeFilters();
+    closeListFilters();
+    render();
+  }
   function showCard(docKey, rights) {
+    closePostingDialog('state');
+    hideSnack();
     view.screen = 'card';
     view.docKey = docKey;
     view.rights = rights !== false;
     view.tab = 'details';
     view.filter = null;
     closeFilters();
+    closeListFilters();
     render();
   }
-  function showPostings(docKey) {
+  function showPostings(docKey, opts) {
     if (!DOCS[docKey]) return;
+    opts = opts || {};
     view.screen = 'postings';
     view.docKey = docKey;
+    view.canDeletePostings = opts.canDelete !== false;
     view.filter = { docKey: docKey, type: true, number: true };
     closeFilters();
+    closeListFilters();
     render();
   }
-  /* обратный мост: клик по «Номеру» в строке проводки → карточка документа */
+  /* экран «Проводки по счёту из ОПиУ» (PB-8682): тот же экран проводок, отбор по счёту, периоду и
+     ресторану; удаление живёт в сценарии документа — иконок удаления здесь нет */
+  function showOpiu() {
+    closePostingDialog('state');
+    hideSnack();
+    view.screen = 'postings';
+    view.canDeletePostings = false;
+    view.filter = { mode: 'account', account: true, period: true, restaurant: true };
+    closeFilters();
+    closeListFilters();
+    render();
+  }
+  /* обратный мост: клик по «Номеру» в строке проводки → полная карточка документа */
   function openCardFromPostings(docKey) {
     if (!DOCS[docKey]) return;
     showCard(docKey, true);
     var heading = document.querySelector('#docHeader .hc__heading');
-    if (heading) { heading.setAttribute('tabindex', '-1'); try { heading.focus({ preventScroll: true }); } catch (e) {} }
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      try { heading.focus({ preventScroll: true }); } catch (e) {}
+    }
   }
 
-  /* ── панель «Фильтры» — organisms.base.filter-panel ─────────────────────── */
+  /* ── удаление проводки оплаты (PB-8725): диалог molecules.documents.alert-dialog и снекбар ── */
+  var DIALOG_POSTING_TITLE = 'Удалить проводку оплаты?';
+  var DIALOG_POSTING_ACTIONS = [
+    { key: 'cancel', label: 'Отмена', style: 'neutral-outlined', elId: 'btnPostingDlgCancel', close: false },
+    { key: 'delete', label: 'Удалить', style: 'negative-filled', primary: true, elId: 'btnPostingDlgConfirm', close: false }
+  ];
+  function postingDialogText(p) {
+    var type = p && p.type ? p.type : 'Оплата накладной';
+    var date = p && p.accDate ? p.accDate : '20.12.2026';
+    return 'Проводка "' + type + '" от ' + date + ' будет удалена. Документ снова будет считаться неоплаченным, ' +
+      'и его можно будет изменить или удалить. Восстановить удалённую проводку нельзя — её можно только создать заново.';
+  }
+  function initPostingDialog() {
+    var host = document.getElementById('delPostingDialog');
+    if (!host || !window.DocumentsAlertDialog) return;
+    window.DocumentsAlertDialog.apply(host, {
+      profile: 'delete-position', title: DIALOG_POSTING_TITLE,
+      description: postingDialogText(null), actions: DIALOG_POSTING_ACTIONS
+    });
+    if (host.__postingDialogBound) return;
+    host.__postingDialogBound = true;
+    host.addEventListener('documents-dialog-action', function (e) {
+      var a = e.detail && e.detail.action;
+      if (a === 'delete') confirmDeletePosting();
+      else if (a === 'cancel') closePostingDialog('cancel');
+    });
+    host.addEventListener('documents-dialog-close', function () {
+      view.pendingPosting = null;
+    });
+  }
+  function openPostingDialog(p) {
+    var host = document.getElementById('delPostingDialog');
+    if (!host || !window.DocumentsAlertDialog) return;
+    view.pendingPosting = p || null;
+    window.DocumentsAlertDialog.apply(host, {
+      profile: 'delete-position', title: DIALOG_POSTING_TITLE,
+      description: postingDialogText(view.pendingPosting), actions: DIALOG_POSTING_ACTIONS
+    });
+    window.DocumentsAlertDialog.open(host);
+  }
+  function closePostingDialog(reason) {
+    var host = document.getElementById('delPostingDialog');
+    view.pendingPosting = null;
+    if (host && window.DocumentsAlertDialog && window.DocumentsAlertDialog.isOpen && window.DocumentsAlertDialog.isOpen(host)) {
+      window.DocumentsAlertDialog.close(host, reason || 'cancel');
+    }
+  }
+  function confirmDeletePosting() {
+    var host = document.getElementById('delPostingDialog');
+    var p = view.pendingPosting || { doc: 'pn', type: 'Оплата накладной', accDate: '20.12.2026' };
+    view.deletedPostings[postingKey(p)] = true;
+    view.pendingPosting = null;
+    if (host && window.DocumentsAlertDialog && window.DocumentsAlertDialog.isOpen && window.DocumentsAlertDialog.isOpen(host)) {
+      window.DocumentsAlertDialog.close(host, 'confirm');
+    }
+    if (view.screen === 'postings') renderPostings();
+    showSnack('Проводка удалена', !!story.on);
+  }
+  /* снекбар — molecules.base.snackbar (single): разметка, таймер и иконка в блоке ДС */
+  function showSnack(text, persist) {
+    var host = document.getElementById('snack');
+    if (!host || !window.Snackbar) return;
+    window.Snackbar.show(host, {
+      kind: 'single', title: text, icon: 'check_circle', spin: false,
+      ids: { box: 'snackBox', title: 'snackTitle', description: 'snackDesc', icon: 'snackIcon', progress: 'snackBar' },
+      duration: persist ? 0 : 5000
+    });
+  }
+  function hideSnack() {
+    var host = document.getElementById('snack');
+    if (host && window.Snackbar) window.Snackbar.hide(host);
+  }
+
+  /* ── панель «Фильтры» проводок — organisms.documents.filter-panel (6 полей ТЗ) ── */
   function filtersHost() { return document.getElementById('filtersPanel'); }
-  function panelHost() { return document.getElementById('panel') || document.querySelector('.panel'); }
   function mountFiltersHost() {
     var host = filtersHost();
-    var container = panelHost();
+    var container = panelEl();
     if (host && container && host.parentElement !== container) container.appendChild(host);
   }
   function initFilters() {
     var host = filtersHost();
-    if (!host || !window.FilterPanel) return;
-    window.FilterPanel.render(host, {
-      title: 'Фильтры', width: '500px', resetAlwaysVisible: true, fields: FILTER_FIELDS, values: {}
-    });
-    host.addEventListener('filter-panel-reset', function () { resetPostingsFilter(); });
+    if (!host || !window.DocumentsFilterPanel) return;
+    window.DocumentsFilterPanel.apply(host, { profile: 'journal', fields: POSTING_FILTER_FIELDS, values: {} });
     host.addEventListener('filter-panel-apply', function () { syncPanelTop(); });
     host.addEventListener('filter-panel-cancel', function () { syncPanelTop(); });
+    host.addEventListener('filter-panel-reset', function () { syncPanelTop(); });
     host.addEventListener('right-panel-close', function () { syncPanelTop(); });
   }
   function openFilters() {
     var host = filtersHost();
-    if (!host || !window.FilterPanel) return;
+    if (!host || !window.DocumentsFilterPanel) return;
     mountFiltersHost();
-    window.FilterPanel.open(host);
+    window.DocumentsFilterPanel.open(host);
     syncPanelTop();
   }
   function closeFilters() {
@@ -533,45 +1272,147 @@
     }
   }
 
+  /* ── панель «Фильтры» журнала — organisms.documents.filter-panel (journal-extended) ── */
+  function listFiltersHost() { return document.getElementById('listFilters'); }
+  function initListFilters() {
+    var host = listFiltersHost();
+    if (!host || !window.DocumentsFilterPanel) return;
+    window.DocumentsFilterPanel.apply(host, {
+      profile: 'journal-extended',
+      options: {
+        documentType: listFilterOptions('type'),
+        status: LIST_STATUS,
+        supplier: listFilterOptions('sup'),
+        recipient: listFilterOptions('rec')
+      },
+      values: {}
+    });
+    host.addEventListener('documents-filters-apply', function (e) {
+      var v = (e.detail && e.detail.values) || {};
+      listFilter.type = (v.documentType || []).slice();
+      listFilter.status = (v.status || []).slice();
+      listFilter.sup = (v.supplier || []).slice();
+      listFilter.rec = (v.recipient || []).slice();
+      view.selected = {};
+      renderList();
+    });
+    host.addEventListener('documents-filters-reset', function () {
+      LIST_FILTER_KINDS.forEach(function (q) { listFilter[q.kind] = []; });
+      view.selected = {};
+      renderList();
+    });
+    host.addEventListener('filter-panel-cancel', function () { syncPanelTop(); });
+    host.addEventListener('filter-panel-apply', function () { syncPanelTop(); });
+    host.addEventListener('right-panel-close', function () { syncPanelTop(); });
+  }
+  function openListFilters() {
+    var host = listFiltersHost();
+    if (!host || !window.DocumentsFilterPanel) return;
+    var container = panelEl();
+    if (container && host.parentElement !== container) container.appendChild(host);
+    if (window.DocumentsFilterPanel.setValues) {
+      window.DocumentsFilterPanel.setValues(host, {
+        documentType: listFilter.type.slice(), status: listFilter.status.slice(),
+        supplier: listFilter.sup.slice(), recipient: listFilter.rec.slice()
+      });
+    }
+    window.DocumentsFilterPanel.open(host);
+    syncPanelTop();
+  }
+  function closeListFilters() {
+    var host = listFiltersHost();
+    if (host && window.FilterPanel && window.FilterPanel.isOpen && window.FilterPanel.isOpen(host)) {
+      window.FilterPanel.close(host, 'state');
+    }
+  }
+
+  /* ── меню: «Создать» (13 типов) и «Столбцы» — molecules.base.menu ───────── */
+  function openCreateMenu() {
+    var host = document.getElementById('createMenu');
+    var anchor = document.querySelector('#listHeader button[data-hc-action="create"]');
+    if (!host || !anchor || !window.Menu) return;
+    window.Menu.open(host, anchor, {
+      ariaLabel: 'Создать документ', align: 'end',
+      items: CREATE_TYPES.map(function (t) { return { key: t, label: t }; })
+    });
+  }
+  function openColumnsMenu(anchor) {
+    var host = document.getElementById('colsMenu');
+    if (!host || !anchor || !window.Menu) return;
+    window.Menu.open(host, anchor, {
+      title: 'Столбцы', align: 'end', checkable: true, reorderable: true, requireOne: true,
+      footer: { reset: 'Сбросить', apply: 'Применить', resetStyle: 'neutral-text' },
+      closeOnReset: false,
+      items: LIST_COLS.map(function (c) {
+        return { key: c.key, label: c.title, checked: view.listCols.indexOf(c.key) !== -1, disabled: c.key === 'num' };
+      })
+    });
+  }
+
   /* ── состояния экрана ───────────────────────────────────────────────────── */
+  function paymentPosting(docKey) {
+    var out = null;
+    POSTINGS.forEach(function (p) { if (!out && p.doc === docKey && p.type === 'Оплата накладной') out = p; });
+    return out;
+  }
   function applyState(id, fromStory) {
     if (!fromStory) stopStory();
-    screenState = id;
+    hideSnack();
+    closePostingDialog('state');
+    view.deletedPostings = {};
+    view.pendingPosting = null;
     if (id === 'story') { startStory(); return; }
-    if (id === 'docmenu') {
+    if (id === 'list') {
+      showList();
+    } else if (id === 'docmenu') {
       showCard('rn', true);
       openHeaderMenu();
     } else if (id === 'postings') {
       showPostings('pn');
+    } else if (id === 'delconfirm') {
+      showPostings('pn');
+      openPostingDialog(paymentPosting('pn'));
+    } else if (id === 'afterdelete') {
+      view.deletedPostings['pn|Оплата накладной|20.12.2026'] = true;
+      showPostings('pn');
+      showSnack('Проводка удалена', true);
+    } else if (id === 'nodel') {
+      showPostings('pn', { canDelete: false });
+    } else if (id === 'opiu') {
+      showOpiu();
     } else if (id === 'empty') {
       showPostings('pnEmpty');
     } else if (id === 'norights') {
       showCard('pn', false);
     } else {
-      showCard('pn', true);   /* doc — экран по умолчанию */
+      showCard('pn', true);   /* doc */
     }
     syncPanelTop();
   }
 
-  /* ── экран story «Прогон сценариев» ─────────────────────────────────────── */
+  /* ── экран story «Прогон сценариев» — 10 шагов ТЗ ───────────────────────── */
   var story = { on: false, i: 0, timer: null, paused: true };
   var STORY_STEPS = [
-    { ms: 2600, cue: 'Карточка ПН № 510108 — кнопка «Счета и проводки»',
+    { ms: 2600, cue: 'Список документов — строка ПН № 510108',
+      run: function () { applyState('list', true); } },
+    { ms: 3000, cue: 'Клик по номеру → полная карточка: Детали, Продукты, ЭДО, Маркировка',
+      run: function () { storyClick('#lbody [data-list-row="510108|Приходная накладная"] .mp-num-link'); } },
+    { ms: 3000, cue: 'Кнопка «Счета и проводки» в шапке карточки',
       run: function () { applyState('doc', true); } },
-    { ms: 3000, cue: 'Клик «Счета и проводки» → проводки документа',
+    { ms: 3000, cue: 'Проводки документа: отбор, 14 колонок, иконки удаления у проводок оплаты',
       run: function () { storyClick('#btnPostings'); } },
-    { ms: 3000, cue: 'Клик по «Номеру» 510108 → карточка документа',
+    { ms: 3000, cue: 'Иконка удаления у «Оплата накладной» → диалог «Удалить проводку оплаты?»',
+      run: function () { storyClick('#ptbody [data-posting-del="pn|Оплата накладной|20.12.2026"]'); } },
+    { ms: 3200, cue: '«Удалить» → проводка удалена, остаток пересчитан, снекбар',
+      run: function () { storyClick('#btnPostingDlgConfirm'); } },
+    { ms: 3000, cue: 'Обратный мост: клик по «Номеру» → карточка документа',
       run: function () { storyClick('#ptbody [data-postings-number="510108"]'); } },
-    { ms: 3000, cue: 'Панель «Фильтры» — 6 фильтров, как в макете',
-      run: function () { applyState('postings', true); openFilters(); } },
-    { ms: 3000, cue: '«Сбросить фильтры» → отбор снят, все проводки',
-      run: function () { storyClick('#filtersPanel [data-fp-reset]'); } },
-    { ms: 2800, cue: 'Документ без проводок → «Проводок нет»',
+    { ms: 3000, cue: 'Проводки по счёту из ОПиУ — чипсы счёта, периода, ресторана',
+      run: function () { applyState('opiu', true); } },
+    { ms: 2800, cue: 'Документ без проводок — пустое состояние',
       run: function () { applyState('empty', true); } },
-    { ms: 2800, cue: 'Нет права на проводки → кнопки нет',
-      run: function () { applyState('norights', true); } },
-    { ms: 3000, cue: 'Расходная накладная → пункт «Счета и проводки» в меню ⋮',
-      run: function () { applyState('docmenu', true); } }
+    { ms: 2800, cue: 'Нет права — кнопки «Счета и проводки» нет',
+      run: function () { applyState('norights', true); } }
   ];
   function storyClick(sel) { var e = document.querySelector(sel); if (e) e.click(); }
   function storyRailBar() { return document.querySelector('.mp-railbar'); }
@@ -781,8 +1622,7 @@
     ensureStoryControls();
   }
 
-  /* ── каркас страницы: границы кадра и панели (для правой панели и высоты кадра) ── */
-  function panelEl() { return document.getElementById('panel') || document.querySelector('.panel'); }
+  /* ── каркас страницы: границы кадра и панели ─────────────────────────────── */
   var layoutObserver = null;
   var layoutObserved = [];
   function observeLayoutEl(node) {
@@ -824,6 +1664,7 @@
     headerHost.addEventListener('documents-header-action', function (e) {
       var a = e.detail && e.detail.action;
       if (a === 'postings') showPostings(view.docKey);
+      else if (a === 'back') showList();
     });
   }
   var tabsHost = document.getElementById('docTabs');
@@ -835,9 +1676,71 @@
   var btnFilters = document.getElementById('btnOpenFilters');
   if (btnFilters) btnFilters.addEventListener('click', function () { openFilters(); });
 
+  var listHeaderHost = document.getElementById('listHeader');
+  if (listHeaderHost) {
+    listHeaderHost.addEventListener('documents-header-action', function (e) {
+      var a = e.detail && e.detail.action;
+      if (a === 'create') openCreateMenu();
+      else if (a === 'filters') openListFilters();
+    });
+    listHeaderHost.addEventListener('header-content-search', function (e) {
+      view.listQuery = (e.detail && (e.detail.value || '')) || '';
+      view.selected = {};
+      renderListTable();
+    });
+  }
+  var listTabsHost = document.getElementById('listTabs');
+  if (listTabsHost) {
+    listTabsHost.addEventListener('documents-tabs-change', function (e) {
+      view.listTab = (e.detail && e.detail.id) || 'active';
+      view.selected = {};
+      renderListTable();
+    });
+  }
+  /* «Очистить выбор» в полосе выделения — molecules.documents.table-toolbar */
+  var listBarHost = document.getElementById('listBar');
+  if (listBarHost) {
+    listBarHost.addEventListener('documents-toolbar-clear-selection', function () {
+      view.selected = {};
+      syncSelectionUi();
+    });
+  }
+  var listBody = document.getElementById('lbody');
+  if (listBody) {
+    listBody.addEventListener('click', function (e) {
+      var link = e.target.closest && e.target.closest('.mp-num-link');
+      if (!link) return;
+      var row = link.closest('[data-list-row]');
+      if (!row) return;
+      if (row.getAttribute('data-list-row') === '510108|Приходная накладная') showCard('pn', true);
+      else if (row.getAttribute('data-list-row') === '510057|Расходная накладная') showCard('rn', true);
+    });
+    listBody.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.target.closest && e.target.closest('.mp-num-link')) {
+        e.preventDefault();
+        e.target.click();
+      }
+    });
+  }
+  var colsHost = document.getElementById('colsMenu');
+  if (colsHost) {
+    colsHost.addEventListener('menu-apply', function (e) {
+      var d = e.detail || {};
+      var values = d.value || [];
+      var keys = (d.order && d.order.length) ? d.order.filter(function (k) { return values.indexOf(k) !== -1; }) : values.slice();
+      if (keys.length) {
+        view.listCols = keys;
+        renderListTable();
+      }
+    });
+  }
+
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('.frame')) storyPauseOnUser(e);
   });
+  var postingsTbl = document.getElementById('ptbl');
+  if (postingsTbl) postingsTbl.addEventListener('scroll', syncPostingsSticky);
   document.addEventListener('keydown', function (e) {
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target && e.target.classList && e.target.classList.contains('mp-rail__item')) {
       var railItems = [].slice.call(document.querySelectorAll('.mp-rail__item'));
@@ -854,25 +1757,28 @@
     booted = true;
     mountFiltersHost();
     initFilters();
-    /* без ?state=… — экран 1 «Карточка ПН № 510108» (state=doc) */
-    var initial = (location.search.match(/[?&]state=([a-z]+)/) || [])[1] || window.__mpDefaultState || 'doc';
+    initListFilters();
+    initPostingDialog();
+    var initial = (location.search.match(/[?&]state=([a-z]+)/) || [])[1] || window.__mpDefaultState || 'list';
     applyState(initial);
     syncPanelTop();
     [0, 120, 400, 1000].forEach(function (t) { setTimeout(syncPanelTop, t); });
     window.addEventListener('resize', syncPanelTop);
+    window.addEventListener('resize', syncPostingsSticky);
     window.addEventListener('load', syncPanelTop);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncPanelTop);
   }
-  /* панель ревью: смена экрана не перезагружает страницу — состояние применяем по событию */
   document.addEventListener('dsreview:state', function (e) {
     if (!booted) return;
-    applyState((e.detail && e.detail.id) || 'doc');
+    applyState((e.detail && e.detail.id) || 'list');
     syncPanelTop();
   });
 
   document.addEventListener('dsblocks:ready', boot);
   var bootPoll = setInterval(function () {
-    var done = !!(window.DocumentsHeaderContent && window.DocumentsTabsBar && window.FilterPanel);
+    var done = !!(window.DocumentsHeaderContent && window.DocumentsTabsBar && window.FilterPanel &&
+      window.DocumentsRequisites && window.DocumentsFilterPanel && window.DocumentsTableToolbar &&
+      window.DocumentsTotals && window.Menu && window.DocumentsAlertDialog && window.Snackbar);
     if (done) { clearInterval(bootPoll); boot(); }
   }, 40);
   setTimeout(function () { clearInterval(bootPoll); boot(); }, 4000);
