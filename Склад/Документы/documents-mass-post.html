@@ -304,6 +304,9 @@
     font-family: var(--ds-font-family, Roboto, sans-serif);
   }
   .mp-screen-note[hidden] { display: none; }
+  /* кнопка «Описание» в шапке ревью: зазор до названия меньше общего зазора полосы — 8 px */
+  .dsr-bar__title + .mp-note-toggle { margin-left: calc(-1 * var(--ds-space-4x, 16px)); }
+  @media (max-width: 1520px) { .dsr-bar__title + .mp-note-toggle { margin-left: calc(-1 * var(--ds-space-1x, 4px)); } }
   .mp-screen-note__row + .mp-screen-note__row { margin-top: var(--ds-space-2x, 8px); }
   .mp-screen-note__text { margin: 0; color: var(--ds-color-text-primary, #333333); }
   .mp-screen-note__label { margin-right: var(--ds-space-2x, 8px); font-weight: var(--ds-typography-font-weight-medium, 500); }
@@ -424,8 +427,9 @@
     <div class="ds-chips-group mp-filter-chips" id="activeFilterChips" data-tt-slot="chips" aria-label="Применённые фильтры" hidden></div>
   </div>
 
-  <!-- ход прогона — molecules.base.linear-progress (состояние progressbar) -->
-  <div id="runProgress" data-ds-block="molecules.base.linear-progress"></div>
+  <!-- ход прогона — molecules.base.linear-progress (состояние progressbar); скрытый хост не занимает
+       промежуток колонки: иначе между табами/полосой и таблицей лишние 16 px -->
+  <div id="runProgress" data-ds-block="molecules.base.linear-progress" hidden></div>
 
   <div class="mp-tbl" id="tbl">
     <div class="ds-table-header-row" id="thead"></div>

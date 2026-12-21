@@ -2085,13 +2085,16 @@
       ids: RUN_PROGRESS_IDS, value: p, title: 'Проведение документов',
       count: 'Обработано ' + processed + ' из ' + total + ' · проведено ' + posted
     });
+    host.hidden = false;
     window.LinearProgress.show(host);
     return true;
   }
   function hideRunProgress() {
     var host = document.getElementById('runProgress');
     if (!host) return;
-    if (window.LinearProgress) window.LinearProgress.hide(host); else host.hidden = true;
+    if (window.LinearProgress) window.LinearProgress.hide(host);
+    /* хост скрываем целиком: нулевой по высоте элемент в колонке .page добавлял лишние 16 px */
+    host.hidden = true;
   }
   /* снекбар — молекула molecules.base.snackbar (разметка, таймер и иконка — в блоке);
      id внутренних узлов сохранены, чтобы проверки прототипа находили те же элементы */
