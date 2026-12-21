@@ -391,6 +391,9 @@
   .th-sort:hover .ds-text-ui__element-right .th-ico:not(.is-on) { color: var(--ds-color-icon-primary, #616161); }
   .ds-table-header-cell.th-sort .ds-text-ui__element-right .th-ico.is-on { color: var(--ds-color-icon-accent, #448aff); }
   .th-sort:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+  /* настройки столбцов: слот иконки 20 px (демо Table_DS) — ячейка шапки остаётся 36 px */
+  .mp-colsettings { cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
+  .mp-colsettings:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 0; border-radius: var(--ds-size-circular, 9999px); }
   /* изменение ширины: зона захвата на границе столбца и одна синяя линия на всю высоту таблицы */
   .th-resizer { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 6; }
   .mp-resizeline { position: absolute; width: 2px; background: var(--ds-color-icon-accent, #448aff); pointer-events: none; z-index: 2; display: none; border-radius: 1px; }
@@ -415,30 +418,25 @@
   .th-filter-dot { position: absolute; top: -2px; right: -2px; }
   .th-filter-dot[hidden] { display: none; }
 
-  /* ── экран 11: поиск по столбцу прямо в таблице — пустая строка фильтров, часть шапки ──
-     Строка — второй ряд шапки: тот же фон, те же вертикальные разделители между ячейками (1×20),
-     общей линии между шапкой и строкой нет; ячейки совпадают со столбцами по ширине. В покое ячейки
-     пустые; клик по ячейке — ввод запроса (Input cell ДС: ховер, синяя обводка в фокусе); строка
-     липнет под шапкой. Первая ячейка — иконка поиска, последняя — пустая под колонку действий;
-     столбцы без поиска (ЭДО — иконка) остаются пустыми и не реагируют. */
-  .mp-frow { position: sticky; top: 45px; z-index: 3; display: flex; flex-direction: row; align-items: stretch;
-    width: max-content; min-width: 100%; min-height: 44px; box-sizing: border-box;
+  /* ── экран 11: поиск по столбцу прямо в таблице — двойная шапка (гайд Table, «Двухуровневый заголовок») ──
+     #thead — первый ряд шапки, #tfRow — второй ряд (тоже .ds-table-header-row с ячейками .ds-table-header-cell):
+     между рядами линия 1 px Stroke/Default (нижняя граница первого ряда), фон шапки, короткие вертикальные
+     разделители 1×20 у ячеек (fixes.css). Ячейки совпадают со столбцами по ширине. В покое ячейки пустые;
+     клик по ячейке — ввод запроса (ховер, синяя обводка фокуса Input cell). Первая ячейка — иконка поиска,
+     последняя — пустая под колонку действий; столбцы без поиска (ЭДО — иконка) остаются пустыми и не реагируют. */
+  .mp-tbl .ds-table-header-row.mp-frow { top: 37px; border-radius: 0; display: flex; flex-direction: row; align-items: stretch;
+    width: max-content; min-width: 100%; box-sizing: border-box;
     background: var(--ds-color-table-cell-header-default-background, #f0f5ff);
     border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
   .mp-frow[hidden] { display: none !important; }
-  /* строка фильтров — часть шапки: линия между шапкой и строкой не рисуется */
-  .mp-tbl.is-frow #thead { border-bottom-color: transparent; }
-  .mp-tbl .mp-frow .ds-table-content-cell { position: relative; align-items: center; padding: 0; gap: 0; min-height: 44px; }
-  .mp-tbl .mp-frow .ds-table-content-cell.c-check { justify-content: center; align-items: center; }
-  /* вертикальные разделители между ячейками — как у ячеек шапки (fixes.css, Divider 1×20) */
-  .mp-frow .ds-table-content-cell + .ds-table-content-cell::before { content: ''; position: absolute; left: 0; top: 50%;
-    transform: translateY(-50%); width: 1px; height: var(--ds-size-5x, 20px);
-    background: var(--ds-color-divider-solid-default-color, #e0e0e0); pointer-events: none; }
+  /* высота второго ряда — как у ряда шапки ДС (36): оба ряда двойной шапки одной высоты */
+  .mp-tbl .mp-frow .ds-table-header-cell { position: relative; align-items: center; padding: 0; gap: 0; }
+  .mp-tbl .mp-frow .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
   .mp-frow__cell:not(.mp-frow__cell--empty):hover { background: var(--ds-color-table-cell-header-hover-background, #f8f9fc); }
   .mp-frow__cell:focus-within { background: var(--ds-color-brand-accent-lightest, #f5f9ff);
     box-shadow: inset 0 0 0 1px var(--ds-color-table-cell-content-focus-border-color, #448aff); }
-  /* закреплённая колонка действий в строке фильтров — фон шапки, а не строки данных */
-  .mp-tbl.is-sticky-actions .mp-frow .ds-table-content-cell.c-actions { background: var(--ds-color-table-cell-header-default-background, #f0f5ff); }
+  /* закреплённая колонка действий второго ряда шапки — фон шапки, без верхнего скругления */
+  .mp-tbl.is-sticky-actions .mp-frow .ds-table-header-cell.c-actions { background: var(--ds-color-table-cell-header-default-background, #f0f5ff); border-top-right-radius: 0; }
   .mp-frow .ds-element-form-field__input-cell { flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; box-sizing: border-box; }
   .mp-frow__input { flex: 1 1 auto; min-width: 0; align-self: stretch; border: 0; outline: none; background: transparent; padding: 0; margin: 0;
     font-family: var(--ds-font-family, Roboto, sans-serif);
@@ -546,8 +544,8 @@
 
   <div class="mp-tbl" id="tbl">
     <div class="ds-table-header-row" id="thead"></div>
-    <!-- экран 11: пустая строка поиска по столбцам под шапкой (заполняет buildFilterRow) -->
-    <div class="mp-frow" id="tfRow" role="row" hidden></div>
+    <!-- экран 11: второй ряд двойной шапки — строка поиска по столбцам (заполняет buildFilterRow) -->
+    <div class="ds-table-header-row mp-frow" id="tfRow" role="row" hidden></div>
     <div id="tbody"></div>
   </div>
 
@@ -607,7 +605,7 @@
 <div id="sumMenu" data-ds-block="organisms.base.range-filter"></div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-search.js?v=12"></script>
+<script src="documents-search.js?v=13"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/Склад/Документы/documents-search.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>

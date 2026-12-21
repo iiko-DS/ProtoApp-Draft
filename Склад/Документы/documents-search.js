@@ -117,7 +117,7 @@
     },
     '11': {
       problem: 'Фильтр по столбцу спрятан в меню под иконкой: чтобы что-то найти, нужно открыть меню, ввести запрос и выбрать значение.',
-      solution: 'Второй ряд шапки — пустая строка поиска по столбцам (первая ячейка — иконка поиска): клик по ячейке открывает поле поиска прямо в таблице, ввод «приход» в столбце «Тип документа» оставляет только приходные накладные; строка закреплена под шапкой, запрос очищается крестиком или Esc. В покое ячеек с текстом нет, у «ЭДО» поиска нет.'
+      solution: 'Двойная шапка таблицы (как Table «Двухуровневый заголовок»): второй ряд — пустая строка поиска по столбцам (ячейки .ds-table-header-cell, между рядами линия 1 px, первая ячейка — иконка поиска). Клик по ячейке открывает поле поиска прямо в таблице, ввод «приход» в столбце «Тип документа» оставляет только приходные накладные; строка закреплена под шапкой, запрос очищается крестиком или Esc. В покое ячеек с текстом нет, у «ЭДО» поиска нет.'
     }
   };
   var SCREEN_BY_STATE = { 'default': '1', search: '2', searchzero: '3', colfilter: '4', sumfilter: '5', sumzero: '6', sumrange: '7', combined: '8', empty: '9', story: '10', rowfilter: '11' };
@@ -907,19 +907,17 @@
     var act = el('div', 'ds-table-header-cell c-actions');
     act.style.flex = '0 0 52px';
     act.style.width = '52px';
-    var btn = el('button', 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text');
-    btn.type = 'button';
+    /* как в демо Table_DS: шестерёнка — слот иконки 20 px (не кнопка 28), иначе ячейка шапки 44 вместо 36 */
+    var btn = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state mp-colsettings');
     btn.id = 'btnColSettings';
+    btn.setAttribute('role', 'button');
+    btn.setAttribute('tabindex', '0');
     btn.setAttribute('aria-label', 'Настройки столбцов');
     btn.setAttribute('aria-haspopup', 'menu');
     btn.setAttribute('title', 'Настройки столбцов');
-    var bi = el('span', 'ds-btn-icon__icon');
-    var bs = el('span', 'ds-icon-size ds-icon-size--5x');
     var bm = el('span', 'material-icons', 'settings');
     bm.setAttribute('aria-hidden', 'true');
-    bs.appendChild(bm);
-    bi.appendChild(bs);
-    btn.appendChild(bi);
+    btn.appendChild(bm);
     act.appendChild(btn);
     head.appendChild(act);
   }
@@ -969,26 +967,25 @@
     return c;
   }
 
-  /* ── экран 11: пустая строка поиска по столбцам под шапкой таблицы ─────────────────────────
-     Ячейки совпадают со столбцами (те же ширины), в покое — пустые; клик по ячейке ставит курсор
-     в поле, ввод фильтрует строки по видимому тексту этого столбца. Строка липнет под шапкой.
-     buildFilterRow() вызывается полной перерисовкой render(); ввод в поле идёт через render(true),
-     чтобы не пересоздавать саму строку и не терять фокус и каретку. */
+  /* ── экран 11: второй ряд двойной шапки таблицы — строка поиска по столбцам ──────────────────
+     Ряд — ds-table-header-row (как первый ряд шапки), ячейки — ds-table-header-cell: фон и
+     разделители ДС, между рядами — линия 1 px. Ячейки совпадают со столбцами (те же ширины),
+     в покое — пустые; клик по ячейке ставит курсор в поле, ввод фильтрует строки по видимому
+     тексту этого столбца. buildFilterRow() вызывается полной перерисовкой render(); ввод в поле
+     идёт через render(true), чтобы не пересоздавать саму строку и не терять фокус и каретку. */
   function buildFilterRow() {
     var row = document.getElementById('tfRow');
     if (!row) return;
     var show = frowMode();
     row.hidden = !show;
     row.innerHTML = '';
-    var tbl = document.getElementById('tbl');
-    if (tbl) tbl.classList.toggle('is-frow', show);
     if (!show) return;
     var thead = document.getElementById('thead');
     if (thead) row.style.top = Math.round(thead.getBoundingClientRect().height) + 'px';
     var vis = visibleCols();
     var growKey = growKeyFor(vis);
     /* первая ячейка — иконка поиска: признак строки поиска по столбцам */
-    var chk = el('div', 'ds-table-content-cell c-check');
+    var chk = el('div', 'ds-table-header-cell c-check');
     var sico = el('span', 'ds-icon-size ds-icon-size--5x mp-frow__ico');
     sico.setAttribute('aria-hidden', 'true');
     sico.appendChild(el('span', 'material-icons', 'search'));
@@ -997,8 +994,8 @@
     vis.forEach(function (col) {
       var grow = col.key === growKey;
       var searchable = colSearchable(col.key);
-      var cell = el('div', 'ds-table-content-cell mp-frow__cell ' + col.cls +
-        (searchable ? ' ds-element-form-field ds-element-form-field--input-cell' : ' mp-frow__cell--empty'));
+      var cell = el('div', 'ds-table-header-cell mp-frow__cell ' + col.cls +
+        (searchable ? ' mp-frow__cell--input' : ' mp-frow__cell--empty'));
       cell.setAttribute('data-col', col.key);
       colWidthStyle(cell, col, grow);
       row.appendChild(cell);
@@ -1074,7 +1071,7 @@
         inp.focus({ preventScroll: true });
       });
     });
-    var act = el('div', 'ds-table-content-cell c-actions');
+    var act = el('div', 'ds-table-header-cell c-actions');
     act.style.flex = '0 0 52px';
     act.style.width = '52px';
     row.appendChild(act);
@@ -3663,6 +3660,12 @@ function bindDialogs() {
   });
 
   document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'btnColSettings') {
+      e.preventDefault();
+      e.stopPropagation();
+      openColMenu(e.target);
+      return;
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('mp-grp')) {
       e.preventDefault();
       toggleGroup(e.target);
