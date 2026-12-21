@@ -41,7 +41,7 @@
 <script src="../table-resize.js"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/VIT/Stickers/stickers.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 <script>window.DSR_NO_CHROME = true;</script>
-<script src="../../../Design-System/connect.js?v=4" defer></script>
+<script src="../../../Design-System/connect.js?v=4" data-blocks="molecules.base.page-grid" defer></script>
 <link rel="stylesheet" href="../../../Design-System/organisms/app-header-content/header-content.css?v=1">
 <script src="../../../Design-System/organisms/app-header-content/header-content.js?v=1" defer></script>
 <link rel="stylesheet" href="../../../Design-System/organisms/app-table-header-actions/table-header-actions.css?v=3">
@@ -57,14 +57,7 @@
   .material-icons { font-family: 'Material Icons Outlined'; }
 
   /* ── раскладка страницы (вне ДС) ─────────────────────────────────────────── */
-  .frame { padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); }
-  @media (max-width: 1160px) { .frame { padding: var(--ds-space-5x, 20px) var(--ds-space-4x, 16px) var(--ds-space-6x, 24px); } }
-
-  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
-  /* Полоса→таблица — 8 (правило 19.10) ТОЛЬКО при видимой полосе;
-     без полосы от заголовка раздела до таблицы — 16 (гайд) */
-  .page > #strip:not([hidden]) + .tbl,
-  .page > #strip:not([hidden]) + .t-empty { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); }
+  /* сетка страницы: поля 20/30/24 (≤1160 — 16 по бокам), шаг блоков 16, полоса → таблица 8 — molecules.base.page-grid */
 
   /* вкладки раздела «Стикеры» / «Внешнее меню» (ТЗ: раздел делится на два таба);
      переход на таб — как в приложении (другая страница прототипа) */

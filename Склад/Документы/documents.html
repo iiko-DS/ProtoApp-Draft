@@ -17,21 +17,16 @@
   Данные строк — вымышленные, но по реальным типам и статусам документов.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.right-panel" defer></script>
+<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.right-panel" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
-  /* ── раскадка страницы (обвязка; всё оформление — классы ДС) ─────────────── */
-  /* паддинги — у .page, а не у кадра: подвал страницы (molecules.documents.totals) идёт
-     во всю ширину рабочей области, свои отступы у него уже есть в компоненте (12/32);
-     снизу — 24 по гайду «Принципы группировки контента»; место под фиксированный подвал
-     (64 + 1 разделитель + 24 зазор = 89) добавляется только когда подвал показан — body.mp-pf-on */
-  .frame { padding: 0; }
-  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px);
-          padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); }
-  /* отступы по гайду «Принципы группировки контента»: заголовок → табы → полоса 16,
-     полоса таблицы → таблица 8 */
-  .page > .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); }
+  /* ── раскладка страницы ───────────────────────────────────────────────────
+     сетка — molecules.base.page-grid: поля 20/30/24, шаг блоков 16, перед таблицей 8.
+     .page (data-page-scroll) — сам слой прокрутки и держит поля: подвал страницы
+     (molecules.documents.totals) идёт во всю ширину рабочей области, свои отступы у него уже
+     есть в компоненте (12/32); место под фиксированный подвал (64 + 1 разделитель + 24 зазор = 89)
+     добавляется только когда подвал показан — body.mp-pf-on */
   /* шапка: разметка, поиск и меню — из molecules.documents.header-content (база molecules.base.header-content);
      продуктовый CSS задаёт --hc-right-gap: 24px. Здесь только ширина поля поиска конкретной страницы и Badge. */
   #docSearch.hc-search { width: 360px; max-width: 100%; }
@@ -295,8 +290,7 @@
   /* все экраны, кроме 2-го (быстрые селекты) и 3-го (фильтры в шапке таблицы): фильтр — в шапке
      страницы, как на экране 1; полосы с селектами нет, применённые фильтры — чипсы ДС под табами */
   .mp-filter-chips { flex-wrap: wrap; max-width: 100%; }
-  body.mp-hdr-filters .page > .mp-tbl { margin-top: 0; padding-top: 0; }
-  body.mp-hdr-filters .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
+  /* шаг до таблицы — только molecules.base.page-grid: табы → таблица 16, полоса .tha → таблица 8 */
   /* описание экрана — между шапкой ревью (.dsr-bar) и макетом (#panel), как в КДС; блок «Проблема / Решение»
      без подложки: подписи цветные (Negative / Positive), текст обычный; сворачивается кнопкой в шапке */
   .mp-screen-note {
@@ -317,9 +311,6 @@
   .mp-screen-note__label--solution { color: var(--ds-color-text-positive, #14b456); }
 
   /* ── паттерны гайда Table: сортировка, ширина, перетаскивание и настройки столбцов ── */
-  /* 17.12.2026: зазор 8 до таблицы — margin'ом, а не padding-top у скролл-контейнера: строки при прокрутке
-     не выглядывают полосой 8 px над закреплённой шапкой (padding-top 8 + sticky top 0) */
-  .page > .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
   .mp-tbl { position: relative; }
   .mp-tbl .ds-table-header-row,
   .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
@@ -329,6 +320,9 @@
   .th-sort:hover .ds-text-ui__element-right .th-ico:not(.is-on) { color: var(--ds-color-icon-primary, #616161); }
   .ds-table-header-cell.th-sort .ds-text-ui__element-right .th-ico.is-on { color: var(--ds-color-icon-accent, #448aff); }
   .th-sort:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+  /* настройки столбцов: слот иконки 20 px (демо Table_DS) — ячейка шапки остаётся 36 px */
+  .mp-colsettings { cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
+  .mp-colsettings:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 0; border-radius: var(--ds-size-circular, 9999px); }
   /* изменение ширины: зона захвата на границе столбца и одна синяя линия на всю высоту таблицы */
   .th-resizer { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 6; }
   .mp-resizeline { position: absolute; width: 2px; background: var(--ds-color-icon-accent, #448aff); pointer-events: none; z-index: 2; display: none; border-radius: 1px; }
@@ -340,7 +334,6 @@
   /* 10-й экран: полоса над таблицей пустая — фильтры в шапке таблицы, «Провести черновики (N)» в шапке страницы;
      таблица встаёт сразу под табы через штатный шаг страницы (16 px) */
   body.mp-colfilter .tha { display: none; }
-  body.mp-colfilter .page > .mp-tbl { margin-top: 0; padding-top: 0; }
   .mp-colfilter .ds-table-header-cell .ds-text-ui__element-right { display: inline-flex; align-items: center; }
   .mp-colfilter .ds-table-header-cell .ds-text-ui__element-right .th-filter { position: relative; cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
   .th-filter:hover { color: var(--ds-color-icon-primary, #616161); }
@@ -405,7 +398,7 @@
 </style>
 </head>
 <body>
-<div class="page">
+<div class="page" data-page-scroll>
 
   <!-- Шапка: хост molecules.documents.header-content; разметка, поиск и действия — из базовой молекулы + config.js.
        Поиск страницы (initSearch) подключается хуком data-hc-search-custom, ID поля — data-hc-search-id. -->
@@ -435,8 +428,9 @@
     <div class="ds-chips-group mp-filter-chips" id="activeFilterChips" aria-label="Применённые фильтры" hidden data-tt-slot="chips"></div>
   </div>
 
-  <!-- ход прогона — molecules.base.linear-progress (состояние progressbar) -->
-  <div id="runProgress" data-ds-block="molecules.base.linear-progress"></div>
+  <!-- ход прогона — molecules.base.linear-progress (состояние progressbar); скрытый хост не занимает
+       промежуток колонки: иначе между полосой/табами и таблицей лишние 16 px -->
+  <div id="runProgress" data-ds-block="molecules.base.linear-progress" hidden></div>
 
   <div class="mp-tbl" id="tbl">
     <div class="ds-table-header-row" id="thead"></div>
@@ -483,7 +477,7 @@
 <div id="cfMenu" data-ds-block="molecules.base.menu"></div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=130"></script>
+<script src="documents-mass-post.js?v=131"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/Склад/Документы/documents.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 </body>
 </html>

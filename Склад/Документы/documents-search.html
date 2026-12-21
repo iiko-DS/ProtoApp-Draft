@@ -354,8 +354,7 @@
   /* все экраны, кроме 2-го (быстрые селекты) и 3-го (фильтры в шапке таблицы): фильтр — в шапке
      страницы, как на экране 1; полосы с селектами нет, применённые фильтры — чипсы ДС под табами */
   .mp-filter-chips { flex-wrap: wrap; max-width: 100%; }
-  body.mp-hdr-filters .page > .mp-tbl { margin-top: 0; padding-top: 0; }
-  body.mp-hdr-filters .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
+  /* шаг до таблицы — только molecules.base.page-grid: табы → таблица 16, полоса .tha → таблица 8 */
   /* описание экрана — между шапкой ревью (.dsr-bar) и макетом (#panel), как в КДС; блок «Проблема / Решение»
      без подложки: подписи цветные (Negative / Positive), текст обычный; сворачивается кнопкой в шапке */
   .mp-screen-note {
@@ -374,9 +373,6 @@
   .mp-screen-note__label--solution { color: var(--ds-color-text-positive, #14b456); }
 
   /* ── паттерны гайда Table: сортировка, ширина, перетаскивание и настройки столбцов ── */
-  /* 17.12.2026: зазор 8 до таблицы — margin'ом, а не padding-top у скролл-контейнера: строки при прокрутке
-     не выглядывают полосой 8 px над закреплённой шапкой (padding-top 8 + sticky top 0) */
-  .page > .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
   .mp-tbl { position: relative; }
   .mp-tbl .ds-table-header-row,
   .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
@@ -400,12 +396,10 @@
   /* 10-й экран: полоса над таблицей пустая — фильтры в шапке таблицы, «Провести черновики (N)» в шапке страницы;
      таблица встаёт сразу под табы через штатный шаг страницы (16 px) */
   body.mp-colfilter .tha { display: none; }
-  body.mp-colfilter .page > .mp-tbl { margin-top: 0; padding-top: 0; }
   /* применённые фильтры в раскладке «фильтры в шапке таблицы»: полоса table-toolbar
      показывается только под чипсы (как в главном файле documents.html на экране с фильтром в шапке
-     страницы): табы → 16 → полоса 36 с чипсами → 8 → таблица */
+     страницы): табы → 16 → полоса 36 с чипсами → 8 → таблица (шаг даёт molecules.base.page-grid) */
   body.mp-colfilter .tha:not([hidden]) { display: flex; }
-  body.mp-colfilter .page > .tha:not([hidden]) ~ .mp-tbl { margin-top: calc(var(--ds-space-2x, 8px) - var(--ds-space-4x, 16px)); padding-top: 0; }
   .mp-colfilter .ds-table-header-cell .ds-text-ui__element-right { display: inline-flex; align-items: center; }
   .mp-colfilter .ds-table-header-cell .ds-text-ui__element-right .th-filter { position: relative; cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
   .th-filter:hover { color: var(--ds-color-icon-primary, #616161); }

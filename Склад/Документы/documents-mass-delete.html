@@ -17,19 +17,13 @@
   Состав колонок и данные позиций — из прототипа WEB-25196 (режим «все строки») + «Лосось».
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.alert-dialog,molecules.base.snackbar" defer></script>
+<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.alert-dialog,molecules.base.snackbar" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
-  .frame { padding: 0; }
-
-  /* ── раскладка страницы (обвязка; всё оформление — классы ДС) ───────────── */
-  .page {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-4x, 16px);
-    padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px);
-  }
+  /* ── раскладка страницы ───────────────────────────────────────────────────
+     сетка — molecules.base.page-grid: поля 20/30/24, шаг блоков 16, перед таблицей 8;
+     .page (data-page-scroll) — сам слой прокрутки и держит поля */
   .page [hidden] { display: none !important; }
 
   /* каркас приложения: кадр ровно в видимую область окна (высоту и перелив считает syncPanelTop) */
@@ -80,7 +74,7 @@
   /* вкладка «Продукты»: molecules.documents.table-toolbar + таблица */
   .mp-pane { display: flex; flex-direction: column; min-height: 0; }
   .mp-pane > .tha { flex: 0 0 auto; }
-  .mp-pane > .mp-tbl { margin-top: var(--ds-space-2x, 8px); }
+  .mp-pane > .mp-tbl { margin-top: var(--ds-page-gap-table, 8px); }
 
   /* таблица: полосы ДС — по ширине содержимого, горизонтальный скролл при нехватке места */
   .mp-tbl { overflow-x: auto; overflow-y: hidden; min-width: 0; }
@@ -200,7 +194,7 @@
 </style>
 </head>
 <body>
-<div class="page">
+<div class="page" data-page-scroll>
 
   <!-- Шапка карточки — molecules.documents.header-content: заголовок, Status, Button group -->
   <header id="docHeader" data-ds-block="molecules.documents.header-content"></header>

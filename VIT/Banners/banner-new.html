@@ -60,7 +60,7 @@
 <script src="../table-resize.js"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/VIT/Banners/banner-new.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
 <script>window.DSR_NO_CHROME = true;</script>
-<script src="../../../Design-System/connect.js?v=4" defer></script>
+<script src="../../../Design-System/connect.js?v=4" data-blocks="molecules.base.page-grid" defer></script>
 <link rel="stylesheet" href="../../../Design-System/organisms/app-header-content/header-content.css?v=1">
 <script src="../../../Design-System/organisms/app-header-content/header-content.js?v=1" defer></script>
 <link rel="stylesheet" href="../../../Design-System/organisms/app-table-header-actions/table-header-actions.css?v=3">
@@ -77,10 +77,9 @@
 
   /* ── раскладка страницы (вне ДС) ─────────────────────────────────────────── */
   /* сетка контейнера контента — гайд 20/30/24 (как demo-connect); кадр .panel > .frame создаёт connect.js */
-  .frame { padding: var(--ds-space-5x, 20px) 30px var(--ds-space-6x, 24px); }
-  @media (max-width: 1160px) { .frame { padding: var(--ds-space-5x, 20px) var(--ds-space-4x, 16px) var(--ds-space-6x, 24px); } }
+  /* сетка страницы: поля 20/30/24 (≤1160 — 16 по бокам), шаг блоков 16, перед таблицей 8 — molecules.base.page-grid */
   /* контент страницы — .page: зазор 16 между блоками (как на страницах списка) */
-  .page { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); width: 100%; }
+  .page { width: 100%; }
   /* 19.10, по образцу оформления: две зоны в ряд — основная информация и загрузка;
      поля — в карточке с обводкой, сетка 2 колонки; справа карточка загрузки той же высоты */
   .frm { display: grid; grid-template-columns: minmax(0, 1fr) 384px; gap: var(--ds-space-6x, 24px); align-items: start; }
