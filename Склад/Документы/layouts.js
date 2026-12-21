@@ -39,8 +39,8 @@ window.dsLayouts = __docsFile.toLowerCase() === 'documents-search.html' ? {
 { file: __docsFile, state: 'sumrange', title: '7. Фильтр «Сумма» — от 5 000' },
 { file: __docsFile, state: 'combined', title: '8. Поиск + поставщик + сумма' },
 { file: __docsFile, state: 'empty', title: '9. Нет результатов' },
-{ file: __docsFile, state: 'story', title: '10. Прогон сценариев' },
-{ file: __docsFile, state: 'rowfilter', title: '11. Поиск по столбцу в строке таблицы' },
+{ file: __docsFile, state: 'rowfilter', title: '10. Поиск по столбцу в строке таблицы' },
+{ file: __docsFile, state: 'story', title: '11. Прогон сценариев' },
   ]
 } : __docsFile.toLowerCase() === 'documents-mass-delete.html' ? {
   /* копия задачи «Документы — массовое удаление позиций»: 8 экранов */
@@ -62,21 +62,26 @@ window.dsLayouts = __docsFile.toLowerCase() === 'documents-search.html' ? {
 { file: __docsFile, state: 'story', title: '8. Прогон сценариев' },
   ]
 } : __docsFile.toLowerCase() === 'documents-accounts-postings.html' ? {
-  /* копия задачи «Документы — Счета и проводки: переходы-мосты» (PB-4641): 6 экранов */
+  /* группа «Счета и проводки» (PB-4641 · PB-8725 · PB-8682 · PB-4671): 11 экранов ТЗ */
   проект: 'Склад · Документы',
   задача: {
-    ключ: 'PB-4641',
-    название: 'Документы: переход в проводки по счёту',
+    ключ: 'PB-4641 · PB-8725 · PB-8682 · PB-4671',
+    название: 'Документы — Счета и проводки',
     url: 'https://jira.iiko.ru/browse/PB-4641'
   },
   адаптив: true,
   шаги: [
-{ file: __docsFile, state: 'doc', title: '1. Карточка ПН — кнопка «Счета и проводки»' },
-{ file: __docsFile, state: 'docmenu', title: '2. Расходная накладная — пункт в меню ⋮' },
-{ file: __docsFile, state: 'postings', title: '3. Проводки документа — 3 проводки' },
-{ file: __docsFile, state: 'empty', title: '4. Документ без проводок' },
-{ file: __docsFile, state: 'norights', title: '5. Нет права на просмотр проводок' },
-{ file: __docsFile, state: 'story', title: '6. Прогон сценариев' },
+{ file: __docsFile, state: 'list', title: '1. Список документов — строка ПН № 510108' },
+{ file: __docsFile, state: 'doc', title: '2. Полная карточка ПН — Детали, Продукты, ЭДО, Маркировка' },
+{ file: __docsFile, state: 'docmenu', title: '3. Расходная накладная — пункт «Счета и проводки» в меню ⋮' },
+{ file: __docsFile, state: 'postings', title: '4. Проводки документа — 3 проводки, иконки удаления у проводок оплаты' },
+{ file: __docsFile, state: 'delconfirm', title: '5. Диалог «Удалить проводку оплаты?»' },
+{ file: __docsFile, state: 'afterdelete', title: '6. После удаления проводки — остаток пересчитан, снекбар' },
+{ file: __docsFile, state: 'nodel', title: '7. Нет права на удаление — иконок удаления нет' },
+{ file: __docsFile, state: 'opiu', title: '8. Проводки по счёту из ОПиУ — чипсы счёта, периода, ресторана' },
+{ file: __docsFile, state: 'empty', title: '9. Документ без проводок' },
+{ file: __docsFile, state: 'norights', title: '10. Нет права на просмотр проводок' },
+{ file: __docsFile, state: 'story', title: '11. Прогон сценариев' },
   ]
 } : {
   проект: 'Склад · Документы',
