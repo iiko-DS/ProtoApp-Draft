@@ -1,8 +1,13 @@
-/* Документы · массовое проведение черновиков — поведение прототипа.
+/* Документы — поведение прототипа: журнал документов и массовое проведение черновиков.
+   Общий прототип documents.html ставит window.DOCS_NO_POST — тогда журнал без чекбоксов,
+   выбора строк и проведения (массовое проведение остаётся в documents-mass-post.html).
    Состояния: ?state=plus|default|colfilter|progress|progressbar|summary|empty|norights|story
    и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 (function () {
   'use strict';
+
+  /* общий прототип «Документы» (documents.html) ставит window.DOCS_NO_POST: журнал без чекбоксов и массового проведения */
+  var NO_POST = !!window.DOCS_NO_POST;
 
   /* ── данные строк ─────────────────────────────────────────────────────────
      Реальные документы демо-админки iikoWeb (chain-demka.iikoweb.ru, adm),
@@ -613,7 +618,7 @@
     var head = $('#thead');
     if (!head) return;
     head.innerHTML = '';
-    head.appendChild(checkAllCell());
+    if (!NO_POST) head.appendChild(checkAllCell());
     var vis = visibleCols();
     var growKey = growKeyFor(vis);
     vis.forEach(function (col, idx) {
@@ -762,7 +767,7 @@
       var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : '') +
         (isSel ? ' ds-table-content-row--selected' : ''));
       row.setAttribute('data-uid', d._uid);
-      row.appendChild(checkCell(d, can, isSel));
+      if (!NO_POST) row.appendChild(checkCell(d, can, isSel));
       vis.forEach(function (col, idx) {
         var grow = col.key === growKey;
         var td;
@@ -2009,6 +2014,7 @@
      и «Создать» (основное действие «Создать» — крайнее справа, как в ДС); крестик очистки выбора
      («Очистить выбор») переносится туда же, а на остальных экранах живёт в группе .tha__sel полосы */
   function syncPostButton() {
+    if (NO_POST) return;
     var btn = document.getElementById('btnPost');
     var clr = document.getElementById('btnClearSel');
     var home = document.querySelector('.tha__right');
@@ -2032,6 +2038,8 @@
     /* проверки перед проведением нет (заказчик 20.12.2026: «Не будет проверки перед проведением вообще») —
        старые ссылки ?state=check|panel открывают список */
     if (id === 'check' || id === 'panel') id = 'plus';
+    /* общий прототип: состояний массового проведения нет — открываем журнал */
+    if (NO_POST && /^(progress|progressbar|summary|norights|story)$/.test(id)) id = 'default';
     runProgressMode = id === 'progressbar';
     screenState = id;
     document.body.classList.toggle('mp-colfilter', id === 'colfilter');
