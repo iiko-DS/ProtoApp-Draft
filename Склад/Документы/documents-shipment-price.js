@@ -829,28 +829,27 @@
   function addShipButton(host) {
     var actions = host.querySelector('.hc__actions');
     if (!actions || actions.querySelector('#btnShip')) return;
+    /* Button icon ДС: одна кнопка-иконка «Отгрузить» (иконка `unarchive` — выгрузка/отгрузка
+       со склада), по клику открывается меню способов отгрузки */
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'btnShip';
-    /* Button icon: четвёртое действие в группе уходит в иконку (гайд Button: «четвёртая кнопка —
-       в меню или в иконку»); «Сохранить» и «Провести» остаются текстовыми кнопками ДС.
-       Две иконки: сама отгрузка (all_out — отправка из склада, не «доставка»-грузовик)
-       + стрелка вниз, чтобы читался выбор из меню. */
-    btn.className = 'ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined mp-ship-btn';
+    btn.className = 'ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined';
     btn.setAttribute('aria-label', 'Отгрузить');
     btn.setAttribute('title', 'Отгрузить');
     btn.setAttribute('aria-haspopup', 'menu');
     btn.setAttribute('aria-expanded', 'false');
-    btn.innerHTML = '<span class="ds-btn-icon__icon mp-ship-btn__icon">' +
-      '<span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">all_out</span></span>' +
-      '<span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">arrow_drop_down</span></span>' +
-      '</span>';
+    btn.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x">' +
+      '<span class="material-icons" aria-hidden="true">unarchive</span></span></span>';
     btn.addEventListener('click', function () { openShipMenu(btn); });
-    /* порядок кнопок по важности: справа — акцентная «Провести», перед ней — «Отгрузить»
-       (ключевое действие сценария), левее — служебная «Сохранить»; меню ⋮ последнее */
+    /* порядок кнопок по важности (слева направо по возрастанию): «Отгрузить» (набор действий
+       сценария, вынесен в иконку) → «Сохранить» (используется чаще) → акцентная «Провести» → ⋮;
+       «Сохранить» ближе к главной кнопке, потому что сохраняют чаще, чем отгружают (Matomo: РН —
+       4-й по частоте тип) */
+    var save = actions.querySelector('[data-doc-action="save"]') || document.getElementById('btnSave');
     var primary = actions.querySelector('[data-doc-primary="true"]');
     var menu = actions.querySelector('.hc__menu');
-    actions.insertBefore(btn, primary || menu || null);
+    actions.insertBefore(btn, save || primary || menu || null);
   }
 
   function applyCardTabs() {
@@ -1026,15 +1025,21 @@
   }
 
   /* ── меню «Отгрузить» ───────────────────────────────────────────────── */
+  function setShipMenuExpanded(on) {
+    ['btnShipList', 'btnShip'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+  }
   function openShipMenu(anchor) {
     var h = $('#shipMenu');
     if (!h || !window.Menu || !anchor) return;
-    if (window.Menu.isOpen(h)) { window.Menu.close(h, 'toggle'); return; }
+    if (window.Menu.isOpen(h)) { window.Menu.close(h, 'toggle'); setShipMenuExpanded(false); return; }
     window.Menu.open(h, anchor, {
       ariaLabel: 'Отгрузить', align: 'end', width: '320px', zIndex: 440, closeOnSelect: true,
       items: SHIP_ITEMS.map(function (it) { return { key: it.key, label: it.label, icon: it.icon }; })
     });
-    anchor.setAttribute('aria-expanded', 'true');
+    setShipMenuExpanded(true);
   }
   function closeShipMenu() {
     var h = $('#shipMenu');
@@ -1739,11 +1744,7 @@
         if (key) openConfirm(key);
       });
       shipMenu.addEventListener('menu-close', function () {
-        var ids = ['btnShipList', 'btnShip'];
-        ids.forEach(function (id) {
-          var b = document.getElementById(id);
-          if (b) b.setAttribute('aria-expanded', 'false');
-        });
+        setShipMenuExpanded(false);
       });
     }
 
