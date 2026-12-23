@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Документы · массовое проведение черновиков — прототип на ДС</title>
+<title>Документы · массовое проведение — прототип на ДС</title>
 <link rel="icon" href="data:,">
 <!--
-  Экран «Управление складом → Документы» (iikoWeb) с массовым проведением черновиков.
+  Экран «Управление складом → Документы» (iikoWeb) с массовым проведением документов.
   Источник состава и сценариев — постановка «Приходная накладная: массовое проведение».
   Шапка приложения, левое меню, плашка ревью — из Design-System/connect.js (сами, не собираются).
   DSBlocks: molecules.base.page-grid (сетка страницы), molecules.documents.header-content
@@ -20,7 +20,7 @@
   Данные строк — вымышленные, но по реальным типам и статусам документов.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.right-panel" defer></script>
+<script src="../../../Design-System/connect.js?v=22" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.right-panel" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -89,6 +89,8 @@
   /* на экране 2 крестик «Очистить выбор» переносится в группу кнопок шапки — зона нажатия 36×36, как у соседей */
   .hc__actions .tha__text-action { width: 36px; height: 36px; justify-content: center; }
   .c-actions { flex: 0 0 52px; width: 52px; justify-content: center; align-items: center; }
+  /* иконка ⋮ в колонке действий — по центру ячейки по вертикали (правило ДС) */
+  .mp-tbl .ds-table-content-cell.c-actions { align-items: center; justify-content: center; }
   .mp-tbl .ds-table-content-cell.c-sum { justify-content: flex-end; }
   .mp-tbl .ds-table-content-cell.c-num { justify-content: flex-start; }
   .mp-tbl .ds-table-header-cell.c-sum { justify-content: flex-end; }
@@ -315,7 +317,7 @@
 
   /* ── экран «фильтры в шапке таблицы» (гайд Table_DS: иконка в слоте Element right,
      меню столбца — Menu container с Checkbox, «Выбрать все», «Сбросить»/«Применить», точка Badge) ── */
-  /* 10-й экран: полоса над таблицей пустая — фильтры в шапке таблицы, «Провести черновики (N)» в шапке страницы;
+  /* 10-й экран: полоса над таблицей пустая — фильтры в шапке таблицы, «Провести: N» в шапке страницы;
      таблица встаёт сразу под табы через штатный шаг страницы (16 px) */
   body.mp-colfilter .tha { display: none; }
   .mp-colfilter .ds-table-header-cell .ds-text-ui__element-right { display: inline-flex; align-items: center; }
@@ -360,7 +362,7 @@
   .mp-rail__num { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--ds-palette-neutral-600, #757575); }
   .dsr-bar .mp-showbar { margin-left: var(--ds-space-1x, 4px); }
   /* на окнах уже 1440 (например 1280×800) макет и хром ревью рвутся по ширине окна, а не по 1440:
-     шапка (в т.ч. «Создать») и полоса фильтров (в т.ч. «Провести черновики (N)») остаются в видимой
+     шапка (в т.ч. «Создать») и полоса фильтров (в т.ч. «Провести: N») остаются в видимой
      области; масштаб 1:1, без zoom */
   @media (max-width: 1439px) {
     #panel.panel { width: calc(100vw - 48px) !important; }
@@ -368,6 +370,8 @@
   }
   /* на время проведения пачки выбор, поиск и фильтры заблокированы: состав пачки зафиксирован */
   body.mp-run-active .c-check .ds-checkbox { opacity: .5; }
+  /* Shift+протяжка по чекбоксам: не выделяем текст соседних строк, пока тянем диапазон */
+  body.mp-shift-drag, body.mp-shift-drag * { user-select: none !important; -webkit-user-select: none !important; }
   body.mp-run-active .hc__search,
   body.mp-run-active #btnHeaderFilters,
   body.mp-run-active .tha .filter-anchor,
@@ -453,7 +457,8 @@
 <div id="cfMenu" data-ds-block="molecules.base.menu"></div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=132"></script>
-<script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/Склад/Документы/documents-mass-post.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
+<script src="documents-mass-post.js?v=134"></script>
+<script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-mass-post.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
+  <script src="../../_prototype/measure.js"></script>
 </body>
 </html>

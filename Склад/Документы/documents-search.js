@@ -1,5 +1,5 @@
 /* Документы · поиск и фильтры — поведение прототипа (база — documents-mass-post.js).
-   Состояния: ?state=default|search|searchzero|colfilter|sumfilter|sumzero|sumrange|combined|empty|story|rowfilter
+   Состояния: ?state=default|search|searchzero|colfilter|sumfilter|sumzero|sumrange|combined|empty|story|rowfilter|summary
    и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 
 (function () {
@@ -973,10 +973,16 @@
     });
 
     if (!rows.length) {
-      var empty = el('div', 'ds-table-content-row is-last');
-      var c = el('div', 'ds-table-content-cell c-type');
-      c.style.flex = '1 1 auto';
-      c.style.width = 'auto';
+      /* пустое состояние — по макету «Документы-ЭДО»: иллюстрация + текст по центру (экран 9) */
+      var empty = el('div', 'ds-table-content-row is-last mp-empty-row');
+      var state = el('div', 'mp-empty-state');
+      var pic = document.createElement('img');
+      pic.className = 'mp-empty-state__pic';
+      pic.src = 'assets/empty-search.svg';
+      pic.alt = '';
+      pic.width = 194;
+      pic.height = 120;
+      state.appendChild(pic);
       /* тексты пустого состояния — как в базе documents.html: различают поиск, фильтры и вкладку «Удалённые» */
       var hasQ = !!normSearch(searchQuery).trim();
       var hasF = anyFilterActive() || colSearchActive();
@@ -991,8 +997,8 @@
           : (hasQ ? 'По запросу ничего не найдено'
             : (hasF ? 'Документов по выбранным фильтрам не найдено' : 'Документов не найдено'));
       }
-      c.appendChild(el('span', 'ds-text-body-s-14-normal-regular', emptyText));
-      empty.appendChild(c);
+      state.appendChild(el('span', 'mp-empty-state__text', emptyText));
+      empty.appendChild(state);
       tb.appendChild(empty);
     }
 
@@ -2313,8 +2319,9 @@
     document.documentElement.style.setProperty('--app-panel-w', visW + 'px');
     document.documentElement.style.setProperty('--app-panel-h', visH + 'px');
     /* высота кадра — ровно видимая область окна; ds-review пишет свой inline-height (814 от макета 1920),
-       поэтому ставим размер сами и с !important — иначе кадр и подвал вылезают за окно */
-    hostPanel.style.setProperty('height', Math.max(0, Math.round(window.innerHeight - top - 24)) + 'px', 'important');
+       поэтому ставим размер сами и с !important — иначе кадр и подвал вылезают за окно.
+       Экран 12 — обычная страница: высота по контенту, скролл в браузере */
+    hostPanel.style.setProperty('height', document.body.classList.contains('dsr-summary-on') ? 'auto' : Math.max(0, Math.round(window.innerHeight - top - 24)) + 'px', 'important');
     /* подвал страницы (molecules.documents.totals) — fixed по границам кадра: слева — правый край левого
        меню (левая граница .frame), справа — расстояние до правого края кадра; пересчёт при смене ширины */
     var frameEl0 = hostPanel.querySelector('.frame');
@@ -2567,7 +2574,7 @@
     if (runProgressMode && setRunProgress(batch.length, batch.length, posted)) {
       setTimeout(hideRunProgress, 900);
     } else {
-      showSnackResult('Проведено ' + posted + ' ' + plural(posted, ['документ', 'документа', 'документов'])
+      showSnackResult((posted === 1 ? 'Проведён 1 документ' : 'Проведено ' + posted + ' ' + plural(posted, ['документ', 'документа', 'документов']))
         + (notDone ? ', не проведено ' + notDone : ''), persist, undefined, notDone ? 'warning' : 'success');
     }
     syncRunButtons();
@@ -2796,7 +2803,7 @@ function bindDialogs() {
     document.body.classList.remove('mp-hdr-filters');
     syncPostButton();
     if (!fromStory) stopStory();
-    if (id === 'story') { startStory(); return; }
+    if (STORY[id] || id === 'story') { startStory(STORY[id] ? id : STORY_DEFAULT); return; }
     cloneData();
     activeTab = 'active';
     syncTabs();
@@ -2829,7 +2836,6 @@ function bindDialogs() {
     /* экран 11: строка фильтров под шапкой пустая — поиск начинается с клика по ячейке */
     render();
     revealSumForState();
-
     if (id === 'search' || id === 'searchzero' || id === 'combined' || id === 'empty') {
       var q = (id === 'search' || id === 'combined') ? 'лосось' : (id === 'searchzero' ? '0' : 'абракадабра');
       if (searchUi) { searchUi.open(); searchUi.set(q, true); }
@@ -3097,33 +3103,38 @@ function bindDialogs() {
      она отдельно встаёт между шапкой страницы (.dsr-bar) и самим макетом (.dsr-chrome + #panel),
      без фона и рамки — не продолжение шапки.
      ▶ / ■ / ↻ — в панели ревью (.dsr-bar). При открытии экрана прогон стоит на паузе — запуск ▶. */
-  var story = { on: false, i: 0, timer: null, paused: true, stepId: 0, stepRun: false };
-  var STORY_STEPS = [
-    { ms: 2600,
-      cue: 'Поиск «лосось» — список отфильтрован по составу позиций',
-      run: function () { storyReset(); storySearch('лосось'); } },
-    { ms: 2600,
-      cue: 'Поиск «0» — только документы с нулевой суммой',
-      run: function () { storyReset(); storySearch('0'); } },
-    { ms: 2400,
-      cue: 'Очистить крестиком — список вернулся, поле закрылось',
-      run: function () { storyReset(); storySearch('0'); storyClick('.hc-search__clear'); storyClick('.hc-search__close'); } },
-    { ms: 3000,
-      cue: 'Меню «Поставщик»: поиск по подстроке → клик по значению применяет фильтр',
-      run: function () { storySupplierFilter('маг', 'Магнит'); } },
-    { ms: 2800,
-      cue: 'Меню «Сумма»: «Нулевая сумма» — только нулевые документы',
-      run: function () { storySumFilter({ zero: true }); } },
-    { ms: 2800,
-      cue: 'Меню «Сумма»: От = 5 000 — суммы от 5 000',
-      run: function () { storySumFilter({ from: '5 000' }); } },
-    { ms: 3200,
-      cue: 'Поиск «лосось» + поставщик + сумма — отбор по И',
-      run: function () { storyCombined(); } },
-    { ms: 2600,
-      cue: 'Пустой результат — «По запросу ничего не найдено»',
-      run: function () { storyReset(); storySearch('абракадабра'); } }
-  ];
+  var story = { on: false, i: 0, timer: null, paused: true, stepId: 0, stepRun: false, id: 'story-search' };
+  /* Экраны story по ролям — по экрану на сценарий Бухгалтера сети: story-pos | story-zero |
+     story-supplier | story-sum | story-combo | story-empty. «как будет» — на новом функционале
+     прототипа; сценарии «как было» (текущий интерфейс) в прогон не входят. */
+  var STORY = {
+    'story-search': {
+      role: 'Бухгалтер', title: 'Найти документ в списке',
+      goal: 'найти документ по товару, поставщику или сумме, не перебирая список',
+      steps: [
+        /* PB-8598, PB-8596, PB-8576 */
+        { ms: 2600, cue: 'Поиск «лосось» — список отфильтрован по составу позиций',
+          run: function () { storyReset(); storySearch('лосось'); } },
+        { ms: 2400, cue: 'Очистить крестиком — список вернулся, поле закрылось',
+          run: function () { storyReset(); storySearch('лосось'); storyClick('.hc-search__clear'); storyClick('.hc-search__close'); } },
+        { ms: 2600, cue: 'Поиск «0» — только документы с нулевой суммой',
+          run: function () { storyReset(); storySearch('0'); } },
+        { ms: 2800, cue: 'Меню «Сумма»: «Нулевая сумма» — только нулевые документы',
+          run: function () { storySumFilter({ zero: true }); } },
+        { ms: 3000, cue: 'Меню «Поставщик»: поиск по подстроке → клик по значению применяет фильтр',
+          run: function () { storySupplierFilter('маг', 'Магнит'); } },
+        { ms: 2800, cue: 'Меню «Сумма»: От = 5 000 — суммы от 5 000',
+          run: function () { storySumFilter({ from: '5 000' }); } },
+        { ms: 3200, cue: 'Поиск «лосось» + поставщик + сумма — отбор по И',
+          run: function () { storyCombined(); } },
+        { ms: 2600, cue: 'Пустой результат — «По запросу ничего не найдено»',
+          run: function () { storyReset(); storySearch('абракадабра'); } }
+      ]
+    }
+  };
+  var STORY_DEFAULT = 'story-search';
+  function storyById(id) { return STORY[id] || STORY[STORY_DEFAULT]; }
+  function storySteps() { return storyById(story.id).steps; }
 
   function storyRail() { return document.querySelector('.mp-rail'); }
 
@@ -3280,14 +3291,16 @@ function bindDialogs() {
       document.body.insertBefore(wrap, document.body.firstChild);
       moved = true;
     }
-    rail.innerHTML = STORY_STEPS.map(function (s, i) {
+    var railHtml = [];
+    storySteps().forEach(function (s, i) {
       var on = i === story.i;
       var cls = 'mp-rail__item' + (i < story.i ? ' is-done' : '') + (on ? ' is-on' : '');
-      return '<button type="button" class="' + cls + '" data-story-step="' + i + '"' + (on ? ' aria-current="step"' : '') + '>' +
+      railHtml.push('<button type="button" class="' + cls + '" data-story-step="' + i + '"' + (on ? ' aria-current="step"' : '') + '>' +
         '<span class="mp-rail__dot" aria-hidden="true"></span>' +
         '<span class="mp-rail__num">' + (i + 1) + '</span>' +
-        '<span>' + s.cue + '</span></button>';
-    }).join('');
+        '<span>' + s.cue + '</span></button>');
+    });
+    rail.innerHTML = railHtml.join('');
     syncRailNav();
     /* пересчитываем кадр и границы макета всегда: шапка ревью может перенестись на две строки
        уже после вставки строки пунктов — тогда верх макета меняется */
@@ -3363,7 +3376,7 @@ function bindDialogs() {
 
   function runStoryStep(i, instant) {
     story.i = i;
-    var s = STORY_STEPS[i];
+    var s = storySteps()[i];
     if (!s) return;
     story.stepId++;
     story.stepRun = true;
@@ -3379,8 +3392,9 @@ function bindDialogs() {
     story.timer = null;
     story.paused = true;
     story.stepId++;
+    var steps = storySteps();
     for (var k = 0; k <= i; k++) {
-      try { if (STORY_STEPS[k] && STORY_STEPS[k].run) STORY_STEPS[k].run(true); } catch (err) {}
+      try { if (steps[k] && steps[k].run) steps[k].run(true); } catch (err) {}
     }
     story.i = i;
     renderStoryUi();
@@ -3390,9 +3404,10 @@ function bindDialogs() {
   function nextStory() {
     story.timer = null;
     if (!story.on || story.paused) return;
-    var next = (story.i + 1) % STORY_STEPS.length;
+    var steps = storySteps();
+    var next = (story.i + 1) % steps.length;
     runStoryStep(next, false);
-    story.timer = setTimeout(nextStory, STORY_STEPS[next].ms || 3000);
+    story.timer = setTimeout(nextStory, steps[next].ms || 3000);
   }
 
   function storyControl(action) {
@@ -3415,9 +3430,10 @@ function bindDialogs() {
     ensureStoryControls();
   }
 
-  function startStory() {
+  function startStory(id) {
     stopStory();
     story.on = true;
+    story.id = STORY[id] ? id : STORY_DEFAULT;
     story.paused = true;
     story.i = 0;
     document.body.classList.add('mp-story');
@@ -3441,7 +3457,6 @@ function bindDialogs() {
     var p = storyRail();
     var r = w || p;
     if (r && r.parentNode) { r.parentNode.removeChild(r); syncPanelTop(); }
-
     var b = document.querySelector('.dsr-bar .mp-showbar'); if (b && b.parentNode) b.parentNode.removeChild(b);
   }
 
@@ -3757,7 +3772,7 @@ function bindDialogs() {
     fitQuickFields();
     buildPanelFilters();
     /* без ?state=… открывается экран 1 «Список документов» (state=default) */
-    var initial = pendingState || (location.search.match(/[?&]state=([a-z]+)/) || [])[1] || window.__mpDefaultState || 'default';
+    var initial = pendingState || (location.search.match(/[?&]state=([a-z0-9-]+)/) || [])[1] || window.__mpDefaultState || 'default';
     applyState(initial);
     /* как в исходном прототипе после переноса страницы в кадр: поле поиска открыто, но фокус не в нём */
     if (document.activeElement && document.activeElement.classList.contains('hc-search__input')) document.activeElement.blur();

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 388 240" width="388" height="240" fill="none" aria-hidden="true">
+  <!-- Пустое состояние списка документов (экран 9 «По запросу ничего не найдено»):
+       стиль иллюстраций ДС — обводка #468CEE, мягкие подложки #EDF1FD, светлые линии #C6D8FE -->
+  <ellipse cx="74" cy="116" rx="62" ry="56" fill="#EDF1FD"/>
+  <ellipse cx="318" cy="140" rx="54" ry="50" fill="#EDF1FD"/>
+
+  <!-- лист позади -->
+  <rect x="118" y="58" width="124" height="156" rx="16" transform="rotate(-7 180 136)" fill="#FFFFFF" stroke="#C6D8FE" stroke-width="6"/>
+
+  <!-- лист документа -->
+  <path d="M158 32h78l34 34v114a16 16 0 0 1-16 16H158a16 16 0 0 1-16-16V48a16 16 0 0 1 16-16Z" fill="#FFFFFF" stroke="#468CEE" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M236 32v20a14 14 0 0 0 14 14h20" stroke="#468CEE" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M160 106h64M160 128h44M160 150h30" stroke="#C6D8FE" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- лупа: в линзе пусто (чёрточка), ручка вниз-вправо -->
+  <circle cx="252" cy="166" r="42" fill="#FFFFFF" stroke="#468CEE" stroke-width="7"/>
+  <path d="M240 166h24" stroke="#468CEE" stroke-width="7" stroke-linecap="round"/>
+  <path d="M282 196l24 24" stroke="#468CEE" stroke-width="11" stroke-linecap="round"/>
+
+  <!-- круг с иконкой поиска -->
+  <circle cx="76" cy="102" r="38" fill="#FFFFFF" stroke="#468CEE" stroke-width="7"/>
+  <circle cx="70" cy="96" r="13" stroke="#468CEE" stroke-width="6"/>
+  <path d="M79 106l11 11" stroke="#468CEE" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- пунктирная связь -->
+  <path d="M106 144c16 24 34 36 58 40" stroke="#468CEE" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 14"/>
+
+  <!-- искорки и точки -->
+  <g fill="#468CEE">
+    <path transform="translate(176 19)" d="M0-12C2-5 5-2 12 0C5 2 2 5 0 12C-2 5-5 2-12 0C-5-2-2-5 0-12Z"/>
+    <path transform="translate(330 61) scale(1.15)" d="M0-12C2-5 5-2 12 0C5 2 2 5 0 12C-2 5-5 2-12 0C-5-2-2-5 0-12Z"/>
+    <path transform="translate(54 204) scale(.8)" d="M0-12C2-5 5-2 12 0C5 2 2 5 0 12C-2 5-5 2-12 0C-5-2-2-5 0-12Z"/>
+  </g>
+  <g fill="#C6D8FE">
+    <circle cx="128" cy="24" r="5"/>
+    <circle cx="360" cy="96" r="5"/>
+    <circle cx="316" cy="222" r="5"/>
+    <circle cx="206" cy="220" r="4"/>
+  </g>
+</svg>

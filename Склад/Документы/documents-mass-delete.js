@@ -52,7 +52,7 @@
      фактическое количество, цена. Остальные колонки — нередактируемые. */
   var EDITABLE = { qty: true, fact: true, price: true };
 
-  var state = { rows: [], selected: {}, readonly: false, tab: 'products', dialogOpen: false };
+  var state = { rows: [], selected: {}, readonly: false, tab: 'products', dialogOpen: false, query: '' };
   var screenState = 'default';
   var dialogOpener = null;
   var rowSeq = 6;
@@ -83,6 +83,10 @@
     if (n10 === 1 && n100 !== 11) return 'позиция';
     if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return 'позиции';
     return 'позиций';
+  }
+  /* «Удалена 1 позиция» — согласование глагола при одной позиции; дальше «Удалено N позиции/позиций» */
+  function deletedLabel(n) {
+    return pluralPos(n) === 'позиция' ? 'Удалена ' + n + ' позиция' : 'Удалено ' + n + ' ' + pluralPos(n);
   }
 
   /* ── формат и расчёт ─────────────────────────────────────────────────────
@@ -288,8 +292,19 @@
     }
     return cellText(r, col.key, 0).toLowerCase();
   }
+  /* поиск в шапке карточки (лупа): строка табличной части остаётся, если запрос встречается
+     в любом её поле (позиция, код, артикул, поставщик, склад и т.д.) — как общий поиск журнала */
+  function matchesQuery(r, q) {
+    if (!q) return true;
+    var hay = Object.keys(r).map(function (k) { return r[k]; }).join(' ').toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+  function queryRows() {
+    var q = String(state.query || '').trim().toLowerCase();
+    return q ? state.rows.filter(function (r) { return matchesQuery(r, q); }) : state.rows.slice();
+  }
   function patRows() {
-    var rows = state.rows.slice();
+    var rows = queryRows();
     if (!PAT.sort) return rows;
     var col = null;
     PAT.cols.forEach(function (c) { if (c.key === PAT.sort.key) col = c; });
@@ -489,10 +504,19 @@
     tb.innerHTML = '';
     var rows = patRows();
     if (!rows.length) {
-      var empty = el('div', 'ds-table-content-row is-last');
-      var c = el('div', 'ds-table-content-cell mp-empty-cell');
-      c.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text', 'Добавьте продукты'));
-      empty.appendChild(c);
+      /* пустое состояние — как в documents-search (экран 9): иллюстрация + текст по центру */
+      var empty = el('div', 'ds-table-content-row is-last mp-empty-row');
+      var box = el('div', 'mp-empty-state');
+      var pic = document.createElement('img');
+      pic.className = 'mp-empty-state__pic';
+      pic.src = 'assets/empty-search.svg';
+      pic.alt = '';
+      pic.width = 194;
+      pic.height = 120;
+      box.appendChild(pic);
+      var emptyText = String(state.query || '').trim() ? 'По запросу ничего не найдено' : 'Добавьте продукты';
+      box.appendChild(el('span', 'mp-empty-state__text', emptyText));
+      empty.appendChild(box);
       tb.appendChild(empty);
       return;
     }
@@ -513,14 +537,16 @@
   }
   function buildFooter() {
     /* итоги табличной части — фиксированный подвал molecules.documents.totals (профиль card:
-       Сумма (с НДС) · Сумма НДС · Сумма без НДС), как в журнале documents.html */
+       Сумма (с НДС) · Сумма НДС · Сумма без НДС), как в журнале documents.html; считаются по
+       видимым строкам (при поиске — по найденным) */
     var host = document.getElementById('tblFooter');
     if (!host) return;
-    var show = state.rows.length > 0;
+    var rows = queryRows();
+    var show = rows.length > 0;
     host.hidden = !show;
     document.body.classList.toggle('mp-pf-on', show);
     if (!show) return;
-    var tot = calcTotals(state.rows);
+    var tot = calcTotals(rows);
     if (window.DocumentsTotals) window.DocumentsTotals.apply(host, {
       profile: 'card', values: { sumVat: tot.total, vat: tot.vat, noVat: tot.net }
     });
@@ -538,9 +564,10 @@
     { key: 'delete', label: 'Удалить', style: 'negative-filled', primary: true, elId: 'btnDlgConfirm', close: false }
   ];
   function headerInput() {
+    /* состав шапки — из продуктовых правил molecules.documents.header-content: карточка черновика ПН
+       (draft-standard) — стрелка назад, статус, поиск, «Сохранить» / «Провести», меню ⋮ */
     return {
       mode: 'edit', type: 'purchase-invoice', number: '23460', status: 'draft',
-      parts: { arrow: false, subtitle: false, status: true, after: false, search: false, actions: true, menu: false },
       actionOverrides: {
         save: { label: 'Сохранить', style: 'neutral-outlined', domId: 'btnSave', primary: false },
         post: { label: 'Провести', style: 'accent-filled', domId: 'btnPostDoc' }
@@ -604,7 +631,7 @@
     var actions = [];
     if (!showSel) {
       actions.push({
-        key: 'add-product', action: 'add-product', label: '+ Добавить продукт', style: 'neutral-text', priority: 10,
+        key: 'add-product', action: 'add-product', label: '+ Добавить продукт', style: 'neutral-outlined', priority: 10,
         elId: 'btnAddProduct', disabled: state.readonly, title: state.readonly ? READONLY_TIP : ''
       });
     }
@@ -613,7 +640,7 @@
       parts: { title: true, after: false, filters: false, chips: false, selection: true, actions: true },
       actions: actions,
       primaryAction: {
-        key: 'delete', label: 'Удалить', countTemplate: 'Удалить: {n}', style: 'negative-text',
+        key: 'delete', label: 'Удалить', countTemplate: 'Удалить: {n}', style: 'negative-outlined',
         showInDefault: false, allowEmpty: false, attrs: { 'aria-haspopup': 'dialog' }
       },
       ids: {
@@ -682,7 +709,7 @@
     if (host && window.DocumentsAlertDialog) window.DocumentsAlertDialog.close(host, 'confirm');
     dialogOpener = null;
     render();
-    showSnack('Удалено ' + n + ' ' + pluralPos(n), !!story.on);
+    showSnack(deletedLabel(n), !!story.on);
     var add = document.getElementById('btnAddProduct');
     if (add && !add.disabled) { try { add.focus(); } catch (e) {} }
   }
@@ -1090,6 +1117,7 @@
     state.readonly = false;
     state.tab = 'products';
     state.dialogOpen = false;
+    state.query = '';
     rowSeq = 6;
     dialogOpener = null;
     hideSnack();
@@ -1098,7 +1126,7 @@
     if (!fromStory) stopStory();
     screenState = id;
     resetToDefaults();
-    if (id === 'story') { startStory(); return; }
+    if (STORY[id] || id === 'story') { startStory(STORY[id] ? id : STORY_DEFAULT); return; }
     if (id === 'checked' || id === 'confirm') selectUids([1, 2, 3]);
     else if (id === 'allchecked') selectUids([1, 2, 3, 4, 5, 6]);
     else if (id === 'afterdelete') {
@@ -1118,25 +1146,35 @@
      Строка шагов — между шапкой ревью (.dsr-bar) и макетом (.dsr-chrome + #panel), вне макета:
      без фона и рамки; пункт — точка, номер, подпись. Клик по пункту проходит шаги 1…N и встаёт
      на паузу; ▶ в .dsr-bar запускает автопрогон по кругу, ■ — пауза, ↻ — заново. */
-  var story = { on: false, i: 0, timer: null, paused: true };
-  var STORY_STEPS = [
-    { ms: 2400, cue: 'Карточка накладной: 6 позиций',
-      run: function () { storyReset(); } },
-    { ms: 2800, cue: 'Выбор 3 позиций чекбоксами',
-      run: function () { storySelectThree(); } },
-    { ms: 2600, cue: '«Удалить: 3» — диалог подтверждения',
-      run: function () { storyClick('#btnDelete'); } },
-    { ms: 2600, cue: 'Отмена диалога — выбор сохранился',
-      run: function () { storyClick('#btnDlgCancel'); } },
-    { ms: 3200, cue: '«Удалить» — 3 позиции удалены, снекбар',
-      run: function () { storyClick('#btnDelete'); storyClick('#btnDlgConfirm'); } },
-    { ms: 2600, cue: 'Выбрать оставшиеся 3 позиции',
-      run: function () { storySelectRest(); } },
-    { ms: 2600, cue: '«Удалить: 3» — диалог',
-      run: function () { storyClick('#btnDelete'); } },
-    { ms: 3200, cue: '«Удалить» — таблица пустая',
-      run: function () { storyClick('#btnDlgConfirm'); } }
-  ];
+  var story = { on: false, i: 0, timer: null, paused: true, id: 'story-delete' };
+  /* Экраны story по ролям — сценарий Бухгалтера сети (PB-8594): убрать лишние позиции накладной. */
+  var STORY = {
+    'story-delete': {
+      role: 'Бухгалтер', title: 'Удалить лишние позиции накладной',
+      goal: 'убрать лишние позиции, не удаляя по одной',
+      steps: [
+        { ms: 2400, cue: 'Карточка накладной: 6 позиций',
+          run: function () { storyReset(); } },
+        { ms: 2800, cue: 'Выбор 3 позиций чекбоксами',
+          run: function () { storySelectThree(); } },
+        { ms: 2600, cue: '«Удалить: 3» — диалог подтверждения',
+          run: function () { storyClick('#btnDelete'); } },
+        { ms: 2600, cue: 'Отмена диалога — выбор сохранился',
+          run: function () { storyClick('#btnDlgCancel'); } },
+        { ms: 3200, cue: '«Удалить» — 3 позиции удалены, снекбар',
+          run: function () { storyClick('#btnDelete'); storyClick('#btnDlgConfirm'); } },
+        { ms: 2600, cue: 'Выбрать оставшиеся 3 позиции',
+          run: function () { storySelectRest(); } },
+        { ms: 2600, cue: '«Удалить: 3» — диалог',
+          run: function () { storyClick('#btnDelete'); } },
+        { ms: 3200, cue: '«Удалить» — таблица пустая',
+          run: function () { storyClick('#btnDlgConfirm'); } }
+      ]
+    }
+  };
+  var STORY_DEFAULT = 'story-delete';
+  function storyById(id) { return STORY[id] || STORY[STORY_DEFAULT]; }
+  function storySteps() { return storyById(story.id).steps; }
   function storyClick(sel) { var e = document.querySelector(sel); if (e) e.click(); }
   function storyReset() { applyState('default', true); }
   function storySelectThree() {
@@ -1222,14 +1260,16 @@
     } else if (wrap.parentNode !== document.body) {
       document.body.insertBefore(wrap, document.body.firstChild);
     }
-    rail.innerHTML = STORY_STEPS.map(function (s, i) {
+    var railHtml = [];
+    storySteps().forEach(function (s, i) {
       var on = i === story.i;
       var cls = 'mp-rail__item' + (i < story.i ? ' is-done' : '') + (on ? ' is-on' : '');
-      return '<button type="button" class="' + cls + '" data-story-step="' + i + '"' + (on ? ' aria-current="step"' : '') + '>' +
+      railHtml.push('<button type="button" class="' + cls + '" data-story-step="' + i + '"' + (on ? ' aria-current="step"' : '') + '>' +
         '<span class="mp-rail__dot" aria-hidden="true"></span>' +
         '<span class="mp-rail__num">' + (i + 1) + '</span>' +
-        '<span>' + s.cue + '</span></button>';
-    }).join('');
+        '<span>' + s.cue + '</span></button>');
+    });
+    rail.innerHTML = railHtml.join('');
     syncRailNav();
     syncPanelTop();
   }
@@ -1282,7 +1322,7 @@
   }
   function runStoryStep(i, instant) {
     story.i = i;
-    var s = STORY_STEPS[i];
+    var s = storySteps()[i];
     if (!s) return;
     try { if (s.run) s.run(!!instant); } catch (err) {}
     renderStoryUi();
@@ -1292,8 +1332,9 @@
     if (story.timer) clearTimeout(story.timer);
     story.timer = null;
     story.paused = true;
+    var steps = storySteps();
     for (var k = 0; k <= i; k++) {
-      try { if (STORY_STEPS[k] && STORY_STEPS[k].run) STORY_STEPS[k].run(true); } catch (err) {}
+      try { if (steps[k] && steps[k].run) steps[k].run(true); } catch (err) {}
     }
     story.i = i;
     renderStoryUi();
@@ -1301,9 +1342,10 @@
   function nextStory() {
     story.timer = null;
     if (!story.on || story.paused) return;
-    var next = (story.i + 1) % STORY_STEPS.length;
+    var steps = storySteps();
+    var next = (story.i + 1) % steps.length;
     runStoryStep(next, false);
-    story.timer = setTimeout(nextStory, STORY_STEPS[next].ms || 3000);
+    story.timer = setTimeout(nextStory, steps[next].ms || 3000);
   }
   function storyControl(action) {
     if (!story.on) return;
@@ -1324,9 +1366,10 @@
     }
     ensureStoryControls();
   }
-  function startStory() {
+  function startStory(id) {
     stopStory();
     story.on = true;
+    story.id = STORY[id] ? id : STORY_DEFAULT;
     story.paused = true;
     story.i = 0;
     document.body.classList.add('mp-story');
@@ -1475,6 +1518,24 @@
 
   var booted = false;
   function bindBlocks() {
+    var headerHost = document.getElementById('docHeader');
+    if (headerHost) {
+      headerHost.addEventListener('documents-header-action', function (e) {
+        var a = e.detail && e.detail.action;
+        /* стрелка назад — внутри этого же прототипа: экран 1 «Карточка ПН — 6 позиций»
+           (исходное состояние, без выбора и поиска); на другие файлы не уводим */
+        if (a === 'back') {
+          if (window.DSReview && typeof window.DSReview.setState === 'function') window.DSReview.setState('default');
+          else applyState('default');
+        }
+      });
+      headerHost.addEventListener('header-content-search', function (e) {
+        state.query = (e.detail && (e.detail.value || '')) || '';
+        state.selected = {};
+        flushEdit();
+        render();
+      });
+    }
     var tabsHost = document.getElementById('docTabs');
     if (tabsHost) tabsHost.addEventListener('documents-tabs-change', function (e) {
       switchTab(e.detail && e.detail.id);
@@ -1514,7 +1575,7 @@
     applyDialog();
     bindBlocks();
     /* без ?state=… — экран 1 «Карточка накладной: 6 позиций» (state=default) */
-    var initial = (location.search.match(/[?&]state=([a-z]+)/) || [])[1] || window.__mpDefaultState || 'default';
+    var initial = (location.search.match(/[?&]state=([a-z0-9-]+)/) || [])[1] || window.__mpDefaultState || 'default';
     applyState(initial);
     syncPanelTop();
     [0, 120, 400, 1000].forEach(function (t) { setTimeout(syncPanelTop, t); });

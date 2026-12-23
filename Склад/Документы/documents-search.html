@@ -23,7 +23,7 @@
   Данные строк — из базы (26 документов активной вкладки), суммы строк сохранены.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=4" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.range-filter,organisms.base.right-panel" defer></script>
+<script src="../../../Design-System/connect.js?v=22" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.range-filter,organisms.base.right-panel" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -47,6 +47,16 @@
   .mp-tbl .ds-table-content-row { width: 100%; }
   .mp-tbl .ds-table-content-cell { align-items: flex-start; }
   .mp-tbl .ds-table-content-row:not(.is-last) { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  /* пустое состояние списка (9-й экран) — по макету «Документы-ЭДО» (Figma 40000314-78772):
+     иллюстрация 194×120 + текст по центру; размер текста 16 (Body M 16/24), поля 48/16/48 и шаг 24 — заказчик 22.12.2026 */
+  .mp-tbl .mp-empty-row:hover { background: var(--ds-color-table-row-content-default-background, #ffffff); }
+  /* у пустого состояния нет нижней границы строки (fixes.css рисует border-bottom всем строкам) */
+  .mp-tbl .ds-table-content-row.mp-empty-row { border-bottom: 0; }
+  .mp-empty-state { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-6x, 24px);
+    padding: calc(var(--ds-space-6x, 24px) * 2) var(--ds-space-4x, 16px); box-sizing: border-box; }
+  .mp-empty-state__pic { width: 194px; height: 120px; display: block; }
+  .mp-empty-state__text { max-width: 720px; text-align: center; font: var(--ds-font-body-m-16-normal-regular);
+    color: var(--ds-color-text-secondary, #616161); }
   /* адаптивные колонки: длинный текст обрезается многоточием, а не вылезает в соседнюю */
   .mp-tbl .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
   .mp-tbl .ds-table-content-cell .ds-text-ui { min-width: 0; max-width: 100%; }
@@ -94,6 +104,8 @@
   /* в раскладке «фильтры в шапке таблицы» чипсы применённых фильтров остаются в полосе и в режиме выделения */
   #tblBar.tha--selection > .tha__left > .tha__chips { display: flex; }
   .c-actions { flex: 0 0 52px; width: 52px; justify-content: center; align-items: center; }
+  /* иконка ⋮ в колонке действий — по центру ячейки по вертикали (правило ДС) */
+  .mp-tbl .ds-table-content-cell.c-actions { align-items: center; justify-content: center; }
   .mp-tbl .ds-table-content-cell.c-sum { justify-content: flex-end; }
   .mp-tbl .ds-table-content-cell.c-num { justify-content: flex-start; }
   .mp-tbl .ds-table-header-cell.c-sum { justify-content: flex-end; }
@@ -426,6 +438,8 @@
   .mp-tbl .mp-frow .ds-table-content-cell.mp-frow__cell--input { cursor: text; }
   /* закреплённая колонка действий второго ряда — белая, как строка, без скруглений */
   .mp-tbl.is-sticky-actions .mp-frow .ds-table-content-cell.c-actions { background: var(--ds-color-table-row-content-default-background, #ffffff); border-radius: 0; }
+  /* ховер строки фильтров: закреплённая ячейка действий тоже подсвечивается (строка — header-row, правило .ds-table-content-row:hover на неё не действует) */
+  .mp-tbl.is-sticky-actions .mp-frow:hover .ds-table-content-cell.c-actions { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
   .mp-frow .ds-element-form-field__input-cell { flex: 1 1 auto; min-width: 0; width: 100%; height: 100%; box-sizing: border-box; }
   .mp-frow__input { flex: 1 1 auto; min-width: 0; align-self: stretch; border: 0; outline: none; background: transparent; padding: 0; margin: 0;
     font-family: var(--ds-font-family, Roboto, sans-serif);
@@ -500,6 +514,7 @@
   .mp-check-hint[hidden] { display: none !important; }
   .mp-check-hint .ds-hint-content__text { white-space: normal; overflow-wrap: break-word; }
   .mp-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -538,6 +553,154 @@
     <div class="ds-table-header-row mp-frow" id="tfRow" role="row" hidden></div>
     <div id="tbody"></div>
   </div>
+
+  <!-- экран 12 «Что сделано»: агрегатор описаний экранов (проблема → решение) в расширенной форме;
+       состояние ?state=summary, показывается классом body.mp-summary, прокручивается сама колонка -->
+  <section id="protoSummary" hidden aria-labelledby="protoSummaryTitle">
+    <section class="ds-card ds-card--outlined">
+      <div class="ds-card__header">
+        <h1 class="ds-card__title" id="protoSummaryTitle">Что сделано в прототипе</h1>
+        <div class="ds-card__label-down">Склад · Документы — поиск и фильтры</div>
+      </div>
+      <div class="ds-card__content">
+        <p class="ds-text-body-m-16-normal-regular mp-summary__lead">Прототип решает проблемы поиска и фильтрации в списке документов. Ниже — что было и что сделано: описания экранов «проблема → решение», собранные вместе и дополненные техническими требованиями к поиску и фильтрам.</p>
+      </div>
+    </section>
+
+    <section class="ds-card ds-card--outlined">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Что было и что сделано</h2>
+      </div>
+      <div class="ds-card__content">
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>В списке пропало общее поле поиска, а фильтры работают только по одному столбцу — документы приходится искать перебором</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Вернули поиск в шапку: иконка раскрывает общее поле. В шапке таблицы у столбцов — иконки фильтра. Один запрос ищет сразу по всем полям строки: тип, номер, дата, поставщик, получатель/склад, «Со склада», «На склад», расходный счёт, счёт выручки, концепция, статус, признак ЭДО, сумма и состав документа.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=default" data-go-state="default">Экран 1 — список документов, поиск свёрнут</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>Документ нельзя было найти по входящей позиции, не открывая документы подряд — состава документа в списке не видно</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Общий поиск ищет по составу позиций документа («Товары», «Продукты», «Услуги», «Ингредиенты»): запрос «лосось» оставляет документы, в составе которых есть эта позиция. Отдельный столбец «Доп. инфо» не нужен.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=search" data-go-state="search">Экран 2 — поиск по составу «лосось»</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>Накладные с нулевой суммой — ошибка учёта, но найти их перебором сложно</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Поиск понимает числа: запрос «0» оставляет только документы с нулевой суммой. Многозначные числа ищут сумму, номер и дату; «1 230» равно «1230», дробь — через запятую, знак «₽» игнорируется.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=searchzero" data-go-state="searchzero">Экран 3 — поиск по сумме «0»</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>В меню фильтра длинного списка трудно найти нужное значение</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">В меню фильтра сверху поле «Поиск»: подстрока оставляет только найденные значения, чекбоксы скрываются — клик по значению сразу применяет фильтр колонки; очистил поиск — вернулся мультивыбор с чекбоксами.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=colfilter" data-go-state="colfilter">Экран 4 — меню фильтра «Поставщик»</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>Нужно отбирать документы по диапазону суммы, а не по одному значению столбца</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">В меню колонки «Сумма» — поля «От» и «До» и чекбокс «Нулевая сумма», внизу «Сбросить» и «Применить». Границы включаются; если «От» больше «До», поле подсвечивается ошибкой с подсказкой «Больше „До“» и фильтр не применяется.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=sumfilter" data-go-state="sumfilter">Экран 5 — меню фильтра «Сумма»</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>Документы с нулевой суммой нужно быстро отделить от остальных</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Чекбокс «Нулевая сумма» блокирует и очищает поля «От» / «До» и показывает только документы с суммой 0; активный фильтр — чип «Сумма: Нулевая» над таблицей, крестик чипа снимает фильтр.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=sumzero" data-go-state="sumzero">Экран 6 — фильтр «Нулевая сумма»</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>Нужно видеть документы не меньше заданной суммы</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Заполненное поле «От» оставляет суммы не меньше значения, граница включается; активный фильтр — чип «Сумма: от 5 000».</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=sumrange" data-go-state="sumrange">Экран 7 — фильтр «Сумма» от 5 000</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>Поиск, фильтры колонок и диапазон суммы должны работать вместе, а не по очереди</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Все условия складываются по И: активные фильтры видны точками на иконках и чипами «Поставщик: 1», «Сумма: от 1 000» в полосе над таблицей; каждый снимается независимо.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=combined" data-go-state="combined">Экран 8 — поиск + поставщик + сумма</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>При запросе без совпадений список должен явно показывать пустой результат</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">В таблице — иллюстрация (лист документа + лупа) и под ней текст по центру: «По запросу ничего не найдено», «Документов по выбранным фильтрам не найдено», «Документов по запросу и выбранным фильтрам не найдено»; для вкладки «Удалённые» — свои варианты.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=empty" data-go-state="empty">Экран 9 — нет результатов</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>Фильтр по столбцу спрятан в меню под иконкой: чтобы найти значение, нужно открыть меню, ввести запрос и выбрать его</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Двойная шапка таблицы: второй ряд — строка поиска по столбцам прямо в таблице. Клик по ячейке открывает поле поиска по этому столбцу; запрос очищается крестиком или Esc; у «ЭДО» поиска нет; поиск по столбцам складывается с остальными фильтрами по И.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=rowfilter" data-go-state="rowfilter">Экран 10 — поиск по столбцу в строке таблицы</a></p>
+        </div>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>Сценарии поиска и фильтров нужно проверять на живом интерфейсе</h3>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Добавлен прогон 8 сценариев по шагам: «лосось», «0», очистка, фильтр поставщика, нулевая сумма, «От» 5 000, комбинация поиска и фильтров, пустой результат. Управление: строка пунктов, ▶ / ■ / ↻; клик по пункту проходит шаги 1…N.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=story-search" data-go-state="story-search">Экран 11 — сценарий: Бухгалтер ищет документ в списке</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-card ds-card--outlined">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Запросы, которые работают</h2>
+        <div class="ds-card__label-down">Проверено на данных прототипа</div>
+      </div>
+      <div class="ds-card__content">
+        <ul class="mp-summary__list ds-text-body-s-14-normal-regular">
+          <li>по составу документа: «лосось», «Coca-cola», «Американо», «Апельсиновый сок»;</li>
+          <li>по сумме: «0» — нулевые суммы, «5 000» или «5000», «0,55»;</li>
+          <li>по номеру и дате: «510265», «08.05.2026»;</li>
+          <li>по поставщику, складу и получателю: «Магнит», «Склад Авроры_211», «vp26»;</li>
+          <li>по типу и статусу: «Приходная накладная» или «приход», «Черновик», «Проведён»;</li>
+          <li>по концепции и счетам: «Закупщик БИКО», «Бесплатная еда сотрудников», «Торговая выручка»;</li>
+          <li>по признаку ЭДО: «ЭДО»;</li>
+          <li>несколько слов по И: «лосось Магнит»;</li>
+          <li>пустой результат: «абракадабра» → «По запросу ничего не найдено».</li>
+        </ul>
+        <div class="mp-summary__block">
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h">Отдельно — в фильтрах и поиске по столбцу</h3>
+          <ul class="mp-summary__list ds-text-body-s-14-normal-regular">
+            <li>меню фильтра «Поставщик»: «маг» находит «Магнит», «склад» — значения с «склад»; клик по значению применяет фильтр;</li>
+            <li>строка поиска по столбцу «Тип документа»: «приход» оставляет приходные накладные;</li>
+            <li>фильтр «Сумма»: «От» = 5 000 и чекбокс «Нулевая сумма».</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-card ds-card--outlined">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Технические требования к поиску</h2>
+      </div>
+      <div class="ds-card__content">
+        <ul class="mp-summary__list ds-text-body-s-14-normal-regular">
+          <li>Один запрос — по всем полям строки и составу документа, без выбора поля; работает во всех типах документов, не только в приходных накладных; в пределах активной вкладки (Активные / Удалённые).</li>
+          <li>Регистр не важен, «ё» = «е»; поиск по подстроке, а не по точному слову; несколько слов — по И, слова могут найтись в разных полях.</li>
+          <li>Числа: одна цифра — точное равенство сумме или номеру (поэтому «0» находит только нулевые суммы); многозначное число — точное значение или подстрока суммы, номера, даты; пробелы в тысячах склеиваются, дробь — через запятую, «₽» игнорируется.</li>
+          <li>Пустой запрос — все документы; пустой результат — явное сообщение; при смене поиска или фильтра выбор строк сбрасывается; при смене экрана поиск и фильтры сбрасываются.</li>
+          <li>На время проведения документов поле поиска, фильтры и чекбоксы заблокированы.</li>
+          <li>Клавиатура и доступность: поле поиска — Tab, ввод, Escape, крестик; меню — Tab / Пробел, стрелки ↑/↓; ARIA-подписи полей и статус «Найдено документов: N» в live-region.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="ds-card ds-card--outlined">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Роли и сценарии</h2>
+        <div class="ds-card__label-down">Бухгалтер</div>
+      </div>
+      <div class="ds-card__content">
+        <ul class="mp-summary__list ds-text-body-s-14-normal-regular">
+          <li>Бухгалтер · сценарий «Найти документ в списке»: поиск по позиции — <a class="mp-summary__link" href="?state=search" data-go-state="search">экран 2 «лосось»</a>; нулевые суммы — <a class="mp-summary__link" href="?state=searchzero" data-go-state="searchzero">экран 3 «0»</a>, меню «Сумма» → <a class="mp-summary__link" href="?state=sumzero" data-go-state="sumzero">экран 6 «Нулевая сумма»</a>.</li>
+          <li>Отбор по поставщику: <a class="mp-summary__link" href="?state=colfilter" data-go-state="colfilter">экран 4</a> → «маг» → «Магнит»; по сумме: <a class="mp-summary__link" href="?state=sumrange" data-go-state="sumrange">экран 7</a> «От» = 5 000.</li>
+          <li>Несколько условий сразу: <a class="mp-summary__link" href="?state=combined" data-go-state="combined">экран 8</a>; пустой результат — <a class="mp-summary__link" href="?state=empty" data-go-state="empty">экран 9</a>. Прогон целиком — <a class="mp-summary__link" href="?state=story-search" data-go-state="story-search">экран 11 «Сценарий: Бухгалтер — найти документ в списке»</a>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="ds-card ds-card--outlined">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Данные и договорённости</h2>
+      </div>
+      <div class="ds-card__content">
+        <ul class="mp-summary__list ds-text-body-s-14-normal-regular">
+          <li>Данные: 26 документов активной вкладки; тип, номер, дата, сумма и статус — из API раздела, поставщик, получатель и концепция — как в таблице.</li>
+          <li>В трёх документах (510265, 510044, 510154) добавлена позиция «Лосось» — под сценарий поиска по составу; суммы строк и число документов не менялись.</li>
+          <li>Колонку «Доп. инфо» не добавляем: сценарий поиска документа по входящей позиции закрывает поиск по составу.</li>
+        </ul>
+      </div>
+    </section>
+  </section>
 
   </div>
 
@@ -595,7 +758,8 @@
 <div id="sumMenu" data-ds-block="organisms.base.range-filter"></div>
 
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-search.js?v=13"></script>
-<script src="../../../Design-System/components-web/guide/comments.js?v=13" data-page="proto/Склад/Документы/documents-search.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
+<script src="documents-search.js?v=25"></script>
+<script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-search.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
+  <script src="../../_prototype/measure.js"></script>
 </body>
 </html>

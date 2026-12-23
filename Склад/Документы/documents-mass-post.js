@@ -1,4 +1,4 @@
-/* Документы · массовое проведение черновиков — поведение прототипа.
+/* Документы · массовое проведение документов — поведение прототипа.
    Состояния: ?state=plus|default|colfilter|progress|progressbar|summary|empty|norights|story
    и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 (function () {
@@ -94,8 +94,10 @@
   var screenState = 'default';
   var willPost = [];
   var cannot = [];
-  /* выбранные чекбоксами документы: { номер: true } — только черновики текущего видимого списка */
+  /* выбранные чекбоксами документы: { _uid: true } — любые строки текущего видимого списка;
+     lastCheckedUid — опора Shift-диапазона (последний чекбокс, отмеченный одиночным кликом/диапазоном) */
   var selectedIds = {};
+  var lastCheckedUid = null;
   var activeTab = 'active';
 
   var $ = function (s) { return document.querySelector(s); };
@@ -201,9 +203,10 @@
      документы просто не проводятся второй раз — это не ошибка; черновики инвентаризаций проводятся
      как обычные черновики. Удалённые документы массово не проводятся */
   function checkable(d) { return !d.deleted; }
-  /* документ, участвующий в массовом проведении: черновик, кроме заблокированных в ЭДО
-     (про ЭДО уведомления нет — такие документы просто не проводятся) */
-  function postCandidate(d) { return !d.deleted && d.st === 'draft' && !d.edo; }
+  /* документ, участвующий в массовом проведении: любой не проведённый, кроме заблокированных в ЭДО
+     (v37: любые типы и статусы; уже проведённые выбираются, но повторно не проводятся; про ЭДО)
+     уведомления нет — такие документы просто не проводятся) */
+  function postCandidate(d) { return !d.deleted && d.st !== 'posted' && !d.edo; }
   /* причина, по которой чекбокс строки неактивен (только удалённые) */
   function checkDisabledReason(d) {
     if (d.deleted) return 'Удалённый документ массово не проводится';
@@ -217,20 +220,43 @@
   function selectedCount() { return selectedDocs().length; }
   /* выбор — только ручной: фильтр, поиск и смена экрана строки лишь отбирают, чекбоксы сами ничего не
      отмечают. Смена отбора, поиск, переключение экрана и конец прогона сбрасывают отметки */
-  function clearSelection() { selectedIds = {}; }
+  function clearSelection() { selectedIds = {}; lastCheckedUid = null; }
   /* отметить все доступные документы видимого списка — действие чекбокса в шапке */
   function selectAllDocs() {
     visible().forEach(function (d) { if (checkable(d)) selectedIds[d._uid] = true; });
   }
-  /* выбранные документы, которые реально уйдут в проведение: черновик с правом и без блокирующих ошибок */
+  /* Shift-диапазон по видимому порядку строк таблицы: все доступные строки от anchor до target
+     включительно становятся отмечены. Возвращает false, если опоры уже нет в текущей выдаче. */
+  function selectRangeByUids(anchorUid, targetUid) {
+    var rows = document.querySelectorAll('#tbody .ds-table-content-row[data-uid]');
+    var uids = [];
+    for (var i = 0; i < rows.length; i++) uids.push(rows[i].getAttribute('data-uid'));
+    var a = uids.indexOf(String(anchorUid));
+    var b = uids.indexOf(String(targetUid));
+    if (a < 0 || b < 0) return false;
+    if (a > b) { var t = a; a = b; b = t; }
+    for (var j = a; j <= b; j++) {
+      var inp = document.querySelector('#tbody input[data-check-id="' + uids[j] + '"]');
+      if (inp && !inp.disabled) selectedIds[uids[j]] = true;
+    }
+    return true;
+  }
+  /* выбранные документы, которые реально уйдут в проведение: не проведённые, с правом и без блокирующих ошибок */
   function selectedPostable() {
     return selectedDocs().filter(function (d) { return postCandidate(d) && !d.noright && !d.block; }).sort(byOrder);
   }
-  /* выбранные черновики, которые не будут проведены до запуска: нет права, блокирующая проверка */
+  /* выбранные документы, которые не будут проведены до запуска: нет права, блокирующая проверка */
   function selectedBlocked() {
     return selectedDocs().filter(function (d) { return postCandidate(d) && (d.noright || d.block); });
   }
-  function counter() { return selectedCount(); }
+  /* «Провести: M» (v37, сценарий 5) — сколько выбранных документов будет проведено сейчас:
+     за вычетом уже проведённых, ЭДО и заблокированных до запуска. Это НЕ «Выбрано: N».
+     Во время прогона число заморожено: runBatch (реальный прогон) или willPost (демо-кадр).
+     Принятая трактовка противоречия v37 — см. TZ-documents-common.md §4.1. */
+  function counter() {
+    if (runActive) return runBatch ? runBatch.length : willPost.length;
+    return selectedPostable().length;
+  }
 
   /* порядок проведения (постановка п.9): сначала складские движения, потом услуги; внутри — по дате */
   function dateKey(v) {
@@ -238,6 +264,8 @@
     return p.length === 3 ? p[2] + p[1] + p[0] : '';
   }
   function byOrder(a, b) {
+    /* v37: инвентаризации — последними, по дате; внутри остальных — складские движения, затем услуги */
+    if (!!a.inv !== !!b.inv) return a.inv ? 1 : -1;
     if (a.o !== b.o) return a.o - b.o;
     var ka = dateKey(a.d), kb = dateKey(b.d);
     return ka < kb ? -1 : (ka > kb ? 1 : 0);
@@ -507,6 +535,7 @@
     inp.addEventListener('change', function () {
       if (runActive) { inp.checked = all; inp.indeterminate = sel > 0 && sel < dr.length; return; }
       var on = inp.checked;
+      lastCheckedUid = null;
       selectableDocs().forEach(function (d) { if (on) selectedIds[d._uid] = true; else delete selectedIds[d._uid]; });
       render();
       var again = document.getElementById('checkAll');
@@ -934,7 +963,7 @@
       host.appendChild(chip);
       any = true;
     });
-    host.hidden = !any || counter() > 0;
+    host.hidden = !any || selectedCount() > 0;
   }
   function colFilterActive(key) {
     var kinds = CF_COLS[key] || [];
@@ -971,25 +1000,26 @@
     render();
   }
 
-  /* причина, по которой кнопка «Провести: N» недоступна: различаем «ничего не отмечено» и «черновиков нет» */
+  /* причина, по которой кнопка «Провести: M» недоступна: различаем «ничего не отмечено» и «документов нет» */
   function postDisabledReason() {
     if (runActive) return 'Идёт проведение документов';
     if (noRights) return 'Нет права проведения';
-    if (counter() > 0) return '';
+    if (selectedCount() > 0) return '';
     if (visible().some(postCandidate)) return 'Отметьте документы для проведения';
-    return 'Нет черновиков под текущим фильтром';
+    return 'Нет документов для проведения';
   }
   function updateCounters(rows) {
+    var sel = selectedCount();
     var n = counter();
     var btn = $('#btnPost');
     var btnLabel = btn.querySelector('.ds-btn__label');
     if (btnLabel) btnLabel.textContent = 'Провести: ' + n;
-    btn.disabled = n === 0 || noRights || runActive;
+    btn.disabled = sel === 0 || noRights || runActive;
     btn.title = postDisabledReason();
     /* полоса table-header-actions — два варианта, как в организме: вариант 2 показывается ВМЕСТО варианта 1.
        N = 0 — подпись «Фильтры:» и фильтры; кнопки действия нет.
        N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести: N» */
-    var hasSel = n > 0;
+    var hasSel = sel > 0;
     var headerFilter = isHeaderFilter();
     var info = document.getElementById('selInfo');
     if (info) info.hidden = !hasSel;
@@ -1015,11 +1045,11 @@
       else tha.hidden = false;
     }
     var sc = document.getElementById('selCount');
-    if (sc) sc.textContent = n;
+    if (sc) sc.textContent = sel;
     var clr = document.getElementById('btnClearSel');
     if (clr) clr.hidden = !hasSel;
-    /* кнопка проведения показывается только при отмеченных черновиках; при активных фильтрах-чипсах
-       и N = 0 кнопки в полосе нет */
+    /* кнопка проведения показывается при любом выбранном документе (даже если M = 0); при активных
+       фильтрах-чипсах и выборе пусто кнопки в полосе нет */
     btn.hidden = !hasSel;
     setTabLabel('tabActive', 'Активные (' + countVisibleFor(false) + ')');
     setTabLabel('tabDeleted', 'Удалённые (' + countVisibleFor(true) + ')');
@@ -1808,7 +1838,7 @@
   function syncRunButtons() {
     var btnPost = document.getElementById('btnPost');
     if (btnPost) {
-      btnPost.disabled = runActive || noRights || counter() === 0;
+      btnPost.disabled = runActive || noRights || selectedCount() === 0;
       btnPost.title = postDisabledReason();
     }
   }
@@ -1903,7 +1933,7 @@
     if (runProgressMode && setRunProgress(batch.length, batch.length, posted)) {
       setTimeout(hideRunProgress, 900);
     } else {
-      showSnackResult('Проведено ' + posted + ' ' + plural(posted, ['документ', 'документа', 'документов'])
+      showSnackResult((posted === 1 ? 'Проведён 1 документ' : 'Проведено ' + posted + ' ' + plural(posted, ['документ', 'документа', 'документов']))
         + (notDone ? ', не проведено ' + notDone : ''), persist, undefined, notDone ? 'warning' : 'success');
     }
     syncRunButtons();
@@ -2038,7 +2068,7 @@
     document.body.classList.toggle('mp-hdr-filters', isHeaderFilter());
     syncPostButton();
     if (!fromStory) stopStory();
-    if (id === 'story') { startStory(); return; }
+    if (STORY[id] || id === 'story') { startStory(STORY[id] ? id : STORY_DEFAULT); return; }
     cloneData();
     activeTab = 'active';
     syncTabs();
@@ -2048,7 +2078,7 @@
     willPost = [];
     cannot = [];
     clearFilters();
-    /* экран 7 «нет черновиков под фильтром»: показываем список без черновиков — фильтр «Статус: Проведён» */
+    /* экран 7 «нет документов для проведения под фильтром»: показываем проведённые — фильтр «Статус: Проведён» */
     if (id === 'empty') filter.status = ['posted'];
     clearSelection();
     /* демо-состояния прогона, сводки и «без права» показывают пачку из всех документов списка:
@@ -2063,7 +2093,7 @@
     hideRunProgress();
     render();
 
-    if ((id === 'progress' || id === 'progressbar') && counter()) {
+    if ((id === 'progress' || id === 'progressbar') && selectedCount()) {
       /* кадр загрузки: снекбар ДС со счётчиком и полосой, без автозавершения; на время показа
          проведение считается активным — кнопка «Провести: N» недоступна */
       prepareRun();
@@ -2073,7 +2103,7 @@
       willPost.slice(0, shown).forEach(function (d) { d.st = 'posted'; });
       render();
       showSnackLoading(shown, willPost.length, shown);
-    } else if (id === 'summary' && counter()) {
+    } else if (id === 'summary' && selectedCount()) {
       prepareRun();
       var failed = [];
       willPost.forEach(function (d) {
@@ -2278,44 +2308,46 @@
      она отдельно встаёт между шапкой страницы (.dsr-bar) и самим макетом (.dsr-chrome + #panel),
      без фона и рамки — не продолжение шапки.
      ▶ / ■ / ↻ — в панели ревью (.dsr-bar). При открытии экрана прогон стоит на паузе — запуск ▶. */
-  var story = { on: false, i: 0, timer: null, paused: true, stepId: 0 };
-  var STORY_STEPS = [
-    { ms: 2400,
-      cue: 'Документы: накопившиеся черновики в списке',
-      run: function () { storyReset(); } },
-    { ms: 3000,
-      cue: 'Отметить все документы чекбоксом шапки — «Выбрано: 26», «Провести: 26»',
-      run: function () { storySelectAll(); } },
-    { ms: 3600,
-      cue: 'Запуск проведения сразу по кнопке «Провести: 26» — прогресс по документам',
-      run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnPost'); } },
-    { ms: 3600,
-      cue: 'Итог прогона: что проведено, что нет и почему',
-      run: function (instant) {
-        if (instant) { storySummary(); return; }
-        if (!summaryIsOpen()) storySummary();
-      } },
-    { ms: 2800,
-      cue: 'Статусы в списке обновляются без перезагрузки',
-      run: function (instant) {
-        if (instant && !summaryIsOpen()) storySummary();
-        storyClick('#ovSummary [data-ad-action="close"]');
-        /* итоговый снекбар сводки не тянется в следующие пункты прогона */
-        hideSnack();
-      } },
-    { ms: 3000,
-      cue: 'Отбор по типу документа — фильтр лишь отбирает строки, отметки сброшены',
-      run: function () { storyQuickFilter('type', 'Приходная накладная'); } },
-    { ms: 3000,
-      cue: 'Пустой отбор — кнопки проведения нет',
-      run: function () { storyQuickFilter('status', 'posted'); } },
-    { ms: 2800,
-      cue: 'Без права проведения кнопка недоступна',
-      run: function () { applyState('norights', true); } },
-    { ms: 3400,
-      cue: 'Выбор нескольких документов: 5 и «Провести: 5»',
-      run: function () { storySelectSome(); } }
-  ];
+  var story = { on: false, i: 0, timer: null, paused: true, stepId: 0, id: 'story-post' };
+  /* Экраны story по ролям — сценарий клиента (PB-8431, PB-8658, спека 192811002); роль в источниках
+     не названа («сценарий клиента») — так и пишем. */
+  var STORY = {
+    'story-post': {
+      role: 'Клиент', title: 'Массово провести черновики',
+      goal: 'провести нужные черновики, не заходя в каждый',
+      steps: [
+        { ms: 2400, cue: 'Документы: в списке любые типы и статусы',
+          run: function () { storyReset(); } },
+        { ms: 3000, cue: 'Отметить все документы чекбоксом шапки — «Выбрано: 26», «Провести: 9»',
+          run: function () { storySelectAll(); } },
+        { ms: 3600, cue: 'Запуск проведения сразу по кнопке «Провести: 9» — прогресс по документам',
+          run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnPost'); } },
+        { ms: 3600, cue: 'Итог прогона: что проведено, что нет и почему',
+          run: function (instant) {
+            if (instant) { storySummary(); return; }
+            if (!summaryIsOpen()) storySummary();
+          } },
+        { ms: 2800, cue: 'Статусы в списке обновляются без перезагрузки',
+          run: function (instant) {
+            if (instant && !summaryIsOpen()) storySummary();
+            storyClick('#ovSummary [data-ad-action="close"]');
+            /* итоговый снекбар сводки не тянется в следующие пункты прогона */
+            hideSnack();
+          } },
+        { ms: 3000, cue: 'Отбор по типу документа — фильтр лишь отбирает строки, отметки сброшены',
+          run: function () { storyQuickFilter('type', 'Приходная накладная'); } },
+        { ms: 3000, cue: 'Пустой отбор — кнопки проведения нет',
+          run: function () { storyQuickFilter('status', 'posted'); } },
+        { ms: 2800, cue: 'Без права проведения кнопка недоступна',
+          run: function () { applyState('norights', true); } },
+        { ms: 3400, cue: 'Выбор нескольких документов: 5 и «Провести: 5»',
+          run: function () { storySelectSome(); } }
+      ]
+    }
+  };
+  var STORY_DEFAULT = 'story-post';
+  function storyById(id) { return STORY[id] || STORY[STORY_DEFAULT]; }
+  function storySteps() { return storyById(story.id).steps; }
 
   function storyRail() { return document.querySelector('.mp-rail'); }
 
@@ -2333,16 +2365,16 @@
   /* конечное состояние реального прогона — та же сводка «Проведено 8, не проведено 3» */
   function storySummary() { storyCancelRun(); applyState('summary', true); }
   /* отметить все документы списка — как клик по чекбоксу в шапке (сценарии 2 и 9) */
-  function storySelectAll() { selectedIds = {}; selectAllDocs(); render(); }
+  function storySelectAll() { clearSelection(); selectAllDocs(); render(); }
   /* выбор нескольких документов: 5 проводимых черновиков (510007, 510265, 510044, 510004, 510090) —
      в шапке «минус», «Выбрано: 5», кнопка «Провести: 5» */
   function storySelectSome() {
     storyReset();
-    selectedIds = {};
-    [0, 16, 19, 23, 24].forEach(function (uid) { selectedIds[uid] = true; });
+    clearSelection();
+    [0, 16, 19, 24, 25].forEach(function (uid) { selectedIds[uid] = true; });
     render();
   }
-  /* кадр хода проведения: снекбар «Проведение документов · Обработано N из 8 · проведено K · P %» */
+  /* кадр хода проведения: снекбар «Проведение документов · Обработано N из 9 · проведено K · P %» */
   function storyProgress() { storyCancelRun(); applyState('progress', true); }
   function storyClick(sel) { var e = document.querySelector(sel); if (e) e.click(); }
   /* значение фильтра выбирается теми же кликами, что у пользователя. На 1-м экране (фильтр в шапке
@@ -2450,14 +2482,16 @@
       document.body.insertBefore(wrap, document.body.firstChild);
       moved = true;
     }
-    rail.innerHTML = STORY_STEPS.map(function (s, i) {
+    var railHtml = [];
+    storySteps().forEach(function (s, i) {
       var on = i === story.i;
       var cls = 'mp-rail__item' + (i < story.i ? ' is-done' : '') + (on ? ' is-on' : '');
-      return '<button type="button" class="' + cls + '" data-story-step="' + i + '"' + (on ? ' aria-current="step"' : '') + '>' +
+      railHtml.push('<button type="button" class="' + cls + '" data-story-step="' + i + '"' + (on ? ' aria-current="step"' : '') + '>' +
         '<span class="mp-rail__dot" aria-hidden="true"></span>' +
         '<span class="mp-rail__num">' + (i + 1) + '</span>' +
-        '<span>' + s.cue + '</span></button>';
-    }).join('');
+        '<span>' + s.cue + '</span></button>');
+    });
+    rail.innerHTML = railHtml.join('');
     syncRailNav();
     /* пересчитываем кадр и границы макета всегда: шапка ревью может перенестись на две строки
        уже после вставки строки пунктов — тогда верх макета меняется */
@@ -2533,7 +2567,7 @@
 
   function runStoryStep(i, instant) {
     story.i = i;
-    var s = STORY_STEPS[i];
+    var s = storySteps()[i];
     if (!s) return;
     story.stepId++;
     try { if (s.run) s.run(!!instant); } catch (err) {}
@@ -2547,8 +2581,9 @@
     story.timer = null;
     story.paused = true;
     story.stepId++;
+    var steps = storySteps();
     for (var k = 0; k <= i; k++) {
-      try { if (STORY_STEPS[k] && STORY_STEPS[k].run) STORY_STEPS[k].run(true); } catch (err) {}
+      try { if (steps[k] && steps[k].run) steps[k].run(true); } catch (err) {}
     }
     story.i = i;
     renderStoryUi();
@@ -2558,9 +2593,10 @@
   function nextStory() {
     story.timer = null;
     if (!story.on || story.paused) return;
-    var next = (story.i + 1) % STORY_STEPS.length;
+    var steps = storySteps();
+    var next = (story.i + 1) % steps.length;
     runStoryStep(next, false);
-    story.timer = setTimeout(nextStory, STORY_STEPS[next].ms || 3000);
+    story.timer = setTimeout(nextStory, steps[next].ms || 3000);
   }
 
   function storyControl(action) {
@@ -2583,9 +2619,10 @@
     ensureStoryControls();
   }
 
-  function startStory() {
+  function startStory(id) {
     stopStory();
     story.on = true;
+    story.id = STORY[id] ? id : STORY_DEFAULT;
     story.paused = true;
     story.i = 0;
     document.body.classList.add('mp-story');
@@ -2712,7 +2749,7 @@
        (заказчик 20.12.2026: «Не будет проверки перед проведением вообще»): прогресс → итоговая сводка */
     var btnPost = document.getElementById('btnPost');
     if (btnPost) btnPost.addEventListener('click', function () {
-      if (runActive || !counter() || noRights) return;
+      if (runActive || !selectedCount() || noRights) return;
       prepareRun();
       if (!willPost.length && !cannot.length) {
         /* выбраны только проведённые (или заблокированные в ЭДО) — повторно они не проводятся, это не ошибка */
@@ -2726,7 +2763,7 @@
     var btnClearSel = document.getElementById('btnClearSel');
     if (btnClearSel) btnClearSel.addEventListener('click', function () {
       if (runActive) return;
-      selectedIds = {};
+      clearSelection();
       render();
       var ca = document.getElementById('checkAll');
       if (ca && !ca.disabled) ca.focus();
@@ -2745,16 +2782,75 @@
     /* чекбоксы строк: отметка/снятие ведёт в общий список выбранных и перерисовывает таблицу
        (шапка, подсветка строки, счётчик, кнопка); фокус остаётся на том же чекбоксе — Tab и Пробел работают дальше */
     var tbodyCheck = document.getElementById('tbody');
-    if (tbodyCheck) tbodyCheck.addEventListener('change', function (e) {
-      var t = e.target;
-      var id = t && t.getAttribute ? t.getAttribute('data-check-id') : null;
-      if (!id) return;
-      if (runActive) { render(); return; }
-      if (t.checked) selectedIds[id] = true; else delete selectedIds[id];
-      render();
-      var again = document.querySelector('#tbody input[data-check-id="' + id + '"]');
-      if (again) again.focus();
-    });
+    if (tbodyCheck) {
+      tbodyCheck.addEventListener('change', function (e) {
+        var t = e.target;
+        var id = t && t.getAttribute ? t.getAttribute('data-check-id') : null;
+        if (!id) return;
+        if (runActive) { render(); return; }
+        if (t.checked) selectedIds[id] = true; else delete selectedIds[id];
+        lastCheckedUid = id;
+        render();
+        var again = document.querySelector('#tbody input[data-check-id="' + id + '"]');
+        if (again) again.focus();
+      });
+      /* Shift+клик (v37): диапазон от последнего отмеченного до нажатого. Перехватываем click в
+         capture-фазе и отменяем нативный toggle, чтобы диапазон не превратился в один чекбокс. */
+      var suppressShiftClick = false;
+      var shiftDrag = null;
+      tbodyCheck.addEventListener('click', function (e) {
+        if (runActive) return;
+        if (suppressShiftClick) { e.preventDefault(); e.stopPropagation(); return; }
+        if (!e.shiftKey) return;
+        var lab = e.target && e.target.closest ? e.target.closest('.c-check .ds-checkbox') : null;
+        if (!lab) return;
+        var inp = lab.querySelector('input[data-check-id]');
+        if (!inp || inp.disabled) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var id = inp.getAttribute('data-check-id');
+        if (selectRangeByUids(lastCheckedUid || id, id)) {
+          lastCheckedUid = id;
+          render();
+          var again = document.querySelector('#tbody input[data-check-id="' + id + '"]');
+          if (again) again.focus({ preventScroll: true });
+        }
+      }, true);
+      /* Shift+протяжка мышью: запоминаем строку под указателем и по отпусканию отмечаем диапазон. */
+      tbodyCheck.addEventListener('pointerdown', function (e) {
+        if (runActive || !e.shiftKey || e.button !== 0) return;
+        var lab = e.target && e.target.closest ? e.target.closest('.c-check .ds-checkbox') : null;
+        if (!lab) return;
+        var inp = lab.querySelector('input[data-check-id]');
+        if (!inp || inp.disabled) return;
+        var id = inp.getAttribute('data-check-id');
+        shiftDrag = { anchor: lastCheckedUid || id, start: id, end: id, moved: false };
+        document.body.classList.add('mp-shift-drag');
+      });
+      document.addEventListener('pointermove', function (e) {
+        if (!shiftDrag || !(e.buttons & 1)) return;
+        var row = e.target && e.target.closest ? e.target.closest('#tbody .ds-table-content-row[data-uid]') : null;
+        if (!row) return;
+        var uid = row.getAttribute('data-uid');
+        if (uid !== shiftDrag.end) { shiftDrag.end = uid; shiftDrag.moved = true; }
+      });
+      document.addEventListener('pointerup', function () {
+        if (!shiftDrag) return;
+        var drag = shiftDrag;
+        shiftDrag = null;
+        document.body.classList.remove('mp-shift-drag');
+        if (!drag.moved || drag.end === drag.start || runActive) return;
+        /* после протяжки браузер может прислать click по старой строке — гасим его один раз */
+        suppressShiftClick = true;
+        setTimeout(function () { suppressShiftClick = false; }, 0);
+        if (selectRangeByUids(drag.anchor, drag.end)) {
+          lastCheckedUid = drag.end;
+          render();
+          var again = document.querySelector('#tbody input[data-check-id="' + drag.end + '"]');
+          if (again) again.focus({ preventScroll: true });
+        }
+      });
+    }
   }
 
   /* поиск в шапке: круглая Search XS раскрывается в поле Search S шириной 360 px
@@ -2898,7 +2994,7 @@
     fitQuickFields();
     buildPanelFilters();
     /* без ?state=… открывается экран 1 «Список документов — фильтр в шапке страницы» (state=plus) — первый экран макета */
-    var initial = pendingState || (location.search.match(/[?&]state=([a-z]+)/) || [])[1] || window.__mpDefaultState || 'plus';
+    var initial = pendingState || (location.search.match(/[?&]state=([a-z0-9-]+)/) || [])[1] || window.__mpDefaultState || 'plus';
     applyState(initial);
     /* после переноса страницы в кадр поле поиска остаётся открытым, но фокус не в нём */
     if (document.activeElement && document.activeElement.classList.contains('hc-search__input')) document.activeElement.blur();
