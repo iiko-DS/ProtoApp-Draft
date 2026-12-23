@@ -271,10 +271,6 @@
 
   .mp-num-link { cursor: pointer; }
   .mp-num-link:hover { text-decoration: underline; }
-  /* «Отгрузить» — Button icon с двумя иконками: действие + стрелка выпадающего меню */
-  .mp-ship-btn { width: auto; min-width: var(--ds-size-9x, 36px); padding-left: var(--ds-space-2x, 8px); padding-right: var(--ds-space-1x, 4px); }
-  .mp-ship-btn .mp-ship-btn__icon { width: auto; height: var(--ds-size-5x, 20px); gap: 0; }
-  .mp-ship-btn .mp-ship-btn__icon .ds-icon-size--4x { margin-left: -2px; }
   /* DS Hint у недоступного чекбокса: слой поверх макета, не ловит мышь */
   .mp-check-hint { position: fixed; z-index: 400; pointer-events: none; }
   .mp-check-hint[hidden] { display: none !important; }
@@ -348,8 +344,9 @@
 <div id="createMenu" data-ds-block="molecules.base.menu"></div>
 <div id="colsMenu" data-ds-block="molecules.base.menu"></div>
 
+<script src="../../../Design-System/components-web/components/Hint-Tooltip_DS/hint.js?v=4"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-shipment-price.js?v=10"></script>
+<script src="documents-shipment-price.js?v=16"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-shipment-price.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>

@@ -601,19 +601,48 @@
     }
     applySelectionBar(sel);
   }
+  function selectedListRows() {
+    return listRows().filter(function (r) { return !!view.selected[rowKey(r)]; });
+  }
+  function postableSelectedCount() {
+    return selectedListRows().filter(function (r) { return r.st === 'draft'; }).length;
+  }
   function applySelectionBar(n) {
     var host = document.getElementById('listBar');
     if (!host || !window.DocumentsTableToolbar) return;
     if (!host.__ttApplied) {
+      /* профиль journal — как в журнале documents.html: «Выбрано: N» + «Очистить выбор» + «Провести: N» */
       window.DocumentsTableToolbar.apply(host, {
         profile: 'journal',
-        parts: { title: false, after: false, filters: false, chips: true, selection: true, actions: false }
+        parts: { title: false, after: false, filters: false, chips: true, selection: true, actions: true }
       });
       host.__ttApplied = true;
     }
     window.DocumentsTableToolbar.setSelectedCount(host, n);
+    /* «Провести: K» — сколько выбранных документов пойдёт в проведение сейчас (только черновики) */
+    var btn = host.querySelector('[data-tt-primary]');
+    if (btn) {
+      var lbl = btn.querySelector('.ds-btn__label');
+      if (lbl) lbl.textContent = 'Провести: ' + postableSelectedCount();
+      btn.disabled = n === 0;
+    }
     host.hidden = n === 0 && !anyListFilter();
     syncPanelTop();
+  }
+  /* «Провести: K» — проводит отмеченные черновики, как в журнале documents.html:
+     проведённые повторно не проводятся, об этом сообщает снекбар */
+  function postSelectedDocs() {
+    var rows = selectedListRows();
+    var drafts = rows.filter(function (r) { return r.st === 'draft'; });
+    if (!drafts.length) {
+      showSnack('Все выбранные документы уже проведены — повторно они не проводятся.');
+      return;
+    }
+    drafts.forEach(function (r) { r.st = 'posted'; });
+    view.selected = {};
+    renderListTable();
+    syncFooters();
+    showSnack('Проведено документов: ' + drafts.length);
   }
 
   /* ── фильтр списка: иконка в шапке → organisms.documents.filter-panel; применённые фильтры
@@ -1526,13 +1555,14 @@
   function renderPostingsBar() {
     var bar = document.getElementById('postingsBar');
     if (!bar || !window.TableToolbar) return;
+    var account = postingsAccount();
     var actions = view.canDeletePostings
       ? [{ key: 'add', label: 'Добавить', icon: { source: 'material', name: 'arrow_drop_down' }, iconPosition: 'right', style: 'neutral-text' }]
       : [];
     window.TableToolbar.render(bar, {
-      title: 'Счёт: ' + postingsAccount(),
+      title: account ? 'Счёт: ' + account : '',
       mode: 'default',
-      parts: { title: true, after: false, filters: false, chips: false, selection: false, actions: true },
+      parts: { title: !!account, after: false, filters: false, chips: false, selection: false, actions: true },
       actions: actions
     });
   }
@@ -1556,7 +1586,8 @@
   }
   function renderPostings() {
     var title = document.getElementById('postingsTitle');
-    if (title) title.textContent = 'Проводки по счёту: ' + postingsAccount();
+    var account = postingsAccount();
+    if (title) title.textContent = account ? 'Проводки по счёту: ' + account : 'Проводки по счёту';
     renderPostingsBar();
     buildFilterChips();
     buildPostingsHead();
@@ -1901,7 +1932,7 @@
           run: function () { storyClick('#lbody [data-list-row="510108|Приходная накладная"] .mp-num-link'); } },
         { ms: 3000, cue: 'Кнопка «Счета и проводки» в шапке карточки',
           run: function () { applyState('doc', true); } },
-        { ms: 3000, cue: 'Проводки документа: отбор, 14 колонок, иконки удаления у проводок оплаты',
+        { ms: 3000, cue: 'Проводки по счёту: отбор по документу, 14 колонок, итоги, иконки удаления у проводок оплаты',
           run: function () { storyClick('#btnPostings'); } },
         { ms: 3000, cue: 'Иконка удаления у «Оплата накладной» → диалог «Удалить проводку оплаты?»',
           run: function () { storyClick('#ptbody [data-posting-del="pn|Оплата накладной|20.12.2026"]'); } },
@@ -1922,7 +1953,7 @@
           run: function () { storyClick('#lbody [data-list-row="510057|Расходная накладная"] .mp-num-link'); } },
         { ms: 3000, cue: 'В шапке кнопки «Счета и проводки» нет — пункт в меню ⋮',
           run: function () { applyState('docmenu', true); } },
-        { ms: 3200, cue: 'Клик по пункту «Счета и проводки» → проводки документа',
+        { ms: 3200, cue: 'Клик по пункту «Счета и проводки» → проводки по счёту',
           run: function () { setTimeout(function () { if (story.on && story.id === 'story-rn' && story.i === 3) storyClick('#miPostings'); }, 120); } },
         { ms: 3000, cue: 'Иконка удаления у «Оплата накладной» → диалог «Удалить проводку оплаты?»',
           run: function () { storyClick('#ptbody [data-posting-del="rn|Оплата накладной|14.12.2026"]'); } },
@@ -2243,12 +2274,17 @@
       renderListTable();
     });
   }
-  /* «Очистить выбор» в полосе выделения — molecules.documents.table-toolbar */
+  /* «Очистить выбор» и «Провести: N» в полосе выделения — molecules.documents.table-toolbar */
   var listBarHost = document.getElementById('listBar');
   if (listBarHost) {
     listBarHost.addEventListener('documents-toolbar-clear-selection', function () {
       view.selected = {};
       syncSelectionUi();
+    });
+    listBarHost.addEventListener('documents-toolbar-action', function (e) {
+      var d = e.detail || {};
+      if (d.action !== 'post') return;
+      postSelectedDocs();
     });
   }
   var listBody = document.getElementById('lbody');
