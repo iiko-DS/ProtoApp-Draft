@@ -23,7 +23,7 @@
   Данные строк — из базы (26 документов активной вкладки), суммы строк сохранены.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=22" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.range-filter,organisms.base.right-panel" defer></script>
+<script src="../../../Design-System/connect.js?v=24" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.range-filter,organisms.base.right-panel" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -632,6 +632,22 @@
 
     <section class="ds-card ds-card--outlined">
       <div class="ds-card__header">
+        <h2 class="ds-card__title">Что работает</h2>
+      </div>
+      <div class="ds-card__content">
+        <ul class="mp-summary__list mp-summary__list--bullets ds-text-body-s-14-normal-regular">
+          <li>Общий поиск в шапке страницы: один запрос по всем полям строки и по составу документа — «лосось», «0», «510265», «Магнит».</li>
+          <li>Фильтры колонок в шапке таблицы: «Тип документа», «Поставщик», «Получатель», «Концепция», «Сумма»; в меню фильтра — поиск по значению.</li>
+          <li>Меню «Сумма»: «От», «До» и чекбокс «Нулевая сумма»; активные фильтры — чипами над таблицей, снимаются независимо.</li>
+          <li>Поиск по столбцу прямо в таблице — второй ряд шапки; у «ЭДО» поиска нет.</li>
+          <li>Пустой результат — иллюстрация и текст по центру; смена экрана сбрасывает поиск, фильтры и выбор строк.</li>
+          <li>Прогон сценария по шагам — экран 11: строка шагов, ▶ / ■ / ↻ и переход по шагам строки.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="ds-card ds-card--outlined">
+      <div class="ds-card__header">
         <h2 class="ds-card__title">Запросы, которые работают</h2>
         <div class="ds-card__label-down">Проверено на данных прототипа</div>
       </div>
@@ -648,7 +664,7 @@
           <li>пустой результат: «абракадабра» → «По запросу ничего не найдено».</li>
         </ul>
         <div class="mp-summary__block">
-          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h">Отдельно — в фильтрах и поиске по столбцу</h3>
+          <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>Отдельно — в фильтрах и поиске по столбцу</h3>
           <ul class="mp-summary__list ds-text-body-s-14-normal-regular">
             <li>меню фильтра «Поставщик»: «маг» находит «Магнит», «склад» — значения с «склад»; клик по значению применяет фильтр;</li>
             <li>строка поиска по столбцу «Тип документа»: «приход» оставляет приходные накладные;</li>
@@ -677,20 +693,24 @@
     <section class="ds-card ds-card--outlined">
       <div class="ds-card__header">
         <h2 class="ds-card__title">Роли и сценарии</h2>
-        <div class="ds-card__label-down">Бухгалтер</div>
       </div>
       <div class="ds-card__content">
-        <ul class="mp-summary__list ds-text-body-s-14-normal-regular">
-          <li>Бухгалтер · сценарий «Найти документ в списке»: поиск по позиции — <a class="mp-summary__link" href="?state=search" data-go-state="search">экран 2 «лосось»</a>; нулевые суммы — <a class="mp-summary__link" href="?state=searchzero" data-go-state="searchzero">экран 3 «0»</a>, меню «Сумма» → <a class="mp-summary__link" href="?state=sumzero" data-go-state="sumzero">экран 6 «Нулевая сумма»</a>.</li>
-          <li>Отбор по поставщику: <a class="mp-summary__link" href="?state=colfilter" data-go-state="colfilter">экран 4</a> → «маг» → «Магнит»; по сумме: <a class="mp-summary__link" href="?state=sumrange" data-go-state="sumrange">экран 7</a> «От» = 5 000.</li>
-          <li>Несколько условий сразу: <a class="mp-summary__link" href="?state=combined" data-go-state="combined">экран 8</a>; пустой результат — <a class="mp-summary__link" href="?state=empty" data-go-state="empty">экран 9</a>. Прогон целиком — <a class="mp-summary__link" href="?state=story-search" data-go-state="story-search">экран 11 «Сценарий: Бухгалтер — найти документ в списке»</a>.</li>
-        </ul>
+        <div class="mp-scen">
+          <div class="mp-scen__head">
+            <span class="ds-text-body-s-14-caps-medium mp-scen__role">Бухгалтер</span>
+            <h3 class="ds-text-body-m-16-normal-medium mp-scen__title">Найти документ в списке</h3>
+          </div>
+          <p class="ds-text-body-s-14-normal-regular mp-scen__text">Начало: список документов → «лосось» — отбор по составу → «0» или фильтр «Нулевая сумма» → меню «Поставщик» / «Сумма» → несколько условий складываются → Конец: нужный документ найден.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-scen__limits"><span class="mp-scen__limits-label">Ограничения: </span>одна цифра — точное равенство сумме или номеру, поэтому «0» находит только нулевые суммы; отдельного столбца «Доп. инфо» нет — поиск идёт по составу документа.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-scen__text">По шагам: <a class="mp-summary__link" href="?state=search" data-go-state="search">экран 2 «лосось»</a> · <a class="mp-summary__link" href="?state=searchzero" data-go-state="searchzero">экран 3 «0»</a> · <a class="mp-summary__link" href="?state=sumzero" data-go-state="sumzero">экран 6 «Нулевая сумма»</a> · <a class="mp-summary__link" href="?state=colfilter" data-go-state="colfilter">экран 4 отбор по поставщику</a> · <a class="mp-summary__link" href="?state=sumrange" data-go-state="sumrange">экран 7 от суммы</a> · <a class="mp-summary__link" href="?state=combined" data-go-state="combined">экран 8 несколько условий</a> · <a class="mp-summary__link" href="?state=empty" data-go-state="empty">экран 9 пустой результат</a>.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-scen__foot"><a class="mp-summary__link" href="?state=story-search" data-go-state="story-search">Открыть сценарий целиком</a></p>
+        </div>
       </div>
     </section>
 
     <section class="ds-card ds-card--outlined">
       <div class="ds-card__header">
-        <h2 class="ds-card__title">Данные и договорённости</h2>
+        <h2 class="ds-card__title">Данные</h2>
       </div>
       <div class="ds-card__content">
         <ul class="mp-summary__list ds-text-body-s-14-normal-regular">
