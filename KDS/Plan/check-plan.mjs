@@ -174,7 +174,7 @@ async function main() {
     eq(sorted(registry.order), sorted(registry.screens)));
   check('registry', 'Каждое состояние имеет описание в DOC',
     eq(sorted(registry.docs), sorted(registry.screens)));
-  check('registry', 'Все ключевые исходные экраны сохранены (дубли и служебные состояния скрыты)', ['base','base-new','base-dishes','base-dishes-new','base-foot','plan','plan-empty','plan-error','plan-tablet','plan-mob'].every((s) => registry.screens.includes(s)));
+  check('registry', 'Все ключевые экраны сохранены (дубли и служебные состояния скрыты)', ['base','base-new','base-dishes','base-foot','plan','plan-new','plan-empty','plan-error','plan-mob','plan-kitchens','plan-columns'].every((s) => registry.screens.includes(s)));
 
   // ── 2. Автообход состояний из layouts.js ──
   const stateStats = [];
@@ -191,7 +191,8 @@ async function main() {
       const rows = Array.from(document.querySelectorAll('.plan-row'));
       const rowMetrics = rows.map((r) => {
         const vals = Array.from(r.querySelectorAll('.plan-cell--num')).map((c) => {
-          const txt = c.textContent.trim(); return txt === '—' ? 0 : Number(txt.replace(',', '.'));
+          const el = c.querySelector('.plan-num') || c;
+          const txt = el.textContent.trim(); return txt === '—' ? 0 : Number(txt.replace(',', '.'));
         });
         const total = Number(r.querySelector('.plan-total').textContent.trim().replace(',', '.'));
         const nm = r.querySelector('.plan-dish-name'), mt = r.querySelector('.plan-dish-meta');
@@ -202,6 +203,8 @@ async function main() {
           ktColor: (() => { const cs = getComputedStyle(r); return cs.borderRightStyle !== 'none' && cs.borderRightColor !== 'rgba(0, 0, 0, 0)' ? cs.borderRightColor : null; })(),
           hasBar: !!r.querySelector('.plan-colorbar'),
           nameClip: nm ? nm.scrollWidth > nm.clientWidth + 1 : false,
+          isNew: !!r.querySelector('.plan-new-dot'),
+          deltas: Array.from(r.querySelectorAll('.plan-delta')).map((d) => d.textContent.trim()),
           metaFs: mt ? getComputedStyle(mt).fontSize : null,
           metaLh: mt ? getComputedStyle(mt).lineHeight : null };
       });
@@ -245,16 +248,18 @@ async function main() {
         stateTitle: texts('.plan-state__t').join(' '),
         stateDesc: texts('.plan-state__d').join(' '),
         stateIcon: (() => { const el = document.querySelector('.plan-state__ico'); return el ? (el.className || '') + ' ' + (el.getAttribute('data-ds-icon') || '') + ' ' + el.textContent.trim() : ''; })(),
-        capLeft: (document.querySelector('.plan-windowcap__l') || {}).textContent || '',
-        capSub: (document.querySelector('.plan-windowcap__sub') || {}).textContent || '',
-        capOver: (() => { const c = document.querySelector('.plan-windowcap'); return c ? c.scrollWidth > c.clientWidth + 1 : null; })(),
-        navPrev: (() => { const b = document.querySelector('[data-plan-page="-1"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { disabled: !!b.disabled, w: Math.round(r.width), h: Math.round(r.height), label: b.getAttribute('aria-label') || '' }; })(),
-        navNext: (() => { const b = document.querySelector('[data-plan-page="1"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { disabled: !!b.disabled, w: Math.round(r.width), h: Math.round(r.height), label: b.getAttribute('aria-label') || '' }; })(),
+        capCount: document.querySelectorAll('.plan-windowcap, [data-plan-page], .plan-navbtn').length,
+        titleOver: (() => { const t = document.querySelector('.plan-title'), r = document.querySelector('.plan-tb-right'); if (!t || !r) return null; return Math.round(t.getBoundingClientRect().right) - Math.round(r.getBoundingClientRect().left); })(),
+        hdrOver: (() => { const h = document.querySelector('.kds-plan-topbar'); return h ? h.scrollWidth > h.clientWidth + 1 : null; })(),
         nowHead: document.querySelectorAll('.plan-th--now').length,
         nowLabelCount: document.querySelectorAll('.plan-now-label').length,
         nowAria: (document.querySelector('.plan-th--now') || { getAttribute: () => null }).getAttribute('aria-current'),
         nowAriaLabel: (document.querySelector('.plan-th--now') || { getAttribute: () => '' }).getAttribute('aria-label') || '',
         nowCells: document.querySelectorAll('.plan-cell--now').length,
+        newDots: document.querySelectorAll('.plan-new-dot').length,
+        newTags: document.querySelectorAll('.plan-new-tag').length,
+        newRows: document.querySelectorAll('.plan-row--new').length,
+        deltas: document.querySelectorAll('.plan-delta').length,
         emptyTable: !!table,
         dot: !!document.querySelector('.kds-plan-dot'),
         planEntry: !!document.querySelector('[data-plan="open"]'),
@@ -265,12 +270,13 @@ async function main() {
         storySteps: document.querySelectorAll('[data-story-step]').length,
         storyTitle: texts('.plan-rail__title').join(' '),
         hdrH: (document.querySelector('.kds-plan-topbar') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height,
+        topGap: (() => { const w = document.querySelector('.plan-table-wrap'), t = document.querySelector('.kds-plan-topbar'); if (!w || !t) return null; return Math.round(w.getBoundingClientRect().top - t.getBoundingClientRect().bottom); })(),
         titleH: (document.querySelector('.plan-title') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height
       };
     })()`);
     stateStats.push({ st, info });
     if (!info.view) { check('states', `${st}: есть .kds-view`, false); continue; }
-    const expected = st === 'plan-mob' ? { w: 375, h: 812 } : (st.endsWith('-tablet') ? { w: 1024, h: 768 } : { w: 1280, h: 800 });
+    const expected = st === 'plan-mob' ? { w: 375, h: 812 } : { w: 1280, h: 800 };
     check('states', `${st}: кадр ${expected.w}×${expected.h}`, info.view.w === expected.w && info.view.h === expected.h, JSON.stringify(info.view));
 
     if (st === 'plan-mob') {
@@ -285,8 +291,17 @@ async function main() {
       check('states', `${st}: таблицы нет, показано состояние`, !info.emptyTable && !!info.stateTitle);
       continue;
     }
+    if (st === 'plan-new') {
+      check('states', 'plan-new: ровно одна новая строка («новое», без точки у названия) и одна ячейка с бейджем «+2»',
+        info.newDots === 0 && info.newTags === 1 && info.newRows === 1 && info.deltas === 1,
+        JSON.stringify({ dots: info.newDots, tags: info.newTags, rows: info.newRows, deltas: info.deltas }));
+    } else {
+      check('states', `${st}: меток новых позиций нет (обычный вид плана)`, info.newDots === 0 && info.newTags === 0 && info.deltas === 0);
+    }
     // window caption and current-hour highlight are verified globally below
     check('states', `${st}: 12 часовых интервалов`, info.thCount === 12, `th=${info.thCount}`);
+    check('layout', `${st}: таблица вплотную к шапке — зазора между хедером и «Название блюда + часы» нет (иначе при прокрутке в зазоре видны строки)`,
+      info.topGap === 0, `topGap=${info.topGap}`);
     check('states', `${st}: все интервалы влезают (текст не обрезан и не выходит за колонку)`, info.thOver.length === 0 && info.thSpanFit, `over=${JSON.stringify(info.thOver)} spanFit=${info.thSpanFit}`);
     check('states', `${st}: нет горизонтальной прокрутки/переполнения таблицы`, info.tableOver === false && info.bodyOver === false && info.rowsOver === false,
       `table=${info.tableOver} body=${info.bodyOver} rows=${info.rowsOver}`);
@@ -315,15 +330,7 @@ async function main() {
         !!burger && burger.meta === 'Горячий цех' && burger.ktColor === 'rgb(255, 82, 82)' && colorsOk,
         JSON.stringify({ same: same.map((r) => [r.meta, r.ktColor, r.total]), pizza: pizza && [pizza.meta, pizza.ktColor], burger: burger && [burger.meta, burger.ktColor], colorsOk }));
     }
-    if (st === 'plan-snapshot') {
-      await sleep(1100);
-      const snap = await evalJson(`({ clock: document.querySelector('[data-clock]').textContent, sub: document.querySelector('.plan-title__s').textContent })`);
-      check('layout', 'plan-snapshot: подзаголовок «Данные на 11:15» и текущие часы 11:40 не меняются',
-
-        info.subtitle === 'Данные на 11:15' && info.clock === '11:40' && info.rows === 5 && info.hdrH === 68 && info.titleH <= 52, JSON.stringify({ sub: info.subtitle, clock: info.clock, hdr: info.hdrH, titleH: info.titleH }));
-      check('layout', 'plan-snapshot: текущие часы и время снимка остаются различимыми', snap.clock === '11:40' && snap.sub === 'Данные на 11:15', JSON.stringify(snap));
-    }
-    if (st === 'plan-dense') {
+    if (st === 'plan') {
       const totalCols = Array.from({ length: 12 }, (_, i) => info.rowMetrics.filter((r) => r.vals[i] > 0).length);
       const denseFacts = {
         rows: info.rows, totalCols,
@@ -361,19 +368,15 @@ async function main() {
       check('data', 'plan: размер в названии блюда, цех во второй строке; «маленькая» не дублируется',
         !!margherita && margherita.meta === 'Пицца' && !!pizza && pizza.meta === 'Пицца',
         JSON.stringify({ margherita: margherita ? margherita.title + ' | ' + margherita.meta : null, pizza: pizza ? pizza.title + ' | ' + pizza.meta : null }));
-    }
-  }
+    }  }
   facts.statesChecked = planStates.length;
   const tableStateStats = stateStats.filter((x) => x.info.view && x.info.view.cls.includes('kds-view--plan') &&
     x.st !== 'plan-empty' && x.st !== 'plan-error' && x.st !== 'plan-mob');
   facts.tableStates = tableStateStats.length;
-  check('layout', 'Все таблицы плана: подпись окна с днём и диапазоном, подпись «Окно 12 часов», стрелки 44×44 без переполнения',
-    tableStateStats.length > 0 && tableStateStats.every((x) => /^(Сегодня|Завтра|Послезавтра|Через .+?)( → .+?)? · .+–.+$/.test(x.info.capLeft) &&
-      x.info.capSub === 'Окно 12 часов' && x.info.capOver === false &&
-      x.info.navPrev && x.info.navNext && x.info.navPrev.w === 44 && x.info.navPrev.h === 44 &&
-      x.info.navNext.w === 44 && x.info.navNext.h === 44 && x.info.navPrev.disabled === true &&
-      x.info.navNext.disabled === false && x.info.navPrev.label.includes('Предыдущие') && x.info.navNext.label.includes('Следующие')),
-    JSON.stringify(tableStateStats.filter((x) => !(x.info.capSub === 'Окно 12 часов' && x.info.capOver === false && x.info.navPrev && x.info.navNext && x.info.navPrev.w === 44 && x.info.navNext.w === 44 && x.info.navPrev.disabled === true)).map((x) => ({ st: x.st, l: x.info.capLeft, sub: x.info.capSub, prev: x.info.navPrev, next: x.info.navNext, over: x.info.capOver })).slice(0, 4)));
+  check('layout', 'Все таблицы плана: название окна «План приготовления блюд», смены интервала (стрелок и подписи окна) нет, шапка не переполнена',
+    tableStateStats.length > 0 && tableStateStats.every((x) => x.info.title.split('\n')[0].trim() === 'План приготовления блюд' &&
+      x.info.capCount === 0 && !(x.info.titleOver > 0) && x.info.hdrOver === false && x.info.titleH <= 52),
+    JSON.stringify(tableStateStats.filter((x) => !(x.info.title.split('\n')[0].trim() === 'План приготовления блюд' && x.info.capCount === 0 && !(x.info.titleOver > 0) && x.info.hdrOver === false)).map((x) => ({ st: x.st, t: x.info.title, cap: x.info.capCount, over: x.info.titleOver, hdr: x.info.hdrOver })).slice(0, 4)));
   check('layout', 'Все таблицы плана: текущий час — одна колонка с aria-current=time и подсветкой во всех строках, без лишней текстовой метки',
     tableStateStats.length > 0 && tableStateStats.every((x) => x.info.nowHead === 1 && x.info.nowLabelCount === 0 &&
       x.info.nowAria === 'time' && !x.info.nowAriaLabel.includes('сейчас') && x.info.nowCells === x.info.rows && x.info.rows > 0),
@@ -445,7 +448,7 @@ async function main() {
   await clickReal('.kds-plan-entry');
   let stAfterOpen = await evalJson(`window.PB8536Demo.getState()`);
   let rowsPlan = await b.eval(`document.querySelectorAll('.plan-row').length`);
-  check('interactions', 'base-new → «План»: открыт план (30 строк, сортировка ↓), рабочее состояние сохранено', stAfterOpen.curId === 'plan' && stAfterOpen.workSaved && rowsPlan === 30, JSON.stringify(stAfterOpen) + ' rows=' + rowsPlan);
+  check('interactions', 'base-new → «План»: открыт план с метками новых позиций (31 строка, сортировка ↓), рабочее состояние сохранено', stAfterOpen.curId === 'plan-new' && stAfterOpen.workSaved && rowsPlan === 31, JSON.stringify(stAfterOpen) + ' rows=' + rowsPlan);
   await clickReal('[data-plan-sort]');
   let sortAsc = await evalJson(`(() => { const totals = [...document.querySelectorAll('.plan-row .plan-total')].map(e => Number(e.textContent.trim().replace(',', '.'))); return { s: document.querySelector('.plan-th--total').getAttribute('aria-sort'), first: document.querySelector('.plan-row').getAttribute('aria-label'), totals }; })()`);
   check('interactions', 'Сортировка в плане: тап по «Итого» → ascending, итоги по возрастанию', sortAsc.s === 'ascending' && sortAsc.totals.every((v, i, a) => i === 0 || a[i - 1] <= v), JSON.stringify({ s: sortAsc.s, first: sortAsc.first }));
@@ -461,7 +464,7 @@ async function main() {
   check('interactions', 'Повторное открытие плана сбрасывает сортировку на ↓', reopen.s === 'descending' && /итого 400$/.test(reopen.first), JSON.stringify(reopen));
   await clickReal('[data-plan-back]');
 
-  // base-foot и base-dishes-new
+  // base-foot и base-dishes
   await goto(`${baseUrl}?state=base-foot`, 400);
   let footBtn = await evalJson(`({ foot: !!document.querySelector('.kds-footer__btn--plan'), head: !!document.querySelector('.kds-plan-entry') })`);
   check('interactions', 'base-foot: вариант Б — вход в подвале, в шапке входа нет', footBtn.foot && !footBtn.head, JSON.stringify(footBtn));
@@ -470,69 +473,92 @@ async function main() {
   let footBack = await evalJson(`({ st: window.PB8536Demo.getState(), dot: !!document.querySelector('.kds-plan-dot'), foot: !!document.querySelector('.kds-footer__btn--plan') })`);
   check('interactions', 'base-foot → план → назад: возврат в вариант Б, точка снята', footBack.st.curId === 'base-foot' && !footBack.dot && footBack.foot, JSON.stringify(footBack));
   check('errors', 'base-foot сценарий без ошибок', drainErrors().length === 0);
-  await goto(`${baseUrl}?state=base-dishes-new`, 400);
+  await goto(`${baseUrl}?state=base-dishes`, 400);
   await clickReal('.kds-plan-entry');
   await clickReal('[data-plan-back]');
   let dishesBack = await evalJson(`({ st: window.PB8536Demo.getState(), dot: !!document.querySelector('.kds-plan-dot'), list: !!document.querySelector('.kds-dlist') })`);
-  check('interactions', 'base-dishes-new → план → назад: возврат именно в «по блюдам», точка снята', dishesBack.st.curId === 'base-dishes' && dishesBack.list && !dishesBack.dot, JSON.stringify(dishesBack));
+  check('interactions', 'base-dishes → план → назад: возврат именно в «по блюдам», без точки', dishesBack.st.curId === 'base-dishes' && dishesBack.list && !dishesBack.dot, JSON.stringify(dishesBack));
   check('errors', 'base-dishes сценарий без ошибок', drainErrors().length === 0);
 
-  // ── 4.5. Постраничная навигация по 12-часовым окнам (стрелки ←/→) ──
+  // ── 4.5. Смена интервала убрана: окно одно (11:00–23:00), стрелок и подписи окна нет ──
   await goto(`${baseUrl}?state=plan`, 450);
   const pgRowProbe = `(() => { const row = [...document.querySelectorAll('.plan-row')].find(r => r.getAttribute('data-plan-title') === 'Маргарита 30 см'); const cells = row ? [...row.querySelectorAll('.plan-cell--num')].map(c => c.textContent.trim()) : []; return { vals: cells, total: row ? row.querySelector('.plan-total').textContent.trim() : null }; })()`;
-  let pg0 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], day: document.querySelectorAll('.plan-col--day').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, nowHead: document.querySelectorAll('.plan-th--now').length, nowCells: document.querySelectorAll('.plan-cell--now').length, rows: document.querySelectorAll('.plan-row').length }; })()`);
+  let pg0 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: (document.querySelector('.plan-title') || {}).innerText || '', first: ths[0], last: ths[11], day: document.querySelectorAll('.plan-col--day').length, nowHead: document.querySelectorAll('.plan-th--now').length, nowCells: document.querySelectorAll('.plan-cell--now').length, rows: document.querySelectorAll('.plan-row').length, nav: document.querySelectorAll('.plan-windowcap, [data-plan-page], .plan-navbtn').length, topGap: Math.round(document.querySelector('.plan-table-wrap').getBoundingClientRect().top - document.querySelector('.kds-plan-topbar').getBoundingClientRect().bottom) }; })()`);
   pg0 = Object.assign(pg0, await evalJson(pgRowProbe));
-  await clickReal('[data-plan-page="1"]');
-  let pg1 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], day: document.querySelectorAll('.plan-col--day').length, nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, nextDisabled: document.querySelector('[data-plan-page="1"]').disabled, rows: document.querySelectorAll('.plan-row').length }; })()`);
-  pg1 = Object.assign(pg1, await evalJson(pgRowProbe));
+  check('interactions', 'plan: смены интервала нет (нет стрелок и подписи окна), название «План приготовления блюд», окно 11:00–23:00, таблица вплотную к шапке (зазора нет), 30 строк',
+    pg0.title.split('\n')[0].trim() === 'План приготовления блюд' && pg0.first === '11:00 – 12:00' && pg0.last === '22:00 – 23:00' &&
+    pg0.nowHead === 1 && pg0.nowCells === 30 && pg0.rows === 30 && pg0.nav === 0 && pg0.topGap === 0 && pg0.total === '26',
+    JSON.stringify(pg0));
   await clickReal('[data-plan-sort]');
-  let pg1Sort = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { first: ths[0], last: ths[11], sort: document.querySelector('.plan-th--total').getAttribute('aria-sort'), title: document.querySelector('.plan-windowcap__l').textContent }; })()`);
-  await clickReal('[data-plan-sort]');
-  await clickReal('[data-plan-page="1"]');
-  let pg2 = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled, rows: document.querySelectorAll('.plan-row').length }; })()`);
-  pg2 = Object.assign(pg2, await evalJson(pgRowProbe));
-  await clickReal('[data-plan-page="-1"]');
-  await clickReal('[data-plan-page="-1"]');
-  let pgBack = await evalJson(`(() => { const ths = [...document.querySelectorAll('.plan-th--time')].map(t => t.getAttribute('aria-label')); return { title: document.querySelector('.plan-windowcap__l').textContent, first: ths[0], last: ths[11], nowHead: document.querySelectorAll('.plan-th--now').length, prevDisabled: document.querySelector('[data-plan-page="-1"]').disabled }; })()`);
-  pgBack = Object.assign(pgBack, await evalJson(pgRowProbe));
-  check('interactions', 'Стрелка →: с 11:15 открывается окно 23:00–11:00 следующего дня, данные ДРУГИЕ (ночной план: 20 строк вместо 30, «Маргарита 30 см» — 2 в 00:00 и 1 в 01:00, итог 3 вместо 26) и линия смены суток; сортировка не сбрасывает окно',
-    pg0.title === 'Сегодня · 11:00–23:00' && pg0.prevDisabled && pg0.day === 0 && pg0.nowHead === 1 && pg0.nowCells === 30 && pg0.rows === 30 &&
-    pg1.title === 'Сегодня → завтра · 23:00–11:00' && pg1.first === '23:00 – 00:00' && pg1.last === '10:00 – 11:00' &&
-    pg1.rows === 20 && pg1.vals[0] === '—' && pg1.vals[1] === '2' && pg1.vals[2] === '1' && pg1.total === '3' && pg1.total !== pg0.total &&
-    pg1.day > 0 && pg1.nowHead === 0 && pg1.prevDisabled === false && pg1.nextDisabled === false &&
-    pg1Sort.title === pg1.title && pg1Sort.first === '23:00 – 00:00' && pg1Sort.sort === 'ascending',
-    JSON.stringify({ pg0, pg1, pg1Sort }));
-  check('interactions', 'Стрелка → ещё раз: 11:00–23:00 следующего дня — данные третьего окна тоже другие (26 строк, «Маргарита 30 см»: 6 в 11:00, 18 в 12:00, 12 в 13:00, 3 в 14:00, итог 39); ← возвращает окна, текущий час снова подсвечен, данные «Сегодня» прежние',
-    pg2.title === 'Завтра · 11:00–23:00' && pg2.first === '11:00 – 12:00' && pg2.last === '22:00 – 23:00' && pg2.nowHead === 1 && pg2.prevDisabled === false &&
-    pg2.rows === 26 && pg2.vals[0] === '6' && pg2.vals[1] === '18' && pg2.vals[2] === '12' && pg2.vals[3] === '3' && pg2.total === '39' && pg2.vals.join(',') !== pg0.vals.join(',') &&
-    pgBack.title === 'Сегодня · 11:00–23:00' && pgBack.first === '11:00 – 12:00' && pgBack.last === '22:00 – 23:00' && pgBack.nowHead === 1 && pgBack.prevDisabled === true &&
-    pgBack.total === pg0.total && pgBack.vals.join(',') === pg0.vals.join(','),
-    JSON.stringify({ pg2, pgBack, pg0 }));
-  check('errors', 'Навигация по 12-часовым окнам без JS/console ошибок', drainErrors().length === 0);
+  let pgSort = await evalJson(`({ sort: document.querySelector('.plan-th--total').getAttribute('aria-sort'), rows: document.querySelectorAll('.plan-row').length, first: (document.querySelector('.plan-row') || { getAttribute: () => '' }).getAttribute('data-plan-title'), nav: document.querySelectorAll('.plan-windowcap, [data-plan-page]').length })`);
+  check('interactions', 'plan: сортировка по «Итого» ↑ работает, данных и окон по-прежнему одно значение, стрелок нет',
+    pgSort.sort === 'ascending' && pgSort.rows === 30 && pgSort.nav === 0, JSON.stringify(pgSort));
+  check('errors', 'Смена интервала убрана: без JS/console ошибок', drainErrors().length === 0);
   await goto(`${baseUrl}?state=plan-kitchens`, 450);
-  const kwProbe = `(() => { const row = [...document.querySelectorAll('.plan-row')].find(r => r.getAttribute('data-plan-title') === 'Маргарита 30 см'); const vals = row ? [...row.querySelectorAll('.plan-cell--num')].map(c => c.textContent.trim()) : []; return { title: (document.querySelector('.plan-windowcap__l') || {}).textContent || '', rows: document.querySelectorAll('.plan-row').length, vals }; })()`;
-  const kw0 = await evalJson(kwProbe);
-  await clickReal('[data-plan-page="1"]');
-  const kw1 = await evalJson(kwProbe);
-  await clickReal('[data-plan-page="1"]');
-  const kw2 = await evalJson(kwProbe);
-  check('interactions', 'plan-kitchens: у каждого окна свои данные — «Маргарита 30 см»: 5 в 13:00 → 1 в 00:00 (23:00–11:00) → 2 в 12:00 и 3 в 14:00 (Завтра)',
-    kw0.rows === 5 && kw0.vals[2] === '5' && kw1.title === 'Сегодня → завтра · 23:00–11:00' && kw1.rows === 5 && kw1.vals[1] === '1' &&
-    kw2.title === 'Завтра · 11:00–23:00' && kw2.rows === 5 && kw2.vals[1] === '2' && kw2.vals[3] === '3', JSON.stringify({ kw0, kw1, kw2 }));
+  const kw0 = await evalJson(`(() => { const row = [...document.querySelectorAll('.plan-row')].find(r => r.getAttribute('data-plan-title') === 'Маргарита 30 см'); const vals = row ? [...row.querySelectorAll('.plan-cell--num')].map(c => c.textContent.trim()) : []; return { nav: document.querySelectorAll('.plan-windowcap, [data-plan-page], .plan-navbtn').length, search: !!document.querySelector('.kds-plan-topbar [data-plan-search]'), rows: document.querySelectorAll('.plan-row').length, vals }; })()`);
+  check('interactions', 'plan-kitchens: стрелок нет, поиск в шапке, данные 5 строк («Маргарита 30 см» — 5 в 13:00)',
+    kw0.nav === 0 && kw0.search && kw0.rows === 5 && kw0.vals[2] === '5', JSON.stringify(kw0));
 
-  // ── 4.6. Пустой план: стрелки и переход в следующее окно ──
+  // ── 4.55. План, открытый по точке: видно, что именно прибавилось ──
+  await goto(`${baseUrl}?state=plan-new`, 450);
+  let pn0 = await evalJson(`(() => {
+    const rows = [...document.querySelectorAll('.plan-row')];
+    const byTitle = (t) => rows.find((r) => r.getAttribute('data-plan-title') === t);
+    const ch = byTitle('Хачапури по-аджарски'), bg = byTitle('Бургер');
+    const tag = ch ? ch.querySelector('.plan-new-tag') : null;
+    const bgCell = bg ? [...bg.querySelectorAll('.plan-cell--num')][3] : null;
+    const bgDelta = bgCell ? bgCell.querySelector('.plan-delta') : null;
+    const bgBox = (() => {
+      const c = bgCell ? bgCell.getBoundingClientRect() : null, d = bgDelta ? bgDelta.getBoundingClientRect() : null;
+      const nEl = bgCell ? bgCell.querySelector('.plan-num') : null, n = nEl ? nEl.getBoundingClientRect() : null;
+      if (!c || !d) return null;
+      return { rightIn: Math.round(c.right - d.right), topIn: Math.round(d.top - c.top),
+        inCell: d.left >= c.left - .5 && d.right <= c.right + .5 && d.top >= c.top - .5 && d.bottom <= c.bottom + .5,
+        overlapsNum: !!(n && d.left < n.right - .5 && d.right > n.left + .5 && d.top < n.bottom - .5 && d.bottom > n.top + .5) };
+    })();
+    return {
+      rows: rows.length,
+      dots: document.querySelectorAll('.plan-new-dot').length, tags: document.querySelectorAll('.plan-new-tag').length,
+      deltaCells: document.querySelectorAll('.plan-cell--delta').length,
+      deltaTexts: [...document.querySelectorAll('.plan-delta')].map((d) => d.textContent.trim()),
+      newRow: !!ch && ch.classList.contains('plan-row--new'),
+      chLabel: ch ? ch.getAttribute('aria-label') : '', chMeta: ch ? (ch.querySelector('.plan-dish-meta') || {}).textContent || '' : '',
+      chTotal: ch ? (ch.querySelector('.plan-total') || {}).textContent || '' : '',
+      chVals: ch ? [...ch.querySelectorAll('.plan-num')].map((e) => e.textContent.trim()) : [],
+      tagColor: tag ? getComputedStyle(tag).color : '',
+      bgNum: bgCell ? (bgCell.querySelector('.plan-num') || {}).textContent || '' : '',
+      bgDelta: bgDelta ? bgDelta.textContent.trim() : '',
+      bgDeltaColor: bgDelta ? getComputedStyle(bgDelta).color : '',
+      bgBox,
+      bgLabel: bg ? bg.getAttribute('aria-label') : ''
+    };
+  })()`);
+  check('interactions', 'plan-new: 31 строка, новая позиция «Хачапури по-аджарски» — только «новое» во второй строке (без точки у названия), 12:00 — 2, 13:00 — 1, итого 3',
+    pn0.rows === 31 && pn0.dots === 0 && pn0.tags === 1 && pn0.newRow && pn0.chLabel.includes('новая позиция') &&
+    /новое/.test(pn0.chMeta) && pn0.chTotal === '3' && eq(pn0.chVals, ['2', '1']),
+    JSON.stringify(pn0));
+  check('interactions', 'plan-new: прибавка в существующей строке — «Бургер» 14:00: стало 6, «+2» бейджем в правом верхнем углу ячейки, в подписи строки «прибавилось +2 в 14:00»',
+    pn0.deltaCells === 1 && eq(pn0.deltaTexts, ['+2']) && pn0.bgNum === '6' && pn0.bgDelta === '+2' && pn0.bgLabel.includes('прибавилось +2 в 14:00') &&
+    !!pn0.bgBox && pn0.bgBox.inCell && pn0.bgBox.rightIn >= 0 && pn0.bgBox.rightIn <= 6 && pn0.bgBox.topIn >= 0 && pn0.bgBox.topIn <= 6 && !pn0.bgBox.overlapsNum,
+    JSON.stringify({ cells: pn0.deltaCells, texts: pn0.deltaTexts, num: pn0.bgNum, d: pn0.bgDelta, label: pn0.bgLabel, box: pn0.bgBox }));
+  check('a11y', 'plan-new: «новое» и «+2» того же красного, что точка индикатора (#ff5252)',
+    pn0.tagColor === 'rgb(255, 82, 82)' && pn0.bgDeltaColor === 'rgb(255, 82, 82)',
+    JSON.stringify({ tagColor: pn0.tagColor, bgDeltaColor: pn0.bgDeltaColor }));
+  check('errors', 'plan-new без JS/console ошибок', drainErrors().length === 0);
+  await goto(`${baseUrl}?state=plan`, 350);
+  let pnPlain = await evalJson(`({ dots: document.querySelectorAll('.plan-new-dot').length, tags: document.querySelectorAll('.plan-new-tag').length, deltas: document.querySelectorAll('.plan-delta').length, rows: document.querySelectorAll('.plan-row').length })`);
+  check('interactions', 'plan без точки: меток новых позиций нет, таблица как обычно (30 строк)',
+    pnPlain.dots === 0 && pnPlain.tags === 0 && pnPlain.deltas === 0 && pnPlain.rows === 30, JSON.stringify(pnPlain));
+
+  // ── 4.6. Пустой план: без стрелок и подписи окна ──
   await goto(`${baseUrl}?state=plan-empty`, 450);
-  let pe0 = await evalJson(`(() => { const cap = document.querySelector('.plan-windowcap__l'); const prev = document.querySelector('[data-plan-page="-1"]'); const next = document.querySelector('[data-plan-page="1"]'); return { title: cap ? cap.textContent : null, prev: !!prev, next: !!next, prevDisabled: prev ? prev.disabled : null, table: !!document.querySelector('.plan-table'), msg: (document.querySelector('.plan-state__t') || {}).textContent || '' }; })()`);
-  await clickReal('[data-plan-page="1"]');
-  let pe1 = await evalJson(`(() => { const cap = document.querySelector('.plan-windowcap__l'); return { title: cap ? cap.textContent : null, table: !!document.querySelector('.plan-table'), rows: document.querySelectorAll('.plan-row').length }; })()`);
-  await clickReal('[data-plan-page="-1"]');
-  let peBack = await evalJson(`({ table: !!document.querySelector('.plan-table'), msg: (document.querySelector('.plan-state__t') || {}).textContent || '', prevDisabled: document.querySelector('[data-plan-page="-1"]') ? document.querySelector('[data-plan-page="-1"]').disabled : null })`);
-  check('interactions', 'plan-empty: стрелки и подпись окна; → показывает данные следующего окна, ← возвращает пустое состояние',
-    pe0.title === 'Сегодня · 11:00–23:00' && pe0.prev && pe0.next && pe0.prevDisabled === true && pe0.table === false && pe0.msg === 'Запланированных блюд нет' &&
-    pe1.title === 'Сегодня → завтра · 23:00–11:00' && pe1.table && pe1.rows === 5 &&
-    peBack.table === false && peBack.msg === 'Запланированных блюд нет' && peBack.prevDisabled === true,
-    JSON.stringify({ pe0, pe1, peBack }));
-  check('errors', 'plan-empty навигация без JS/console ошибок', drainErrors().length === 0);
+  let pe0 = await evalJson(`(() => ({ nav: document.querySelectorAll('.plan-windowcap, [data-plan-page], .plan-navbtn').length, table: !!document.querySelector('.plan-table'), msg: (document.querySelector('.plan-state__t') || {}).textContent || '', desc: (document.querySelector('.plan-state__d') || {}).textContent || '', title: (document.querySelector('.plan-title') || {}).innerText || '', search: !!document.querySelector('.kds-plan-topbar [data-plan-search]') }))()`);
+  check('interactions', 'plan-empty: без стрелок и подписи окна; сообщение «Запланированных блюд нет», интервал 11:00–23:00, название окна, поиска нет',
+    pe0.nav === 0 && pe0.table === false && pe0.msg === 'Запланированных блюд нет' &&
+    pe0.desc === 'С 11:00 до 23:00 нет подходящих заказов доставки и самовывоза.' &&
+    pe0.title.trim() === 'План приготовления блюд' && pe0.search === false,
+    JSON.stringify(pe0));
+  check('errors', 'plan-empty без JS/console ошибок', drainErrors().length === 0);
 
   // ── 4.7. Поиск по блюду в шапке экрана «План» ──
   await goto(`${baseUrl}?state=plan`, 350);
@@ -574,57 +600,6 @@ async function main() {
   check('interactions', 'plan: поиск сохраняется при сортировке по «Итого»', s4.val === 'Маргарита 30 см' && s4.n === 1 && s4.title === 'Маргарита 30 см' && s4.sort === 'ascending', JSON.stringify(s4));
   check('errors', 'plan: поиск и сортировка без JS/console ошибок', drainErrors().length === 0);
 
-  // ── 4.8. 11-й экран (плотная таблица): поиск раскрывается из иконки в ячейке «Название блюда» ──
-  await goto(`${baseUrl}?state=plan-dense`, 350);
-  let hs0 = await evalJson(`(() => { const th = document.querySelector('.plan-th--dish'), btn = th ? th.querySelector('[data-plan-search-open]') : null, inp = th ? th.querySelector('[data-plan-search]') : null;
-    const tr = th ? th.getBoundingClientRect() : null, br = btn ? btn.getBoundingClientRect() : null, ir = inp ? inp.getBoundingClientRect() : null;
-    const lab = th ? th.querySelector('.plan-th-dish__label') : null;
-    return { searchable: !!(th && th.classList.contains('is-searchable')), open: !!(th && th.classList.contains('is-search-open')), label: lab ? lab.textContent.trim() : '',
-      btn: br ? { w: Math.round(br.width), h: Math.round(br.height), rightGap: Math.round(tr.right - br.right) } : null,
-      inputHidden: ir ? getComputedStyle(inp).display === 'none' || ir.width === 0 || getComputedStyle(inp.parentElement).display === 'none' : null,
-      topbarSearch: !!document.querySelector('.kds-plan-topbar [data-plan-search]') }; })()`);
-  check('interactions', 'plan-dense: в ячейке «Название блюда» иконка поиска 44×44 справа; поле скрыто до клика; в верхней шапке поиска нет',
-    hs0.searchable && hs0.open === false && hs0.label === 'Название блюда' && hs0.btn && hs0.btn.w === 44 && hs0.btn.h === 44 && hs0.btn.rightGap <= 12 && hs0.inputHidden === true && hs0.topbarSearch === false,
-    JSON.stringify(hs0));
-  await clickReal('.plan-th--dish [data-plan-search-open]');
-  let hs1 = await evalJson(`(() => { const th = document.querySelector('.plan-th--dish'), btn = th.querySelector('[data-plan-search-open]'), inp = th.querySelector('[data-plan-search]'), box = th.querySelector('.plan-th-search');
-    const ir = inp.getBoundingClientRect(), br = box.getBoundingClientRect(), tr = th.getBoundingClientRect(), cs = getComputedStyle(box);
-    const close = th.querySelector('[data-plan-search-close]'), mic = box.querySelector('.kds-ssearch__mic'), icon = box.querySelector('.ds-search__icon');
-    const ics = icon ? getComputedStyle(icon) : null, phs = getComputedStyle(inp, '::placeholder'), tx = getComputedStyle(inp);
-    const thcs = getComputedStyle(th);
-    return { open: th.classList.contains('is-search-open'), focused: document.activeElement === inp, btnHidden: getComputedStyle(btn).display === 'none',
-      w: Math.round(br.width), h: Math.round(br.height), inpW: Math.round(ir.width), fits: br.left >= tr.left - 1 && br.right <= tr.right + 1, cellW: Math.round(tr.width),
-      full: Math.abs(br.left - tr.left) <= 1 && Math.abs(br.right - tr.right) <= 1 && Math.abs(br.width - tr.width) <= 1, padL: thcs.paddingLeft, boxML: cs.marginLeft,
-      bg: cs.backgroundColor, border: cs.borderTopColor, radius: cs.borderRadius, cls: box.className,
-      iconColor: ics ? ics.color : null, phColor: phs ? phs.color : null, txColor: tx ? tx.color : null,
-      mic: !!mic, closeHit: close ? getComputedStyle(close, '::after').top : null, micHit: mic ? getComputedStyle(mic, '::after').top : null }; })()`);
-  check('interactions', 'plan-dense: по клику поле Search ДС раскрывается на всю ширину ячейки (без отступа слева, padding 0, margin 0), фокус в поле, 48px, тот же вид, что в шапке 6-го: фон #212121, иконка #9e9e9e, плейсхолдер в фокусе #9e9e9e, рамка фокуса #448aff, r12; крестик и микрофон с целью 44×44',
-    hs1.open && hs1.focused && hs1.btnHidden && hs1.h === 48 && hs1.w >= 300 && hs1.inpW >= 180 && hs1.fits && hs1.full && hs1.cellW >= 300 && hs1.padL === '0px' && hs1.boxML === '0px' &&
-    hs1.bg === 'rgb(33, 33, 33)' && hs1.border === 'rgb(68, 138, 255)' && hs1.radius === '12px' &&
-    hs1.iconColor === 'rgb(158, 158, 158)' && hs1.phColor === 'rgb(158, 158, 158)' && hs1.txColor === 'rgb(255, 255, 255)' &&
-    hs1.mic && hs1.closeHit === '-10px' && hs1.micHit === '-10px' && hs1.cls === 'ds-search ds-search--m kds-ssearch plan-th-search', JSON.stringify(hs1));
-  await evalJson(`(() => { const i = document.querySelector('.plan-th--dish [data-plan-search]'); i.value = 'Салат'; i.dispatchEvent(new Event('input', { bubbles: true })); return i.value; })()`);
-  let hs2 = await evalJson(`(() => { const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none'); return { n: vis.length, allMatch: vis.every(r => /салат/i.test(r.getAttribute('data-plan-title') || '')), headerVisible: document.querySelector('.plan-th--dish').getBoundingClientRect().height > 0 }; })()`);
-  check('interactions', 'plan-dense: поиск фильтрует 30 строк по названию, шапка остаётся на месте', hs2.n >= 2 && hs2.n < 30 && hs2.allMatch && hs2.headerVisible, JSON.stringify(hs2));
-  await evalJson(`(() => { const i = document.querySelector('.plan-th--dish [data-plan-search]'); i.value = 'неттакого'; i.dispatchEvent(new Event('input', { bubbles: true })); return i.value; })()`);
-  let hs3 = await evalJson(`(() => { const e = document.querySelector('.plan-search-empty'), inp = document.querySelector('.plan-th--dish [data-plan-search]'); return { empty: !!(e && !e.hidden), rowsHidden: document.querySelector('.plan-rows').classList.contains('is-hidden'), inputVisible: inp.getBoundingClientRect().height > 0, tableVisible: document.querySelector('.plan-table').getBoundingClientRect().height > 0 }; })()`);
-  check('interactions', 'plan-dense: нет совпадений — сообщение, строки скрыты, поле и шапка остаются доступны', hs3.empty && hs3.rowsHidden && hs3.inputVisible && hs3.tableVisible, JSON.stringify(hs3));
-  await clickReal('.plan-th--dish [data-plan-search-close]');
-  let hs4 = await evalJson(`(() => { const th = document.querySelector('.plan-th--dish'), inp = th.querySelector('[data-plan-search]'), btn = th.querySelector('[data-plan-search-open]');
-    const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none');
-    return { open: th.classList.contains('is-search-open'), val: inp.value, btnVisible: getComputedStyle(btn).display !== 'none', n: vis.length, labelVisible: getComputedStyle(th.querySelector('.plan-th-dish__label')).display !== 'none' }; })()`);
-  check('interactions', 'plan-dense: крестик очищает поиск и сворачивает поле обратно в «Название блюда» + иконку',
-    hs4.open === false && hs4.val === '' && hs4.btnVisible && hs4.n === 30 && hs4.labelVisible, JSON.stringify(hs4));
-  await clickReal('[data-plan-search-open]');
-  await evalJson(`(() => { const i = document.querySelector('.plan-th--dish [data-plan-search]'); i.value = 'Салат'; i.dispatchEvent(new Event('input', { bubbles: true })); return i.value; })()`);
-  await clickReal('.plan-row:not(.plan-row--hidden)');
-  let hs5 = await evalJson(`(() => { const th = document.querySelector('.plan-th--dish'), inp = th.querySelector('[data-plan-search]'), btn = th.querySelector('[data-plan-search-open]');
-    const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none');
-    return { open: th.classList.contains('is-search-open'), val: inp.value, btnVisible: getComputedStyle(btn).display !== 'none', n: vis.length }; })()`);
-  check('interactions', 'plan-dense: клик мимо поля сворачивает поиск и сбрасывает фильтр (как Esc)',
-    hs5.open === false && hs5.val === '' && hs5.btnVisible && hs5.n === 30, JSON.stringify(hs5));
-  check('errors', 'plan-dense: поиск в ячейке шапки без JS/console ошибок', drainErrors().length === 0);
-
   // ── 4.9. Экранная клавиатура (тач-терминал): тап в поле поиска — клавиатура, как в стоп-листе ──
   await goto(`${baseUrl}?state=plan`, 450);
   await clickReal('[data-plan-search-wrap] [data-plan-search]');
@@ -661,18 +636,6 @@ async function main() {
   let kb5 = await evalJson(`({ hidden: document.querySelector('[data-plan-kbd]').hidden })`);
   check('interactions', 'Экранная клавиатура: тап мимо поля и клавиатуры закрывает её', kb5.hidden === true, JSON.stringify(kb5));
 
-  await goto(`${baseUrl}?state=plan-dense`, 450);
-  await clickReal('.plan-th--dish [data-plan-search-open]');
-  let kb6 = await evalJson(`(() => { const kbd = document.querySelector('[data-plan-kbd]'), th = document.querySelector('.plan-th--dish'), inp = th.querySelector('[data-plan-search]'); return { kbdHidden: kbd.hidden, focused: document.activeElement === inp, kbdTop: Math.round(kbd.getBoundingClientRect().top), inpBottom: Math.round(inp.getBoundingClientRect().bottom), rows: kbd.querySelectorAll('.kds-kbd__row').length }; })()`);
-  await clickReal('[data-plan-kb="с"]'); await clickReal('[data-plan-kb="а"]'); await clickReal('[data-plan-kb="л"]'); await clickReal('[data-plan-kb="а"]'); await clickReal('[data-plan-kb="т"]');
-  let kb7 = await evalJson(`(() => { const kbd = document.querySelector('[data-plan-kbd]'), th = document.querySelector('.plan-th--dish'), inp = th.querySelector('[data-plan-search]'); const vis = [...document.querySelectorAll('.plan-row')].filter(r => !r.classList.contains('plan-row--hidden') && getComputedStyle(r).display !== 'none'); return { open: th.classList.contains('is-search-open'), val: inp.value, vis: vis.length, kbdHidden: kbd.hidden }; })()`);
-  check('interactions', '11-й экран: тап в поле поиска в ячейке шапки тоже открывает экранную клавиатуру («салат» с клавиш фильтрует 30 строк до 3, поиск не сворачивается)',
-    kb6.kbdHidden === false && kb6.focused && kb6.rows === 4 && kb6.kbdTop > kb6.inpBottom &&
-    kb7.open === true && kb7.val === 'салат' && kb7.vis === 3 && kb7.kbdHidden === false, JSON.stringify({ kb6, kb7 }));
-  await clickReal('[data-plan-kb="Enter"]');
-  await clickReal('.plan-th--dish [data-plan-search-close]');
-  let kb8 = await evalJson(`({ kbdHidden: document.querySelector('[data-plan-kbd]').hidden, open: document.querySelector('.plan-th--dish').classList.contains('is-search-open'), rows: document.querySelectorAll('.plan-row').length })`);
-  check('interactions', '11-й экран: «Готово» + крестик — клавиатура закрыта, поиск свёрнут, фильтр сброшен (30 строк)', kb8.kbdHidden === true && kb8.open === false && kb8.rows === 30, JSON.stringify(kb8));
   check('errors', 'Экранная клавиатура поиска без JS/console ошибок', drainErrors().length === 0);
 
   // ── 5. Главный сценарий сохранения контекста (base-dishes) ──
@@ -723,7 +686,7 @@ async function main() {
   await goto(`${baseUrl}?state=story`, 300);
   let story0 = await evalJson(`(() => { const rail = document.getElementById('planStoryRail'); const boards = rail && rail.parentElement; const fit = boards && boards.querySelector(':scope > .kds-fit'); const bar = document.querySelector('.dsr-bar .kds-show-bar'); const items = [...document.querySelectorAll('.kds-rail__item')]; const on = items.find(x => x.classList.contains('is-on')); const css = items[1] ? getComputedStyle(items[1]) : null; const rcs = rail ? getComputedStyle(rail) : null; return { view: !!document.querySelector('.kds-view'), show: document.body.classList.contains('show-mode'), rail: !!rail, sibling: !!(rail && fit && rail.parentElement === fit.parentElement), steps: items.length, on: items.filter(x => x.classList.contains('is-on')).length, title: on ? on.textContent.replace(/\\s+/g, ' ').trim() : '', barBtns: bar ? bar.querySelectorAll('button').length : 0, darkRail: !!document.querySelector('.plan-story-rail'), itemColor: css ? css.color : null, itemBg: on ? getComputedStyle(on).backgroundColor : null, railBg: rcs ? rcs.backgroundColor : null }; })()`);
   check('interactions', 'story: общий рельс базы kds-rail справа от кадра, кнопки пауза/стоп/заново в .dsr-bar, без отдельного тёмного рельса',
-    story0.view && story0.show && story0.rail && story0.sibling && story0.steps === 12 && story0.on === 1 && story0.barBtns === 3 && !story0.darkRail &&
+    story0.view && story0.show && story0.rail && story0.sibling && story0.steps === 11 && story0.on === 1 && story0.barBtns === 3 && !story0.darkRail &&
     story0.itemColor === 'rgb(51, 51, 51)' && story0.itemBg === 'rgb(235, 235, 235)' && story0.railBg === 'rgba(0, 0, 0, 0)',
     JSON.stringify(story0));
   await clickReal('.kds-rail__item[data-story-step="2"]');
@@ -734,7 +697,7 @@ async function main() {
   check('interactions', 'story-hour: отдельный прогон на том же рельсе (6 шагов, 11:59 → 12:00)', storyHour.view && storyHour.steps === 6 && /11:59/.test(storyHour.on), JSON.stringify(storyHour));
   await goto(`${baseUrl}?state=story-context`, 250);
   let storyCtx = await evalJson(`({ steps: document.querySelectorAll('.kds-rail__item').length, on: (document.querySelector('.kds-rail__item.is-on') || {}).textContent || '', view: !!document.querySelector('.kds-view') })`);
-  check('interactions', 'story-context: отдельный прогон сохранения контекста на том же рельсе (5 шагов)', storyCtx.view && storyCtx.steps === 5 && /по блюдам/.test(storyCtx.on), JSON.stringify(storyCtx));
+  check('interactions', 'story-context: отдельный прогон сохранения контекста на том же рельсе (3 шага)', storyCtx.view && storyCtx.steps === 3 && /по блюдам/.test(storyCtx.on), JSON.stringify(storyCtx));
   check('errors', 'story: прогоны сценариев без JS/console ошибок', drainErrors().length === 0);
 
   // ── 8. Демо-модель: время, границы окна, агрегация, индикатор ──
@@ -877,14 +840,11 @@ async function main() {
     await b.goto(`${baseUrl}?state=plan`, 350);
     let e2 = drainErrors();
     const plan = await evalJson(`(() => { const v = document.querySelector('.kds-view'); const table = document.querySelector('.plan-table'); return { viewW: v.offsetWidth, viewH: v.offsetHeight, tableOver: table.scrollWidth > table.clientWidth + 1, bodyOver: document.querySelector('.plan-body').scrollWidth > document.querySelector('.plan-body').clientWidth + 1 }; })()`);
-    await b.goto(`${baseUrl}?state=plan-tablet`, 350);
-    let e3 = drainErrors();
-    const tab = await evalJson(`(() => { const v = document.querySelector('.kds-view'); const table = document.querySelector('.plan-table'); return { viewW: v.offsetWidth, viewH: v.offsetHeight, tableOver: table.scrollWidth > table.clientWidth + 1 }; })()`);
-    vpFacts.push({ w, h, base, plan, tab, errs: e1.length + e2.length + e3.length });
-    check('layout', `Вьюпорт ${w}×${h}: кадры 1280×800 и 1024×768 целы, таблица без горизонтального переполнения`,
+    vpFacts.push({ w, h, base, plan, errs: e1.length + e2.length });
+    check('layout', `Вьюпорт ${w}×${h}: кадры целы, таблица без горизонтального переполнения`,
       base.viewW === 1280 && base.viewH === 800 && plan.viewW === 1280 && plan.viewH === 800 && !plan.tableOver && !plan.bodyOver &&
-      tab.viewW === 1024 && tab.viewH === 768 && !tab.tableOver && e1.length + e2.length + e3.length === 0,
-      JSON.stringify({ base, plan, tab, errs: e1.concat(e2, e3) }));
+      e1.length + e2.length === 0,
+      JSON.stringify({ base, plan, errs: e1.concat(e2) }));
     check('layout', `Вьюпорт ${w}×${h}: мобильный класс/вход «План» по порогу 600px`,
       (w <= 600) ? (base.cls.includes('kds-view--mob') && base.entryDisplay === 'none') : (!base.cls.includes('kds-view--mob') && base.entryDisplay !== 'none'),
       JSON.stringify({ cls: base.cls, entry: base.entryDisplay }));
