@@ -9,13 +9,18 @@
   «Расходная накладная: отгрузка» (PB-8433 · PB-8434 · PB-8747). ТЗ: TZ-documents-shipment-price.md.
   Модель: полный путь расходной накладной — журнал «Документы» → «Создать» → «Расходная накладная» →
   «Добавить» (выбор номенклатуры) → в табличной части «Продукты» появляются строки с
-  «Себестоимость ед.» и пустой «Ценой фасовки с НДС» → «Изменить цены» (меню: цены по себестоимости на дату
-  документа / цены по прейскуранту выбранного ресторана; способ «по последнему приходу» не описан
-  в PB-8433/8434 и не выводится) → диалог подтверждения → цены всех строк заполнены,
-  снекбар → «Провести». Таблица «Продукты» — 16 колонок по демке (расходная накладная № 510058,
+  «Себестоимость ед.» и пустой «Ценой фасовки с НДС» → «Заполнить цены» (диалог ДС
+  molecules.documents.alert-dialog 500 px: радиокарточки «По себестоимости» с полем «Наценка, %» и
+  «По прейскуранту ресторана» с селектом «Ценовая категория», строка «Цены в N позициях будут заменены.»,
+  «Отмена» / «Заполнить»; способ «по последнему приходу» не описан в PB-8433/8434 и не выводится) →
+  цены всех строк заполнены, снекбар → «Провести». Таблица «Продукты» — 16 колонок по демке (расходная накладная № 510058,
   вкладка Products) и спеке 126256757: №, Название, Артикул, Размер, Фасовка, Количество фасовок,
   Баз. ед. в фасовке, Количество в баз. ед., Цена фасовки с НДС, Ставка НДС, Сумма без НДС, Сумма НДС,
   Сумма с НДС, Коэффициент списания, Себестоимость ед., Сумма себестоимости.
+  Редактируемые поля строк (как в демке, на атомах ДС Table_DS): «Размер» и «Фасовка» — Select cell
+  (.ds-select-cell, выбор из меню ДС), «Количество фасовок», «Цена фасовки с НДС», «Ставка НДС» —
+  Input cell (.ds-input-cell, правка в ячейке по клику/Enter — как в documents-mass-delete);
+  после правки пересчитываются суммы строки и итоги, у проведённой РН и без права — только текст.
   Строки продуктов не отмечаются: чекбоксов в «Продуктах» расходной накладной нет — действие применяется
   ко всем продуктам.
   Состояния (?state=): list (журнал), list-selected (в журнале отмечены 2 черновика РН — «Выбрано: 2»,
@@ -24,13 +29,13 @@
   с иллюстрацией), details (вкладка «Детали» — форма реквизитов как в админке), picker (выбор номенклатуры),
   default (продукты добавлены, цены пустые), selected (отмечены 3 строки «Продукты» — «Выбрано: 3» и
   «Удалить: 3»), delete-confirm (диалог «Удалить 3 позиции?»), deleted (3 позиции удалены, снекбар),
-  menu, confirm, confirm-price, after, after-price,
-  link (вариант «ссылка в шапке колонки „Цена“»), link-menu (меню от ссылки),
+  menu, confirm, confirm-price, after, after-markup, after-price,
+  link (вариант «ссылка в шапке колонки „Цена“»), link-menu (панель от ссылки),
   prod-filter (меню фильтра по виду номенклатуры), posted, norights, story, story-viewer, whats-done
   (итоговый экран «Что сделано» собирает оболочка ревью по реестру layouts.js).
   Журнал: чекбоксы строк и «Все» — для массовых действий со всеми документами (Провести, Удалить и др.),
   они не относятся к изменению цен; полоса «Продукты», слева направо: кнопка-иконка фильтра,
-  «Изменить цены», «Добавить».
+  «Заполнить цены», «Добавить».
   Строки «Продукты» отмечаются чекбоксами — массовое удаление позиций (как в documents-mass-delete: при выборе
   «Выбрано: N» + «Удалить: N», диалог, снекбар, пересчёт итогов). «Провести» недоступна, пока в накладной
   нет продуктов или не заполнены цены (спека 129648958).
@@ -38,11 +43,12 @@
   DSBlocks (data-blocks): molecules.base.page-grid — сетка страницы; molecules.documents.header-content —
   шапка журнала (кнопка «Создать») и карточки (Н1 + статус + «Сохранить» / «Провести»);
   molecules.documents.tabs-bar — вкладки журнала и карточки (Детали, Продукты, ЭДО, Маркировка);
-  molecules.documents.table-toolbar — полоса табличной части «Продукты» («Добавить» + «Изменить
-  цены»); molecules.documents.totals — итоги; molecules.documents.alert-dialog — подтверждение изменения
-  цен и диалог «Добавить продукты»; molecules.base.snackbar — результат; molecules.base.menu — меню
-  «Изменить цены», «Создать» и «Столбцы»; organisms.documents.requisites — вкладка «Детали» карточки
-  (только чтение); organisms.documents.filter-panel — панель «Фильтры» журнала.
+  molecules.documents.table-toolbar — полоса табличной части «Продукты» («Добавить» + «Заполнить
+  цены»); molecules.documents.totals — итоги; molecules.documents.alert-dialog — диалог «Добавить
+  продукты», подтверждение удаления строк и диалог «Заполнить цены»; molecules.base.snackbar — результат;
+  molecules.base.menu — меню «Ценовая категория» (диалог «Заполнить цены»), выбора значения в ячейках,
+  «Создать» и «Столбцы»; organisms.documents.requisites — вкладка «Детали» карточки (только чтение);
+  organisms.documents.filter-panel — панель «Фильтры» журнала.
   Компоненты ДС: Table, Checkbox, Button / Button icon, Status, Text UI, Icon size, Material Icons (лигатурой).
 -->
 <script src="sidenav-menu.js"></script>
@@ -89,9 +95,10 @@
         во всех остальных случаях остаётся верхняя полоса (#ptblBar / #listBar) ── */
   #prodConsole.tha,
   #listConsole.tha { position: fixed;
-    left: calc(var(--app-pf-left, 0px) + (100vw - var(--app-pf-left, 0px) - var(--app-pf-right, 0px)) / 2);
-    transform: translateX(-50%); right: auto;
-    bottom: 24px; z-index: 5; width: auto; max-width: calc(100vw - var(--app-pf-left, 0px) - var(--app-pf-right, 0px) - 48px);
+    /* по центру экрана (заказчик 25.12.2026), а не по центру рабочей области;
+       отступ от низа макета — тот же, что у снекбара (#snack .sb: bottom 40 = 24 край макета + 16) */
+    left: 50vw; transform: translateX(-50%); right: auto;
+    bottom: 40px; z-index: 5; width: auto; max-width: calc(100vw - var(--app-pf-left, 0px) - var(--app-pf-right, 0px) - 48px);
     flex-wrap: nowrap; justify-content: flex-start; gap: 8px; box-sizing: border-box;
     height: auto; min-height: 44px; padding: 8px 16px; border-radius: var(--ds-radius-2x, 8px);
     background: var(--ds-palette-neutral-800, #424242); color: var(--ds-palette-neutral-0, #ffffff); }
@@ -105,10 +112,10 @@
   #listConsole .tha__left { flex: 0 0 auto; gap: 16px; }
   #prodConsole .tha__title,
   #listConsole .tha__title { color: var(--ds-palette-neutral-0, #ffffff); white-space: nowrap; }
-  #prodConsole .tha__sel { gap: 8px; }
-  /* консоль журнала: «Выбрано: N» → крестик → кнопки — отступы по 16 (заказчик 25.12.2026) */
-  #listConsole.tha { gap: 16px; }
-  #listConsole .tha__sel { gap: 16px; }
+  /* отступы внутри консоли: «Выбрано: N» ↔ ✕ — 8 (как в Table action header);
+     между группой выделения и группой кнопок — 24 (заказчик 25.12.2026: это два разных блока) */
+  #prodConsole.tha,
+  #listConsole.tha { gap: var(--ds-space-6x, 24px); }
   #prodConsole .tha__text-action,
   #listConsole .tha__text-action { color: var(--ds-palette-neutral-0, #ffffff); }
   #prodConsole .tha__text-action:focus-visible,
@@ -133,6 +140,45 @@
   body.mp-prodconsole-on.mp-pf-on #pageCard.page { padding-bottom: calc(24px + 56px + 1px + var(--ds-space-2x, 8px) + 44px + var(--ds-page-pad-bottom, var(--ds-space-4x, 16px))); }
   body.mp-listconsole-on #pageList.page { padding-bottom: calc(44px + var(--ds-page-pad-bottom, var(--ds-space-6x, 24px))); }
   body.mp-listconsole-on.mp-pf-on #pageList.page { padding-bottom: calc(var(--dff-gap-bottom, 24px) + var(--dff-height, 57px) + var(--ds-space-2x, 8px) + 44px + var(--ds-page-pad-bottom, var(--ds-space-6x, 24px))); }
+
+  /* ── редактируемые ячейки «Продуктов» — атомы ДС Table_DS, как в «Массовом удалении»:
+        Input cell (.ds-input-cell) — правка значения в самой ячейке; Select cell (.ds-select-cell) — выбор из меню.
+        В покое ни фона, ни рамки; ховер — фон Neutral/100; фокус/правка — синяя inset-обводка; числа — по правому краю ── */
+  .mp-tbl .ds-table-content-cell.ds-element-form-field { padding: 0; align-items: stretch; }
+  .mp-tbl .mp-edit-cell { cursor: text; }
+  .mp-tbl .mp-edit-cell:focus { outline: none; }
+  .mp-tbl .mp-edit-cell .ds-input-cell { width: 100%; justify-content: flex-end; }
+  .mp-tbl .mp-edit-cell .ds-input-cell__frame { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
+  .mp-tbl .mp-edit-cell .ds-input-cell__label { overflow: hidden; text-overflow: ellipsis; }
+  .mp-tbl .mp-edit-cell:focus .ds-input-cell:not(.ds-input-cell--error),
+  .mp-tbl .mp-edit-cell.is-editing .ds-input-cell { box-shadow: inset 0 0 0 1px var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .mp-tbl .mp-cell-input { flex: 1 1 auto; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: none; background: transparent; text-align: right; color: inherit; }
+  .mp-tbl .mp-cell-input::selection { background: var(--ds-color-form-field-filled-focus-border-color, #448aff); color: #ffffff; }
+  .mp-tbl .mp-select-cell { cursor: pointer; }
+  .mp-tbl .mp-select-cell .ds-select-cell { width: 100%; }
+  .mp-tbl .mp-select-cell .ds-select-cell__input { flex: 1 1 auto; min-width: 0; }
+  .mp-tbl .mp-select-cell .ds-select-cell__input-frame { min-width: 0; }
+  .mp-tbl .mp-select-cell .ds-select-cell__label { overflow: hidden; text-overflow: ellipsis; }
+  .mp-tbl .mp-select-cell .ds-select-cell__icon { margin-left: auto; }
+
+  /* ── диалог «Заполнить цены» (molecules.documents.alert-dialog): радиокарточки способов, поле условия
+        способа, строка-итог; каркас 500 px, шапка, подвал и затемнение — компонент Dialog ДС ── */
+  .mp-shipfill { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
+  .mp-shipfill__opts { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); }
+  .mp-shipfill__opt { padding: 0; cursor: pointer; }
+  .mp-shipfill__opt--on,
+  .mp-shipfill__opt:has(.ds-radio__input:checked) { border-color: var(--ds-color-stroke-accent, #448aff); }
+  .mp-shipfill__opt-lbl { display: flex; align-items: flex-start; gap: var(--ds-space-3x, 12px); padding: var(--ds-space-3x, 12px) var(--ds-space-4x, 16px); cursor: pointer; }
+  .mp-shipfill__opt-lbl .ds-radio__box { margin-top: 2px; }
+  .mp-shipfill__opt-txt { display: block; min-width: 0; }
+  .mp-shipfill__opt-title { display: inline; margin-right: var(--ds-space-2x, 8px); font-family: var(--ds-font-family, 'Roboto', sans-serif); font-size: 16px; line-height: 24px; font-weight: 500; color: var(--ds-color-text-primary, #333333); }
+  .mp-shipfill__opt-desc { display: inline; font-family: var(--ds-font-family, 'Roboto', sans-serif); font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ds-color-text-secondary, #616161); }
+  .mp-shipfill__field { padding: 0 var(--ds-space-4x, 16px) var(--ds-space-3x, 12px) 52px; }
+  .mp-shipfill__input,
+  .mp-shipfill__select { width: 200px; max-width: 100%; }
+  .mp-shipfill__select { cursor: pointer; }
+  .mp-shipfill__info { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); font-family: var(--ds-font-family, 'Roboto', sans-serif); font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  .mp-shipfill__info .ds-icon-size { color: var(--ds-color-icon-secondary, #616161); }
 
   /* шапка карточки — molecules.documents.header-content (H1 + Status + Button group) */
   .page > .hc { flex: 0 0 auto; }
@@ -298,7 +344,7 @@
   #goodsTbl .ds-table-header-cell .ds-text-ui__content { min-width: 0; max-width: 100%; overflow: hidden; }
   #goodsTbl .ds-table-header-cell .ds-text-ui__list-item { display: block; overflow: hidden; text-overflow: ellipsis; }
 
-  /* вариант «ссылка в шапке»: синяя ссылка внизу ячейки шапки колонки «Цена» — открывает то же меню «Изменить цены»;
+  /* вариант «ссылка в шапке»: синяя ссылка внизу ячейки шапки колонки «Цена» — открывает ту же панель «Заполнить цены»;
      заголовок колонки и ссылка выровнены по правому краю (колонка числовая — .is-num), ссылка — по тексту
      заголовка, а не по стрелке сортировки (стрелка 20 + зазор 8 = 28px от правого края ячейки) */
   #goodsTbl .ds-table-header-cell.th-link { flex-direction: column; align-items: stretch; justify-content: center; gap: 0; }
@@ -487,7 +533,10 @@
      Показывается только при отмеченных чекбоксами строках журнала -->
 <div id="listConsole" class="tha" role="region" aria-label="Действия с выбранными документами" hidden></div>
 
-<!-- Диалог подтверждения изменения цен — molecules.documents.alert-dialog -->
+<!-- Диалог «Заполнить цены» — molecules.documents.alert-dialog (Dialog ДС 500 px): заголовок, описание,
+     радиокарточки способов, поле условия способа, строка-итог, «Отмена» / «Заполнить». Открывается кнопкой
+     «Заполнить цены» в полосе «Продукты» и ссылкой в шапке колонки «Цена фасовки с НДС»; закрывается
+     крестиком, «Отменой», Esc или кликом по затемнению. -->
 <div id="shipDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
 <div id="deleteDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="delete-position"></div>
 
@@ -497,8 +546,11 @@
 <!-- Снекбар результата — molecules.base.snackbar (single) -->
 <div id="snack" data-ds-block="molecules.base.snackbar"></div>
 
-<!-- Меню «Изменить цены» — molecules.base.menu -->
+<!-- Меню «Ценовая категория» (панель «Заполнить цены»), выбор значения в ячейках «Продуктов»
+     (Размер, Фасовка) и фильтр видов номенклатуры — molecules.base.menu -->
+<div id="shipCatMenu" data-ds-block="molecules.base.menu"></div>
 <div id="shipMenu" data-ds-block="molecules.base.menu"></div>
+<div id="prodCellMenu" data-ds-block="molecules.base.menu"></div>
 <div id="prodFilterMenu" data-ds-block="molecules.base.menu"></div>
 
 <!-- Панель «Фильтры» журнала — organisms.documents.filter-panel -->
@@ -511,7 +563,7 @@
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="documents-shipment-price.js?v=39"></script>
+<script src="documents-shipment-price.js?v=43"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-shipment-price.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>
