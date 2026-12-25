@@ -28,7 +28,7 @@
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
   /* ── раскладка страницы ───────────────────────────────────────────────────
-     сетка — molecules.base.page-grid: поля 20/30/24, шаг блоков 16, перед таблицей 8.
+     сетка — molecules.base.page-grid: поля документов 16/24 и шаг 12 (база page-grid: 20/30/24, шаг 16), перед таблицей 8.
      .page (data-page-scroll) — сам слой прокрутки и держит поля: подвал страницы
      (molecules.documents.totals) идёт во всю ширину рабочей области, свои отступы у него уже
      есть в компоненте (12/32); место под фиксированный подвал (64 + 1 разделитель + 24 зазор = 89)
@@ -125,7 +125,7 @@
      при прокрутке списка итоги всегда видны; --app-pf-left/right считает syncPanelTop */
   #panel.panel > .frame > .pf { position: fixed; left: var(--app-pf-left, 0px); right: var(--app-pf-right, 0px); bottom: 24px; z-index: 3; }
   /* подвал показан (один тип документа в списке — updateTotals ставит body.mp-pf-on): резервируем полосу 64 + 1 + 24 */
-  body.mp-pf-on .page { padding-bottom: calc(56px + 1px + var(--ds-space-6x, 24px)); }
+  body.mp-pf-on .page { padding-bottom: calc(56px + 1px + var(--ds-page-pad-bottom, var(--ds-space-6x, 24px))); }
   .pf[hidden] { display: none !important; }
   /* ячейка без подписи («Итого:») — по нижней линии, на уровне цифр-значений (в организме значение
      такой ячейки центрируется по вертикали и стоит выше значений на 10 px) */
@@ -774,7 +774,7 @@
 <div id="sumMenu" data-ds-block="organisms.base.range-filter"></div>
 
 <script src="../../../Design-System/components-web/components/Hint-Tooltip_DS/hint.js?v=4"></script>
-<script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
+<script src="../../../Design-System/components-web/ds-patterns.js?v=5"></script>
 <script src="documents-search.js?v=29"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-search.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>

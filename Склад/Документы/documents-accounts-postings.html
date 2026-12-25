@@ -17,7 +17,7 @@
   story (прогон 10 сценариев).
   Каркас (шапка приложения, левое меню, плашка ревью) — Design-System/connect.js.
   DSBlocks (data-blocks):
-    molecules.base.page-grid — сетка страницы (поля 20/30/24, шаг 16, перед таблицей 8);
+    molecules.base.page-grid — сетка страницы (поля документов 16/24, шаг 12, перед таблицей 8 (база page-grid: 20/30/24, шаг 16));
     molecules.documents.header-content — шапка журнала (journal) и шапка карточки (view);
     molecules.documents.tabs-bar — вкладки журнала (journal) и карточки (card);
     molecules.documents.table-toolbar — полоса вкладки «Продукты» карточки (профиль table) и полоса
@@ -44,7 +44,7 @@
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
   /* ── раскладка страницы ───────────────────────────────────────────────────
-     сетка — molecules.base.page-grid: поля 20/30/24, шаг блоков 16, перед таблицей 8;
+     сетка — molecules.base.page-grid: поля документов 16/24 и шаг 12 (база page-grid: 20/30/24, шаг 16), перед таблицей 8;
      .page (data-page-scroll) — сам слой прокрутки и держит поля */
   .page [hidden] { display: none !important; }
   .page[hidden] { display: none !important; }
@@ -417,7 +417,7 @@
 <div id="snack" data-ds-block="molecules.base.snackbar"></div>
 
 <script src="../../../Design-System/components-web/components/Hint-Tooltip_DS/hint.js?v=4"></script>
-<script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
+<script src="../../../Design-System/components-web/ds-patterns.js?v=5"></script>
 <script src="documents-accounts-postings.js?v=18"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-accounts-postings.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
