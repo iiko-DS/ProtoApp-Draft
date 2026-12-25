@@ -1,10 +1,10 @@
-﻿/* Документы · Расходная накладная: отгрузка — поведение прототипа (PB-8433 · PB-8434 · PB-8747).
-   Группа «Расходная накладная: отгрузка» = один прототип: массовое изменение цен в табличной части
+   /* Документы · Расходная накладная: заполнение цен — поведение прототипа (PB-8433 · PB-8434 · PB-8747).
+   Группа «Расходная накладная: заполнение цен» = один прототип: массовое изменение цен в табличной части
    «Продукты» карточки расходной накладной — по себестоимости и по прейскуранту (способ «по последнему приходу» не описан — не выводится).
    Строки продуктов не отмечаются: действие применяется ко всем продуктам накладной.
-   Состояния: ?state=list|list-selected|list-post-ready|create-menu|new|details|picker|default|menu|confirm|
-   confirm-price|after|after-price|after-markup|link|link-menu|prod-filter|posted|norights|
-   story|story-viewer|whats-done
+   Состояния в списке «Экраны» (реестр __shipFill): selected, menu, panel (вариант «панель справа»),
+   confirm, confirm-price, after, after-markup, after-price, norights, story, whats-done;
+   остальные состояния (list, picker, default, deleted, link, posted…) в коде остались скрытыми
    ТЗ: Docs-App/Документы/tz/TZ-documents-shipment-price.md */
 (function () {
   'use strict';
@@ -177,7 +177,7 @@
     d.marks = { note: 'Маркируемых позиций нет.' };
   });
 
-  /* Панель «Заполнить цены» (заказчик 25.12.2026): два способа радиокарточками — по себестоимости
+  /* Панель «Заполнить цены» (заказчик 25.12.2026): два способа радиокнопками ДС (ds-radio + ds-radio__support) — по себестоимости
      (условие способа — «Наценка, %») и по прейскуранту ресторана (условие — «Ценовая категория»).
      Третий способ «по последнему приходу» не выводится (PB-8747: не описан и не реализован).
      Категории демонстрационные: «Базовая» — цена прейскуранта, «Оптовая» — −5 %. */
@@ -1055,6 +1055,13 @@
       ids: {}
     };
     if (mode === 'selection') {
+      /* «Заполнить цены» (заказчик 25.12.2026) — только в режиме выбора строк: кнопка рядом с «Удалить: N»;
+         без права на изменение цен кнопка остаётся на месте, но недоступна (причина — в подсказке и баннере) */
+      cfg.actions = hasItems ? [{
+        key: 'price', action: 'price', label: 'Заполнить цены', style: filled ? 'neutral-filled' : 'neutral-outlined', size: 's', elId: ids.price,
+        disabled: !can, title: can ? undefined : 'Нет права на изменение цен',
+        attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': isShipDialogOpen() ? 'true' : 'false' }
+      }] : [];
       cfg.primaryAction = {
         key: 'delete', label: 'Удалить: ' + sel, countTemplate: 'Удалить: {n}',
         style: filled ? 'negative-filled' : 'negative-outlined', size: 's',
@@ -1063,17 +1070,15 @@
       cfg.ids = { title: ids.title, selection: ids.selection, count: ids.count, clear: ids.clear, primary: ids.delete, actions: ids.actions };
       return cfg;
     }
-    /* порядок кнопок слева направо (заказчик 24.12.2026): кнопка-иконка фильтра → «Заполнить цены» →
-       «Добавить» (primaryAction, самая правая); в варианте «ссылка в шапке» кнопки «Заполнить цены» нет */
+    /* обычный режим (заказчик 25.12.2026): «Заполнить цены» здесь нет — она появляется только при выборе
+       чекбоксов (режим selection, рядом с «Удалить: N»); в полосе — кнопка-иконка фильтра и «Добавить»
+       (primaryAction, самая правая) */
     cfg.actions = [{
       key: 'filter', action: 'filter', label: 'Фильтр по виду номенклатуры', style: 'neutral-outlined', iconOnly: true, size: 's',
       icon: { source: 'material', name: 'filter_list' }, elId: ids.filter, disabled: !hasItems,
       ariaLabel: 'Фильтр по виду номенклатуры', title: hasItems ? 'Фильтр по виду номенклатуры' : 'Фильтр недоступен: в накладной нет продуктов',
       attrs: { 'aria-haspopup': 'menu', 'aria-expanded': isProdFilterOpen() ? 'true' : 'false' }
-    }].concat((can && hasItems && !view.priceLink) ? [{
-      key: 'price', action: 'price', label: 'Заполнить цены', style: 'neutral-outlined', size: 's', elId: ids.price,
-      attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': isShipDialogOpen() ? 'true' : 'false' }
-    }] : []);
+    }];
     if (can) {
       cfg.primaryAction = {
         key: 'add-products', label: 'Добавить', style: 'neutral-outlined', size: 's',
@@ -1701,10 +1706,29 @@
     return added;
   }
 
-  /* ── диалог «Заполнить цены» (molecules.documents.alert-dialog): радиокарточки способов + условие способа ── */
+  /* ── «Заполнить цены»: диалог ДС (molecules.documents.alert-dialog, основной вариант) и правая панель
+        organisms.base.right-panel (вариант, экран panel). Форма одна и та же: Radio button ДС (ds-radio) +
+        подпись под ним (ds-radio__support) + поле условия способа ── */
   function isShipDialogOpen() {
+    return isShipDialogDlgOpen() || isShipPanelOpen();
+  }
+  function isShipDialogDlgOpen() {
     var h = document.getElementById('shipDialog');
     return !!(h && window.DocumentsAlertDialog && window.DocumentsAlertDialog.isOpen && window.DocumentsAlertDialog.isOpen(h));
+  }
+  var SHIP_PANEL = { title: 'Заполнить цены', ariaLabel: 'Заполнить цены', width: '480px', parts: { close: true, footer: true } };
+  function shipPanelHost() { return document.getElementById('shipPanel'); }
+  function isShipPanelOpen() {
+    var h = shipPanelHost();
+    if (!h || h.hidden) return false;
+    if (window.RightPanel && h.__rpConfig) return window.RightPanel.isOpen(h);
+    return true;
+  }
+  /* организму нужен connect.js: на первом кадре его может ещё не быть — рендерим хост сами */
+  function ensureShipPanel() {
+    var host = shipPanelHost();
+    if (host && window.RightPanel && !host.__rpConfig) window.RightPanel.render(host, SHIP_PANEL);
+    return host;
   }
   function setShipDialogExpanded(on) {
     ['btnPrice', 'linkChangePrice'].forEach(function (id) {
@@ -1765,7 +1789,8 @@
     if (!h || !window.Menu || !anchor) return;
     if (window.Menu.isOpen(h)) { window.Menu.close(h, 'toggle'); return; }
     window.Menu.open(h, anchor, {
-      ariaLabel: 'Ценовая категория', align: 'start', width: '280px', zIndex: 460, closeOnSelect: true,
+      /* меню поверх диалога «Заполнить цены» (у alert-dialog z-index 1000, у меню по умолчанию 440) */
+      ariaLabel: 'Ценовая категория', align: 'start', width: '280px', zIndex: 1010, closeOnSelect: true,
       items: SHIP_CATS.map(function (c) { return { key: c.key, label: c.label }; })
     });
     anchor.setAttribute('aria-expanded', 'true');
@@ -1802,24 +1827,18 @@
     box.appendChild(form);
     return box;
   }
-  function fillShipDialog() {
-    var host = $('#shipDialog');
-    if (!host) return;
-    var slot = host.querySelector('[data-ad-slot="content"]');
-    if (!slot) return;
-    slot.innerHTML = '';
+  function shipFillBuild() {
     var n = dialogRowsCount();
     var wrap = el('div', 'mp-shipfill');
-    wrap.id = 'shipFill';
     var group = el('div', 'ds-radio-group ds-radio-group--vertical mp-shipfill__opts');
     group.setAttribute('role', 'radiogroup');
     group.setAttribute('aria-label', 'Способ заполнения цен');
     [['cost', 'По себестоимости'], ['price', 'По прейскуранту ресторана']].forEach(function (m) {
       var key = m[0];
       var on = view.shipMode === key;
-      var card = el('div', 'ds-card ds-card--outlined mp-shipfill__opt' + (on ? ' mp-shipfill__opt--on' : ''));
-      card.setAttribute('data-ship-opt', key);
-      var lab = el('label', 'ds-radio mp-shipfill__opt-lbl');
+      var opt = el('div', 'ds-card ds-card--outlined ds-card--custom mp-shipfill__opt' + (on ? ' mp-shipfill__opt--on' : ''));
+      opt.setAttribute('data-ship-opt', key);
+      var lab = el('label', 'ds-radio');
       var inp = document.createElement('input');
       inp.type = 'radio';
       inp.className = 'ds-radio__input';
@@ -1830,18 +1849,17 @@
       inp.addEventListener('change', function () {
         if (!inp.checked) return;
         view.shipMode = key;
-        fillShipDialog();
+        refreshShipFill();
       });
       lab.appendChild(inp);
       lab.appendChild(el('span', 'ds-radio__box'));
-      var txt = el('span', 'mp-shipfill__opt-txt');
-      txt.appendChild(el('span', 'mp-shipfill__opt-title', m[1]));
-      txt.appendChild(el('span', 'mp-shipfill__opt-desc', key === 'cost' ? shipCostText() : shipPriceText()));
-      lab.appendChild(txt);
-      card.appendChild(lab);
-      if (key === 'cost' && on) card.appendChild(shipMarkupField());
-      if (key === 'price' && on) card.appendChild(shipCatField());
-      group.appendChild(card);
+      lab.appendChild(el('span', 'ds-radio__label', m[1]));
+      opt.appendChild(lab);
+      /* подпись способа — вторая строка под радиокнопкой (DS Radio: ds-radio__support) */
+      opt.appendChild(el('span', 'ds-radio__support', key === 'cost' ? shipCostText() : shipPriceText()));
+      if (key === 'cost' && on) opt.appendChild(shipMarkupField());
+      if (key === 'price' && on) opt.appendChild(shipCatField());
+      group.appendChild(opt);
     });
     wrap.appendChild(group);
     var info = el('div', 'mp-shipfill__info');
@@ -1852,7 +1870,31 @@
     info.appendChild(ico);
     info.appendChild(el('span', 'mp-shipfill__info-txt', 'Цены в ' + n + ' ' + shipPluralLoc(n) + ' будут заменены.'));
     wrap.appendChild(info);
+    return wrap;
+  }
+  /* форма одновременно живёт либо в диалоге, либо в панели — вторую очищаем, чтобы id полей не дублировались */
+  function fillShipDialog() {
+    var host = $('#shipDialog');
+    if (!host) return;
+    var slot = host.querySelector('[data-ad-slot="content"]');
+    if (!slot) return;
+    var panelSlot = $('#shipFillPanel');
+    if (panelSlot) panelSlot.innerHTML = '';
+    slot.innerHTML = '';
+    var wrap = shipFillBuild();
+    wrap.id = 'shipFill';
     slot.appendChild(wrap);
+  }
+  function fillShipPanel() {
+    var slot = $('#shipFillPanel');
+    if (!slot) return;
+    var host = $('#shipDialog');
+    if (host) { var dslot = host.querySelector('[data-ad-slot="content"]'); if (dslot) dslot.innerHTML = ''; }
+    slot.innerHTML = '';
+    slot.appendChild(shipFillBuild());
+  }
+  function refreshShipFill() {
+    if (isShipPanelOpen()) fillShipPanel(); else fillShipDialog();
   }
   function openShipDialog(opts) {
     if (!canShip()) return;
@@ -1870,6 +1912,30 @@
     setShipDialogExpanded(true);
     var dlg = host.querySelector('.ds-dialog-view');
     if (dlg) { try { dlg.focus(); } catch (e) {} }
+  }
+  /* вариант «панель справа»: та же форма в organisms.base.right-panel (экран panel) */
+  function openShipPanel(opts) {
+    if (!canShip()) return;
+    if (!dialogRowsCount()) return;
+    opts = opts || {};
+    view.shipMode = opts.mode === 'price' ? 'price' : 'cost';
+    view.shipMarkup = opts.markup === undefined ? 0 : opts.markup;
+    view.shipCat = opts.cat || 'base';
+    view.dialogOpen = true;
+    openShipPanelNow(0);
+  }
+  function openShipPanelNow(tries) {
+    var host = ensureShipPanel();
+    var hostPanel = document.getElementById('panel') || document.querySelector('.panel');
+    if (hostPanel && host && host.parentElement !== hostPanel) hostPanel.appendChild(host);
+    fillShipPanel();
+    if (host && window.RightPanel && host.__rpConfig) {
+      if (!window.RightPanel.isOpen(host)) window.RightPanel.open(host);
+      setShipDialogExpanded(true);
+      return;
+    }
+    if (tries < 40) { setTimeout(function () { openShipPanelNow(tries + 1); }, 50); return; }
+    if (host) { host.hidden = false; setShipDialogExpanded(true); }
   }
 
   /* ── фильтр по виду номенклатуры (кнопка-иконка в полосе «Продукты») ───── */
@@ -1900,8 +1966,16 @@
   }
 
   /* ── диалог «Заполнить цены»: закрытие и применение ─────────────────────── */
+  /* позиции, к которым применяется «Заполнить цены»: отмеченные чекбоксами, а если выбора нет — все
+     (вариант «ссылка в шапке»); заказчик 25.12.2026: в обычном режиме кнопки нет — она в режиме выбора строк */
+  function shipScopeItems() {
+    var items = currentDoc().items || [];
+    var sel = view.prodSelected || {};
+    var picked = items.filter(function (it) { return sel[prodKey(it)]; });
+    return picked.length ? picked : items;
+  }
   function dialogRowsCount() {
-    return (currentDoc().items || []).length;
+    return shipScopeItems().length;
   }
 
   function closeDialog(silent) {
@@ -1910,6 +1984,8 @@
       if (silent) window.DocumentsAlertDialog.close(host, 'state');
       else window.DocumentsAlertDialog.close(host, 'cancel');
     }
+    var p = shipPanelHost();
+    if (p && window.RightPanel && p.__rpConfig) window.RightPanel.close(p, silent ? 'state' : 'cancel');
     view.dialogOpen = false;
     setShipDialogExpanded(false);
   }
@@ -1917,9 +1993,12 @@
   function confirmShip() {
     var host = $('#shipDialog');
     if (host && window.DocumentsAlertDialog) window.DocumentsAlertDialog.close(host, 'confirm');
+    var p = shipPanelHost();
+    if (p && window.RightPanel && p.__rpConfig) window.RightPanel.close(p, 'confirm');
     view.dialogOpen = false;
     setShipDialogExpanded(false);
     var n = applyPrices(view.shipMode, { markup: view.shipMarkup, cat: view.shipCat });
+    view.prodSelected = {};
     render();
     showSnack('Цены пересчитаны: ' + n + ' ' + plural(n, 'позиция', 'позиции', 'позиций'), !!story.on);
   }
@@ -1989,7 +2068,7 @@
     opts = opts || {};
     var markup = Number(opts.markup) || 0;
     var factor = key === 'price' ? shipCat(opts.cat || view.shipCat || 'base').factor : 1;
-    var items = currentDoc().items || [];
+    var items = shipScopeItems();
     items.forEach(function (it) {
       if (key === 'cost') it.price = round2(it.cost * (1 + markup / 100));
       else it.price = round2(it.list * factor);
@@ -2032,6 +2111,11 @@
       view.page = 'card';
       view.cardNumber = '510061';
       addCatalogToDoc();
+      /* «Заполнить цены» есть только при выборе чекбоксов (заказчик 25.12.2026): на экранах с диалогом
+         и с результатом отмечаем все 6 строк — «Выбрано: 6», «Цены в 6 позициях будут заменены.» */
+      if (id === 'menu' || id === 'confirm' || id === 'confirm-price' || id === 'panel' || id === 'after' || id === 'after-markup' || id === 'after-price' || id === 'norights') {
+        (CARD_DOCS['510061'].items || []).forEach(function (it) { view.prodSelected[prodKey(it)] = true; });
+      }
       if (id === 'link' || id === 'link-menu') view.priceLink = true;
       if (id === 'norights') view.rights = false;
       if (id === 'posted') {
@@ -2041,6 +2125,8 @@
       if (id === 'after') applyPrices('cost', { markup: 0 });
       else if (id === 'after-markup') applyPrices('cost', { markup: 15 });
       else if (id === 'after-price') applyPrices('price', { cat: 'base' });
+      /* после «Заполнить» выбор снимается — как в confirmShip */
+      if (id === 'after' || id === 'after-markup' || id === 'after-price') view.prodSelected = {};
       /* выбор строк «Продукты»: selected — отмечены 3 позиции; delete-confirm — диалог удаления;
          deleted — 3 позиции удалены, снекбар */
       if (id === 'selected' || id === 'delete-confirm') {
@@ -2078,6 +2164,9 @@
       openShipDialog({ mode: 'cost', markup: id === 'confirm' ? 15 : 0 });
     } else if (id === 'confirm-price' || id === 'link-menu') {
       openShipDialog({ mode: 'price', cat: 'base' });
+    } else if (id === 'panel') {
+      /* вариант «панель справа»: та же форма «Заполнить цены» в organisms.base.right-panel */
+      openShipPanel({ mode: 'cost' });
     } else if (id === 'prod-filter') {
       var fb = document.getElementById('btnProdFilter');
       if (fb) openProdFilterMenu(fb);
@@ -2115,6 +2204,10 @@
     view.page = 'card';
     if (step === 'picker') { render(); openPicker(); return; }
     if (step !== 'new') addCatalogToDoc();
+    /* «Заполнить цены» — только при выборе чекбоксов: в шагах с диалогом отмечаем все строки */
+    if (step === 'menu' || step === 'confirm' || step === 'confirm-price') {
+      (CARD_DOCS['510061'].items || []).forEach(function (it) { view.prodSelected[prodKey(it)] = true; });
+    }
     if (step === 'posted') {
       CARD_DOCS['510061'].status = 'posted';
       CARD_DOCS['510061'].items.forEach(function (it) { it.price = it.list; });
@@ -2699,7 +2792,7 @@
         var key = e.detail && e.detail.key;
         if (!key) return;
         view.shipCat = key;
-        fillShipDialog();
+        refreshShipFill();
         var sel = document.getElementById('shipCatSelect');
         if (sel) sel.setAttribute('aria-expanded', 'false');
       });
@@ -2764,6 +2857,20 @@
         setShipDialogExpanded(false);
       });
     }
+
+    /* вариант «панель справа»: крестик / Esc / клик по затемнению и кнопки подвала */
+    var shipPanel = document.getElementById('shipPanel');
+    if (shipPanel) {
+      shipPanel.addEventListener('right-panel-close', function () {
+        view.dialogOpen = false;
+        view.pendingAction = null;
+        setShipDialogExpanded(false);
+      });
+    }
+    var btnPanelCancel = document.getElementById('btnPanelCancel');
+    if (btnPanelCancel) btnPanelCancel.addEventListener('click', function () { closeDialog(false); });
+    var btnPanelApply = document.getElementById('btnPanelApply');
+    if (btnPanelApply) btnPanelApply.addEventListener('click', function () { confirmShip(); });
 
     var pickDialog = document.getElementById('pickDialog');
     if (pickDialog) {
@@ -2893,7 +3000,7 @@
   var bootPoll = setInterval(function () {
     var loaded = window.DSConnect && window.DSConnect.blocks && window.DSConnect.blocks.length > 0 &&
       window.DocumentsHeaderContent && window.DocumentsTableToolbar && window.DocumentsTabsBar &&
-      window.DocumentsAlertDialog && window.DocumentsTotals && window.DocumentsFixedFooter && window.Menu && window.Snackbar &&
+      window.DocumentsAlertDialog && window.DocumentsTotals && window.DocumentsFixedFooter && window.Menu && window.Snackbar && window.RightPanel &&
       window.DocumentsRequisites && window.FilterPanel && window.DocumentsFilterPanel;
     if (loaded) { clearInterval(bootPoll); boot(); }
   }, 40);
