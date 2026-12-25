@@ -10,7 +10,7 @@
   Модель: полный путь расходной накладной — журнал «Документы» → «Создать» → «Расходная накладная» →
   «Добавить» (выбор номенклатуры) → в табличной части «Продукты» появляются строки с
   «Себестоимость ед.» и пустой «Ценой фасовки с НДС» → «Заполнить цены» (диалог ДС
-  molecules.documents.alert-dialog 500 px: радиокарточки «По себестоимости» с полем «Наценка, %» и
+  molecules.documents.alert-dialog 500 px: радиокнопки ДС (ds-radio) с подписью-пояснением второй строкой «По себестоимости» с полем «Наценка, %» и
   «По прейскуранту ресторана» с селектом «Ценовая категория», строка «Цены в N позициях будут заменены.»,
   «Отмена» / «Заполнить»; способ «по последнему приходу» не описан в PB-8433/8434 и не выводится) →
   цены всех строк заполнены, снекбар → «Провести». Таблица «Продукты» — 16 колонок по демке (расходная накладная № 510058,
@@ -161,19 +161,17 @@
   .mp-tbl .mp-select-cell .ds-select-cell__label { overflow: hidden; text-overflow: ellipsis; }
   .mp-tbl .mp-select-cell .ds-select-cell__icon { margin-left: auto; }
 
-  /* ── диалог «Заполнить цены» (molecules.documents.alert-dialog): радиокарточки способов, поле условия
-        способа, строка-итог; каркас 500 px, шапка, подвал и затемнение — компонент Dialog ДС ── */
+  /* ── диалог «Заполнить цены» (molecules.documents.alert-dialog): способ — DS Card (ds-card--outlined +
+        ds-card--custom, pad 16) с Radio button ДС (ds-radio + ds-radio__label), подписью второй строкой
+        (ds-radio__support: 12 px, #616161, отступ 28 по тексту) и полем условия выбранного способа
+        (Input / Select ДС); строка-итог; каркас 500 px, шапка, подвал и затемнение — компонент Dialog ДС. */
   .mp-shipfill { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
   .mp-shipfill__opts { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); }
-  .mp-shipfill__opt { padding: 0; cursor: pointer; }
+  .mp-shipfill__opt { cursor: pointer; }
   .mp-shipfill__opt--on,
   .mp-shipfill__opt:has(.ds-radio__input:checked) { border-color: var(--ds-color-stroke-accent, #448aff); }
-  .mp-shipfill__opt-lbl { display: flex; align-items: flex-start; gap: var(--ds-space-3x, 12px); padding: var(--ds-space-3x, 12px) var(--ds-space-4x, 16px); cursor: pointer; }
-  .mp-shipfill__opt-lbl .ds-radio__box { margin-top: 2px; }
-  .mp-shipfill__opt-txt { display: block; min-width: 0; }
-  .mp-shipfill__opt-title { display: inline; margin-right: var(--ds-space-2x, 8px); font-family: var(--ds-font-family, 'Roboto', sans-serif); font-size: 16px; line-height: 24px; font-weight: 500; color: var(--ds-color-text-primary, #333333); }
-  .mp-shipfill__opt-desc { display: inline; font-family: var(--ds-font-family, 'Roboto', sans-serif); font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ds-color-text-secondary, #616161); }
-  .mp-shipfill__field { padding: 0 var(--ds-space-4x, 16px) var(--ds-space-3x, 12px) 52px; }
+  .mp-shipfill__opt .ds-radio { align-self: flex-start; }
+  .mp-shipfill__field { margin: var(--ds-space-2x, 8px) 0 0 28px; }
   .mp-shipfill__input,
   .mp-shipfill__select { width: 200px; max-width: 100%; }
   .mp-shipfill__select { cursor: pointer; }
@@ -534,7 +532,7 @@
 <div id="listConsole" class="tha" role="region" aria-label="Действия с выбранными документами" hidden></div>
 
 <!-- Диалог «Заполнить цены» — molecules.documents.alert-dialog (Dialog ДС 500 px): заголовок, описание,
-     радиокарточки способов, поле условия способа, строка-итог, «Отмена» / «Заполнить». Открывается кнопкой
+     радиокнопки ДС (ds-radio) с подписью второй строкой (ds-radio__support), поле условия способа (Input / Select ДС), строка-итог, «Отмена» / «Заполнить». Открывается кнопкой
      «Заполнить цены» в полосе «Продукты» и ссылкой в шапке колонки «Цена фасовки с НДС»; закрывается
      крестиком, «Отменой», Esc или кликом по затемнению. -->
 <div id="shipDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
@@ -563,8 +561,8 @@
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="documents-shipment-price.js?v=43"></script>
-<script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-shipment-price.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
+<script src="расходная-накладная.js?v=43"></script>
+<script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/расходная-накладная.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>
 </html>
