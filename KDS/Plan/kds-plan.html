@@ -11,12 +11,14 @@
     ТЗ — KDS/Plan/pb8536-plan-tz.md
   • база — экран повара 1:1 (KDS/Grid order/kds-grid.html, state=base) и режим «по блюдам» 1:1
     (KDS/Combo/kds-combo.html, state=d-list); в базу добавлена только кнопка «План».
-  • экраны (17): base, base-new, base-dishes, base-dishes-new, base-foot, plan, plan-tablet,
-    plan-empty, plan-error, plan-mob, plan-dense, plan-kitchens, plan-snapshot, plan-columns,
-    story, story-hour, story-context.
+  • экраны (14; в панели — 13, story-context скрыт): base, base-new, base-dishes, base-foot, plan, plan-new,
+    plan-empty, plan-error, plan-mob, plan-kitchens, plan-columns, story, story-hour,
+    story-context. Убраны 25.12.2026: plan-snapshot, base-dishes-new, plan-dense, plan-tablet.
+  • plan-new — план, открытый по точке новых позиций: новая строка (метка «новое») и прибавка
+    в часовой ячейке (новое количество + бейдж «+N» в правом верхнем углу ячейки); метки только на этом открытии.
   • переключение — только панель ревью (layouts.js) и ?state=<id>; в контенте ссылок-переключателей нет.
 -->
-<script src="../../../Design-System/connect.js?v=4" data-no-header data-no-sidenav data-blocks="molecules.base.page-grid" defer></script>
+<script src="../../../Design-System/connect.js?v=23" data-no-header data-no-sidenav data-blocks="molecules.base.page-grid" defer></script>
 <script src="../../../Design-System/ds-review.js?v=3" data-registry="layouts.js" defer></script>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../_shared/kds-topbar.css">
@@ -780,11 +782,7 @@
   .kds-topbar .plan-back .material-icons { flex: 0 0 20px; width: 20px !important; height: 20px !important; font-size: 20px !important; color: #fff; }
   .plan-title { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; flex: 0 0 auto;
     font-size: 28px; font-weight: 500; line-height: 36px; letter-spacing: .25px; color: #fff; white-space: nowrap; }
-  /* Вариант «снимок»: время снимка в подзаголовке шапки (на согласование) */
-  .kds-view--plan-snapshot .plan-title { font-size: 22px; line-height: 28px; }
-  .plan-title__s { font-size: 16px; font-weight: 400; line-height: 24px; letter-spacing: .5px; color: var(--kds-text-2); }
-  /* Поиск — единый компонент Search ДС (.kds-ssearch): тёмное поле #212121, рамка #616161, r12, h48;
-     один и тот же вид в шапке 6-го экрана и в ячейке «Название блюда» 11-го, как в TechCard/Labels */
+  /* Поиск — единый компонент Search ДС (.kds-ssearch): тёмное поле #212121, рамка #616161, r12, h48, как в TechCard/Labels */
   .kds-ssearch {
     --ds-color-search-background: #212121;
     --ds-color-search-default-border-color: var(--kds-line);
@@ -812,28 +810,10 @@
   .kds-ssearch .ds-search__label:focus::placeholder { color: #9e9e9e; }
   .plan-tb-right { flex: 0 0 auto; display: flex; align-items: center; gap: 16px; margin-left: auto; }
   .plan-clock { font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: .5px; color: #fff; white-space: nowrap; }
-  .plan-tb-div { position: absolute; left: 0; right: 0; top: calc(100% + 8px); height: 1px; background: #424242; pointer-events: none; }
+  .plan-tb-div { position: absolute; left: 0; right: 0; top: 100%; height: 1px; background: #424242; pointer-events: none; }
 
-  .plan-body { position: absolute; top: 92px; left: 16px; right: 16px; bottom: 72px; display: flex; flex-direction: column; min-height: 0; }
-  .plan-windowcap { flex: 0 0 auto; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px;
-    min-height: 44px; margin-bottom: 8px; padding: 0; }
-  .plan-windowcap__label { display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-width: 0; text-align: center; }
-  .plan-windowcap__l { font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .2px; color: #bdbdbd; white-space: nowrap; }
-  .plan-windowcap__sub { font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: .2px; color: #9e9e9e; white-space: nowrap; }
-  .plan-navbtn { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--kds-btn);
-    color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-  .plan-navbtn .material-icons { font-size: 24px; width: 24px; height: 24px; }
-  .plan-navbtn:active { background: rgba(255, 255, 255, .08); }
-  .plan-navbtn:focus-visible { outline: 2px solid var(--kds-ic-accent); outline-offset: 2px; }
-  .plan-navbtn:disabled { opacity: .38; cursor: default; }
-  .plan-navbtn:disabled:active { background: var(--kds-btn); }
-  .kds-view--plan-1024 .plan-windowcap { grid-template-columns: 44px 1fr 44px; }
-  .kds-view--plan-1024 .plan-windowcap__l { font-size: 13px; line-height: 18px; }
-  .kds-view--plan-1024 .plan-windowcap__sub { font-size: 11px; line-height: 14px; }
-  /* 11-й экран (вариант на согласование): подпись окна и стрелки ←/→ — в шапке, по центру между «План» и временем */
-  .kds-view--plan-headcap .kds-plan-topbar .plan-windowcap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    display: flex; align-items: center; gap: 32px; margin: 0; min-height: 0; padding: 0; }
+  /* Таблица вплотную к шапке: между хедером с поиском и «Название блюда + часы» отступа нет */
+  .plan-body { position: absolute; top: 68px; left: 16px; right: 16px; bottom: 72px; display: flex; flex-direction: column; min-height: 0; }
   .plan-table-wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: row; align-items: stretch;
     gap: var(--ds-space-2x, 8px); }
   .plan-table { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; min-height: 0;
@@ -905,6 +885,11 @@
   .plan-dash { font-size: var(--plan-num-fs); font-weight: 400; line-height: var(--plan-num-lh); color: #757575; }
   .plan-total { font-size: var(--plan-num-fs); font-weight: 700; line-height: var(--plan-num-lh); letter-spacing: .25px;
     color: #fff; font-variant-numeric: tabular-nums; }
+  /* Новые позиции в плане (открыли после точки): метка «новое» у новой строки и бейдж «+N» в правом верхнем углу часовой ячейки */
+  .plan-new-tag { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .2px; color: var(--kds-ic-negative, #ff5252); }
+  .plan-cell--delta { position: relative; }
+  .plan-delta { position: absolute; top: 2px; right: 3px; font-size: 12px; line-height: 14px; font-weight: 500; letter-spacing: .2px;
+    color: var(--kds-ic-negative, #ff5252); font-variant-numeric: tabular-nums; }
 
   /* ── Пустой план и недоступность данных — типографика как у состояний КДС (`.tc-state`) ── */
   .plan-state { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px; }
@@ -995,14 +980,6 @@
       { name: 'Бургер', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 23: 1 } },
       { name: 'Цезарь', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 0: 1 } }
     ];
-    var PLAN_ROWS_12 = (function () {
-      return PLAN_ROWS.map(function (r) {
-        var copy = JSON.parse(JSON.stringify(r)), cells = {};
-        Object.keys(r.cells).forEach(function (h) { if (+h >= 12 && +h <= 23) cells[h] = r.cells[h]; });
-        copy.cells = cells;
-        return copy;
-      }).filter(function (r) { return Object.keys(r.cells).length > 0; });
-    })();
     /* Следующее 12-часовое окно (23:00–11:00 следующего дня) — ночной и утренний план:
        другие часы и количества, а не те же дневные числа, сдвинутые на +12 часов. */
     var PLAN_ROWS_NEXT = [
@@ -1020,11 +997,6 @@
       { name: 'Бургер', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 13: 2, 14: 2 } },
       { name: 'Цезарь', size: '', kitchen: 'Холодный цех', color: '#448aff', cells: { 18: 1 } }
     ];
-    var PLAN_ROWS_UPDATED = (function () {
-      var rows = JSON.parse(JSON.stringify(PLAN_ROWS));
-      rows.push({ name: 'Креветки', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 16: 1 } });
-      return rows;
-    })();
     /* Синтетические данные для проверки плотной таблицы: 28 строк, все 12 часов,
        несколько заполненных интервалов, дроби, трёхзначные числа, равные итоги,
        одинаковые блюда разных размеров и цехов, цвет и отсутствие цвета. */
@@ -1060,6 +1032,36 @@
       { name: 'Котлета по-киевски', size: '', kitchen: 'Горячий цех', color: '#ff5252', cells: { 17: 2, 18: 1, 19: 2 } },
       { name: 'Десерт дня', size: '', kitchen: 'Холодный цех', color: null, cells: { 15: 3 } }
     ];
+    /* Данные экрана «План · новые позиции» и прогонов от 30 строк экрана «План»:
+       PLAN_ROWS_DENSE_NEW — открыли «План» после точки: новая строка «Хачапури по-аджарски»
+         (12:00 — 2, 13:00 — 1) и прибавка у «Бургера» в 14:00 (было 4, стало 6 — +2);
+       PLAN_ROWS_12 — окно 12:00–00:00 (смена часа, повторное открытие в 12:00);
+       PLAN_ROWS_UPDATED — повторное открытие после ещё одной новой позиции: прошлые метки сняты,
+         прибавка у «Морс ягодный 1 л.» в 19:00 (было 4, стало 6 — +2). */
+    var PLAN_ROWS_DENSE_NEW = (function () {
+      var rows = JSON.parse(JSON.stringify(PLAN_ROWS_DENSE));
+      rows.forEach(function (r) {
+        if (r.name === 'Бургер') { r.cells[14] = 6; r.delta = { 14: 2 }; }
+      });
+      rows.push({ name: 'Хачапури по-аджарски', size: '', kitchen: 'Пицца', color: '#ffab40', cells: { 12: 2, 13: 1 }, isNew: true });
+      return rows;
+    })();
+    var PLAN_ROWS_12 = (function () {
+      return PLAN_ROWS_DENSE.map(function (r) {
+        var copy = JSON.parse(JSON.stringify(r)), cells = {};
+        Object.keys(r.cells).forEach(function (h) { if (+h >= 12 && +h <= 23) cells[h] = r.cells[h]; });
+        copy.cells = cells;
+        return copy;
+      }).filter(function (r) { return Object.keys(r.cells).length > 0; });
+    })();
+    var PLAN_ROWS_UPDATED = (function () {
+      var rows = JSON.parse(JSON.stringify(PLAN_ROWS_DENSE_NEW));
+      rows.forEach(function (r) { delete r.isNew; delete r.delta; });
+      rows.forEach(function (r) {
+        if (r.name === 'Морс ягодный 1 л.') { r.cells[19] = 6; r.delta = { 19: 2 }; }
+      });
+      return rows;
+    })();
     /* Окно «Сегодня → завтра · 23:00–11:00» для плотной таблицы — ночной и утренний план:
        меньше строк, другие блюда и количества (завтраки, выпечка, горячие напитки), а не сдвиг дневных чисел. */
     var PLAN_ROWS_DENSE_NIGHT = [
@@ -1157,7 +1159,6 @@
       .map(function (r) { return JSON.parse(JSON.stringify(r)); });
     var PLAN_ROWS_COLD = PLAN_ROWS_KITCHENS.filter(function (r) { return r.kitchen === 'Холодный цех'; })
       .map(function (r) { return JSON.parse(JSON.stringify(r)); });
-
     function cloneData(x) { return JSON.parse(JSON.stringify(x)); }
     function mkState(src, extra) {
       var o = cloneData(src);
@@ -1178,10 +1179,6 @@
       planEntry: 'head', planDot: false, pill: 'Режим «по блюдам»',
       anno: 'Режим «по блюдам» 1:1 из базы; кнопка «План» в шапке на том же месте; индикатор неактивен.'
     });
-    SCREENS['base-dishes-new'] = mkState(DISHES_DATA, {
-      planEntry: 'head', planDot: true, pill: 'Режим «по блюдам» · новые позиции',
-      anno: 'Режим «по блюдам» с активным индикатором новых будущих позиций на кнопке «План».'
-    });
     SCREENS['base-foot'] = mkState(BASE_DATA, {
       planEntry: 'foot', planDot: true, pill: 'Экран заказов · вариант Б',
       anno: 'Вариант Б: кнопка «План» в подвале слева от «Отменить»; индикатор новых позиций активен.'
@@ -1189,56 +1186,45 @@
 
     SCREENS['plan'] = {
       nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE, sortAsc: false, pill: 'План · данные',
-      anno: 'Экран «План»: 11:15, окно 11:00–23:00, 12 интервалов, 30 строк (расширенный набор, как на экране 11); сортировка по «Итого» ↓, в шапке после «План» — поиск по блюду. Над таблицей — стрелки ←/→, подпись «Сегодня · 11:00–23:00» и «Окно 12 часов»; текущий час 11:00–12:00 подсвечен в шапке и строках. Название с размером — в первой строке («Маргарита 30 см»), цех — во второй. Шапка таблицы закреплена, прокручиваются только строки.'
+      anno: 'Экран «План приготовления блюд»: 11:15, часы 11:00–23:00, 12 интервалов, 30 строк (расширенный набор, как на экране 11); сортировка по «Итого» ↓, в шапке после названия — поиск по блюду. Смена интервала убрана: таблица сразу под шапкой. Текущий час 11:00–12:00 подсвечен в шапке и строках. Название с размером — в первой строке («Маргарита 30 см»), цех — во второй. Шапка таблицы закреплена, прокручиваются только строки.'
+    };
+    SCREENS['plan-new'] = {
+      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE_NEW, sortAsc: false, newMarks: true, pill: 'План · новые позиции отмечены',
+      anno: 'Экран «План приготовления блюд» после точки новых позиций: в таблице видно, что именно прибавилось. Новая строка «Хачапури по-аджарски» — метка «новое» во второй строке (12:00 — 2, 13:00 — 1); прибавка в существующей строке — «Бургер» в 14:00: стало 6, а в правом верхнем углу ячейки бейдж «+2» (было 4). Красный тот же, что у точки на кнопке «План». Метки только на этом открытии: при следующем открытии план снова без них; уменьшение, удаление и отмена не помечаются.'
     };
     SCREENS['plan-empty'] = {
       nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS, state: 'empty', pill: 'План · блюд нет',
-      anno: 'Пустой план: «Запланированных блюд нет» и точный интервал окна без подходящих заказов; таблицы нет, на ошибку не похоже. Стрелки ←/→ переключают 12-часовые окна: в следующем окне появляются его данные.'
+      anno: 'Пустой план: «Запланированных блюд нет» и точный интервал 11:00–23:00 без подходящих заказов; таблицы нет, на ошибку не похоже.'
     };
     SCREENS['plan-error'] = {
       nw: 1280, nh: 800, page: 'plan', state: 'error', pill: 'План · данные недоступны',
       anno: 'Недоступность данных: «Не удалось загрузить план», пояснение и кнопка «Повторить». Демо повторной ошибки: первое нажатие «Повторить» показывает повторную ошибку, второе — успешную загрузку. Отличается от пустого плана.'
     };
-    SCREENS['plan-tablet'] = {
-      nw: 1024, nh: 768, page: 'plan', rows: PLAN_ROWS, sortAsc: false, pill: 'План · планшет 1024×768',
-      anno: 'План на планшете 1024×768: колонки 300 / 12×50 / 92, все 12 интервалов видны, названия переносятся, горизонтальной прокрутки нет.'
-    };
     SCREENS['plan-mob'] = {
       nw: 375, nh: 812, page: 'plan-mob', pill: 'Мобильная вёрстка',
       anno: 'Прямое открытие страницы плана в мобильной вёрстке: сообщение о недоступности функции, без таблицы и без кнопки входа.'
     };
-    SCREENS['plan-dense'] = {
-      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE, sortAsc: false, dense: true, headCap: true, headSearch: true,
-      pill: 'План · плотная таблица · синтетические данные',
-      anno: 'Плотная таблица (30 синтетических строк): все 12 интервалов, несколько значений в строке, дроби, трёхзначные числа, равные итоги, длинные названия, одинаковые блюда разных размеров и цехов, цвет и без цвета. Вариант на согласование: подпись окна «Сегодня · 11:00–23:00 / Окно 12 часов» и стрелки ←/→ — в шапке по центру, между «План» и временем; под таблицей строки подписи нет. Поиск по блюду — иконка справа в ячейке «Название блюда», по клику раскрывается поле Search ДС. Прокрутка — Scroll ДС. Синтетика — не данные из сценариев.'
-    };
     SCREENS['plan-kitchens'] = {
-      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_KITCHENS, sortAsc: false, headCap: true,
+      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_KITCHENS, sortAsc: false,
       pill: 'План · несколько цехов на одном экране',
-      anno: 'Общий экран нескольких цехов (как g-kitchens в KDS/Combo): на одной ленте строки «Пицца» (#FFAB40), «Горячий цех» (#FF5252), «Холодный цех» (#448AFF). Одно и то же блюдо «Салат Цезарь» в холодном и горячем цехах — две отдельные строки с разными подписями и цветами, не суммируются; связь — подпись «1 из 2» / «2 из 2» (одно блюдо, два цеха). В 11:00 «Салат Цезарь» идёт в обоих цехах: 2 в холодном и 1 в горячем; в 13:00 — 1 в холодном, в 14:00 — 1 в горячем. Цвета — PB-6800. Подпись окна и стрелки ←/→ — в шапке, как на 11-м экране.'
-    };
-    SCREENS['plan-snapshot'] = {
-      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS, sortAsc: false, headCap: true,
-      now: '11:40', snapshot: '11:15', showSnapshot: true,
-      pill: 'План · снимок времени (на согласование)',
-      anno: 'Вариант «снимок» на согласование: таблица — данные на 11:15, в шапке отдельно текущие часы 11:40 и подзаголовок «Данные на 11:15». Снимок не обновляется автоматически; исходный вариант — state=plan. Подпись окна и стрелки ←/→ — в шапке, как на 11-м экране.'
+      anno: 'Общий экран нескольких цехов (как g-kitchens в KDS/Combo): на одной ленте строки «Пицца» (#FFAB40), «Горячий цех» (#FF5252), «Холодный цех» (#448AFF). Одно и то же блюдо «Салат Цезарь» в холодном и горячем цехах — две отдельные строки с разными подписями и цветами, не суммируются; связь — подпись «1 из 2» / «2 из 2» (одно блюдо, два цеха). В 11:00 «Салат Цезарь» идёт в обоих цехах: 2 в холодном и 1 в горячем; в 13:00 — 1 в холодном, в 14:00 — 1 в горячем. Цвета — PB-6800. Поиск по блюду — в шапке.'
     };
     SCREENS['plan-columns'] = {
-      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE, sortAsc: false, dense: true, columnsVariant: 'b', headCap: true,
+      nw: 1280, nh: 800, page: 'plan', rows: PLAN_ROWS_DENSE, sortAsc: false, dense: true, columnsVariant: 'b',
       pill: 'План · разделители колонок · вариант Б (на согласование)',
-      anno: 'Сравнительный вариант Б на плотных данных: деликатные вертикальные разделители часовых колонок #424242. Вариант А — state=plan-dense. Вариант В (подложки соседних колонок) отклонён: новые оттенки и визуальный шум. Решение — за продуктом/дизайном. Подпись окна и стрелки ←/→ — в шапке, как на 11-м экране.'
+      anno: 'Сравнительный вариант Б на плотных данных: деликатные вертикальные разделители часовых колонок #424242. Вариант А — state=plan. Вариант В (подложки соседних колонок) отклонён: новые оттенки и визуальный шум. Решение — за продуктом/дизайном.'
     };
     SCREENS['story'] = {
-      pill: 'Прогон сценариев', story: true,
-      anno: 'Основной прогон на общем рельсе базы (kds-rail): шаги — точка, номер, подпись; активный шаг — фон #ebebeb и полоса #448aff; пауза, стоп и «заново» — в шапке панели ревью (.dsr-bar .kds-show-bar). Отдельные прогоны: story-hour (смена часа и границы окна), story-context (сохранение контекста).'
+      pill: 'Сценарий', story: true,
+      anno: 'Основной сценарий на общем рельсе базы (kds-rail): шаги — точка, номер, подпись; активный шаг — фон #ebebeb и полоса #448aff; пауза, стоп и «заново» — в шапке панели ревью (.dsr-bar .kds-show-bar). Отдельные сценарии: story-hour (смена часа и границы окна), story-context (сохранение контекста).'
     };
     SCREENS['story-hour'] = {
-      pill: 'Прогон · смена часа и границы окна', story: true,
-      anno: 'Прогон «Смена часа и границы окна» на том же общем рельсе: 11:59 → 12:00, открытый план — прежний снимок, повторное открытие — окно 12:00–00:00 и новые данные, индикатор пересчитан.'
+      pill: 'Сценарий · смена часа и границы окна', story: true,
+      anno: 'Сценарий «Смена часа и границы окна» на том же общем рельсе: 11:59 → 12:00, открытый план — прежний снимок, повторное открытие — окно 12:00–00:00 и новые данные, индикатор пересчитан.'
     };
     SCREENS['story-context'] = {
-      pill: 'Прогон · сохранение контекста', story: true,
-      anno: 'Прогон «Сохранение контекста» на том же общем рельсе: фильтр «В работе», изменённый статус и прокрутка списка «по блюдам» сохраняются при открытии «Плана» и восстанавливаются при возврате.'
+      pill: 'Сценарий · сохранение контекста', story: true,
+      anno: 'Сценарий «Сохранение контекста» на том же общем рельсе: фильтр «В работе», изменённый статус и прокрутка списка «по блюдам» сохраняются при открытии «Плана» и восстанавливаются при возврате.'
     };
     /* ── Рендер блоков ── */
     function qtyBox(qty, cls, bg) {
@@ -1634,23 +1620,20 @@
       'base': { t: 'Экран заказов', s: 'вариант А · «План» в шапке, без индикатора', d: 'База 1:1; единственное изменение — кнопка «План» с иконкой и подписью в шапке перед счётчиками. Красной точки нет. Тап по кнопке открывает экран «План».' },
       'base-new': { t: 'Экран заказов · индикатор новых позиций', s: 'вариант А', d: 'На кнопке «План» красная точка 10×10: есть новые будущие позиции. Точка не меняет размеры кнопки и не сдвигает соседние элементы; счётчика нет.' },
       'base-dishes': { t: 'Экран «по блюдам»', s: 'вариант А · без индикатора', d: 'Режим «по блюдам» 1:1; кнопка «План» на том же месте в шапке. Возврат из плана — в это представление.' },
-      'base-dishes-new': { t: 'Экран «по блюдам» · индикатор', s: 'вариант А', d: 'То же представление «по блюдам» с активной красной точкой на кнопке «План».' },
       'base-foot': { t: 'Экран заказов · вариант Б', s: '«План» в подвале, индикатор', d: 'Альтернативная точка входа: кнопка «План» 48 в подвале слева от «Отменить», красная точка у иконки.' },
-      'plan': { t: 'Экран «План»', s: '1280×800 · данные, сортировка Итого ↓', d: 'Таблица «блюдо × час»: окно 12 часов 11:00–23:00, над таблицей подпись «Сегодня · 11:00–23:00», «Окно 12 часов» и стрелки ←/→ для перехода по 12-часовым окнам; текущий час подсвечен в шапке и строках (без текстовой метки); 30 строк (расширенный набор, как на экране 11), в шапке после заголовка «План» — поле поиска по блюду; название блюда с размером в первой строке, цех во второй, полоса цвета цеха; пустые ячейки — «—». Шапка таблицы закреплена, прокручиваются только строки. Тап по «Итого» переключает сортировку; поиск фильтрует строки по названию и не меняет данные и итоги.' },
-      'plan-empty': { t: 'Экран «План» · блюд нет', s: '1280×800', d: 'Таблицы нет: «Запланированных блюд нет» и точный интервал окна без подходящих заказов доставки и самовывоза. Не ошибка: без красного и без слова «ошибка». Над сообщением — стрелки ←/→: следующее окно показывает свои данные.' },
+      'plan': { t: 'Экран «План приготовления блюд»', s: '1280×800 · данные, сортировка Итого ↓', d: 'Таблица «блюдо × час»: 12 часов 11:00–23:00; смены интервала нет — таблица сразу под шапкой; текущий час подсвечен в шапке и строках (без текстовой метки); 30 строк (расширенный набор, как на экране 11), в шапке после названия «План приготовления блюд» — поле поиска по блюду; название блюда с размером в первой строке, цех во второй, полоса цвета цеха; пустые ячейки — «—». Шапка таблицы закреплена, прокручиваются только строки. Тап по «Итого» переключает сортировку; поиск фильтрует строки по названию и не меняет данные и итоги.' },
+      'plan-new': { t: 'План · новые позиции отмечены', s: '1280×800 · после точки на «Плане»', d: 'Открыли план, когда горела точка новых позиций: в таблице отмечено, что прибавилось. Новая строка — метка «новое» во второй строке (например «Хачапури по-аджарски», 12:00 — 2, 13:00 — 1); прибавка в существующей строке — новое количество, а в правом верхнем углу ячейки бейдж «+2» красным («Бургер», 14:00 — 6, было 4). Метки живут только в этом открытии и гаснут при следующем; уменьшение, удаление и отмена не помечаются.' },
+      'plan-empty': { t: 'Экран «План приготовления блюд» · блюд нет', s: '1280×800', d: 'Таблицы нет: «Запланированных блюд нет» и точный интервал 11:00–23:00 без подходящих заказов доставки и самовывоза. Не ошибка: без красного и без слова «ошибка».' },
       'plan-error': { t: 'Экран «План» · данные недоступны', s: '1280×800', d: 'Недоступность данных: «Не удалось загрузить план», пояснение и кнопка «Повторить»; первое нажатие в демо показывает повторную ошибку, второе — успешную загрузку. Отличается от пустого плана иконкой, текстом и кнопкой.' },
-      'plan-tablet': { t: 'Экран «План» · планшет', s: '1024×768', d: 'Колонки 300 / 12×50 / 92; все 12 интервалов видны, названия переносятся, горизонтальной прокрутки нет.' },
       'plan-mob': { t: 'Мобильная вёрстка', s: 'прямое открытие страницы плана', d: 'Кадр 375×812: сообщение «План недоступен в мобильной версии»; таблицы и кнопки «План» нет.' },
-      'plan-dense': { t: 'Плотная таблица', s: 'синтетические данные · 30 строк', d: 'Проверка плотных данных: все 12 интервалов, несколько значений в строке, дроби, трёхзначные числа, равные итоги, длинные названия, одинаковые блюда разных размеров и цехов, цвет и без цвета. Вариант на согласование: подпись окна и стрелки ←/→ — в шапке. Данные синтетические.' },
-      'plan-kitchens': { t: 'План · несколько цехов на одном экране', s: 'общий экран · цвета PB-6800', d: 'На одном экране строки нескольких цехов; одинаковое блюдо в разных цехах — две строки с разными подписями и цветами, не суммируется; связь — подпись «1 из 2» / «2 из 2». В 11:00 «Салат Цезарь» в обоих цехах (2 холодный, 1 горячий). Подпись окна и стрелки ←/→ — в шапке.' },
-      'plan-snapshot': { t: 'План · снимок времени', s: 'на согласование', d: 'Вариант «снимок»: таблица — данные на 11:15, текущие часы 11:40 отдельно, в шапке подзаголовок «Данные на 11:15». Автообновления нет; исходный вариант — state=plan. Подпись окна и стрелки ←/→ — в шапке.' },
-      'plan-columns': { t: 'План · разделители колонок', s: 'вариант Б · на согласование', d: 'Сравнительный вариант Б на плотных данных: деликатные вертикальные разделители часовых колонок. Вариант А — state=plan-dense; вариант В (подложки колонок) отклонён. Подпись окна и стрелки ←/→ — в шапке.' },
-      'story': { t: 'Прогон сценариев', s: 'основной сценарий', d: 'Прогон на общем рельсе базы (kds-rail): шаги с точкой, номером и подписью; пауза, стоп и «заново» — в шапке панели ревью (.dsr-bar .kds-show-bar). Шаги: экран заказов без индикатора → новая будущая позиция (точка) → открыли «План» → сортировка ↑ / ↓ → новая позиция при открытом плане → назад (точка снова) → повторное открытие с новыми данными → назад → «по блюдам» → «План» → возврат в «по блюдам».' },
-      'story-hour': { t: 'Прогон · смена часа и границы окна', s: '11:59 → 12:00', d: 'Прогон на том же общем рельсе: 11:59 → план 11:59 (окно 11:00–23:00) → 12:00, открытый план — прежний снимок → назад, индикатор пересчитан по новому окну → повторное открытие 12:00–00:00, новые данные → без точки.' },
-      'story-context': { t: 'Прогон · сохранение контекста', s: 'фильтр, статус, прокрутка', d: 'Прогон на том же общем рельсе: «по блюдам» с фильтром «В работе», изменённым статусом и прокруткой → открыли «План» → назад, контекст восстановлен → повторно открыли → назад, контекст снова восстановлен.' },
+      'plan-kitchens': { t: 'План · несколько цехов на одном экране', s: 'общий экран · цвета PB-6800', d: 'На одном экране строки нескольких цехов; одинаковое блюдо в разных цехах — две строки с разными подписями и цветами, не суммируется; связь — подпись «1 из 2» / «2 из 2». В 11:00 «Салат Цезарь» в обоих цехах (2 холодный, 1 горячий).' },
+      'plan-columns': { t: 'План · разделители колонок', s: 'вариант Б · на согласование', d: 'Сравнительный вариант Б на плотных данных: деликатные вертикальные разделители часовых колонок. Вариант А — state=plan; вариант В (подложки колонок) отклонён.' },
+      'story': { t: 'Сценарий', s: 'основной', d: 'Сценарий на общем рельсе базы (kds-rail): шаги с точкой, номером и подписью; пауза, стоп и «заново» — в шапке панели ревью (.dsr-bar .kds-show-bar). Шаги: экран заказов без индикатора → пришла новая будущая позиция (точка на «Плане») → открыли «План» (таблица на 12 часов, отмечено, что прибавилось: новая строка «Хачапури по-аджарски» и «+2» у «Бургера» в 14:00) → сортировка по «Итого» ↑ / ↓ → назад, индикатор снят → ещё одна новая позиция (точка снова) → открыли «План» снова — прошлые отметки сняты, отмечено только новое («Морс ягодный 1 л.», 19:00, «+2»; 11:20) → режим «по блюдам» → «План» из «по блюдам» → назад в «по блюдам».' },
+      'story-hour': { t: 'Сценарий · смена часа и границы окна', s: '11:59 → 12:00', d: 'Сценарий на том же общем рельсе: 11:59 → открыли «План» (часы 11:00–23:00) → 12:00, открытый «План» не изменился (снимок) → назад, индикатор пересчитан по новому окну → открыли «План» снова: часы 12:00–00:00 и данные за это окно → после просмотра без точки.' },
+      'story-context': { t: 'Сценарий · сохранение контекста', s: 'фильтр, статус, прокрутка', d: 'Сценарий на том же общем рельсе: «по блюдам» с фильтром «В работе», изменённым статусом и прокруткой → открыли «План» → назад, контекст восстановлен.' },
     };
-    var SCREEN_ORDER = ['base', 'base-new', 'base-dishes', 'base-dishes-new', 'base-foot', 'plan', 'plan-tablet', 'plan-empty', 'plan-error', 'plan-mob',
-      'plan-dense', 'plan-kitchens', 'plan-snapshot', 'plan-columns', 'story', 'story-hour', 'story-context'];
+    var SCREEN_ORDER = ['base', 'base-new', 'base-dishes', 'base-foot', 'plan', 'plan-new', 'plan-empty', 'plan-error', 'plan-mob',
+      'plan-kitchens', 'plan-columns', 'story', 'story-hour', 'story-context'];
     function docHead(id, pill) {
       var x = DOC[id] || DOC['base'];
       return '<div class="kds-doc kds-doc--head"><div class="kds-doc__title">' + esc(x.t + (x.s ? ' · ' + x.s : '')) + '</div></div>';
@@ -1838,26 +1821,38 @@
     function planRowsHtml(rows, asc, cfg) {
       var sorted = planSortedRows(rows || [], asc, cfg), hours = planHours(cfg), sep = cfg && cfg.columnsVariant === 'b';
       var nowHour = planNowHour(cfg);
+      /* метки новых позиций — только на этом открытии плана (после точки): новая строка и прибавка в часовой ячейке */
+      var marks = !!(cfg && cfg.newMarks);
       /* одно блюдо в нескольких цехах: одинаковое название — одна позиция меню, строки — по цехам (§2.4);
          в подписи цеха «N из M» — признак, что это то же блюдо, а не два разных */
       var dishCount = {}, dishSeen = {};
       sorted.forEach(function (r) { var t0 = planRowDisplay(r).title; dishCount[t0] = (dishCount[t0] || 0) + 1; });
       var html = sorted.map(function (r) {
-        var cells = '', total = planRowTotal(r, cfg);
+        var cells = '', total = planRowTotal(r, cfg), isNew = marks && !!r.isNew;
         for (var i = 0; i < hours.length; i++) {
           var h = hours[i], v = r.cells && r.cells[h];
-          var cls = 'plan-cell plan-cell--num' + (h === 0 ? ' plan-col--day' : '') +
+          var dlt = marks && typeof v === 'number' && r.delta ? r.delta[h] : 0;
+          var cls = 'plan-cell plan-cell--num' + (dlt ? ' plan-cell--delta' : '') + (h === 0 ? ' plan-col--day' : '') +
             (sep && i > 0 ? ' plan-col--sep' : '') + (h === nowHour ? ' plan-cell--now' : '');
-          cells += '<div class="' + cls + '" role="cell">' + (typeof v === 'number' ? '<span class="plan-num">' + fmtQty(v) + '</span>' : '<span class="plan-dash">—</span>') + '</div>';
+          cells += '<div class="' + cls + '" role="cell">' + (typeof v === 'number' ? '<span class="plan-num">' + fmtQty(v) + '</span>' : '<span class="plan-dash">—</span>') +
+            (dlt ? '<span class="plan-delta">+' + fmtQty(dlt) + '</span>' : '') + '</div>';
         }
         var d = planRowDisplay(r);
         if (dishCount[d.title] > 1) {
           dishSeen[d.title] = (dishSeen[d.title] || 0) + 1;
           d.meta = d.meta + ' · ' + dishSeen[d.title] + ' из ' + dishCount[d.title];
         }
-        var metaHtml = d.meta ? '<div class="plan-dish-meta">' + esc(d.meta) + '</div>' : '';
-        var rowLabel = [d.title, d.meta].filter(Boolean).join(', ') + ', итого ' + fmtQty(total);
-        return '<div class="plan-row" role="row" aria-label="' + esc(rowLabel) + '" data-plan-title="' + esc(d.title) + '"' + (r.color ? ' style="border-right-color:' + esc(r.color) + '"' : '') + '>' +
+        var newTag = isNew ? '<span class="plan-new-tag">новое</span>' + (d.meta ? ' · ' : '') : '';
+        var metaHtml = (d.meta || isNew) ? '<div class="plan-dish-meta">' + newTag + esc(d.meta) + '</div>' : '';
+        var tips = [];
+        if (isNew) tips.push('новая позиция');
+        if (marks && r.delta) {
+          var inc = hours.filter(function (h) { var v = r.cells && r.cells[h]; return typeof v === 'number' && r.delta[h]; })
+            .map(function (h) { return '+' + fmtQty(r.delta[h]) + ' в ' + h + ':00'; });
+          if (inc.length) tips.push('прибавилось ' + inc.join(', '));
+        }
+        var rowLabel = [d.title, d.meta].filter(Boolean).join(', ') + ', итого ' + fmtQty(total) + (tips.length ? ', ' + tips.join(', ') : '');
+        return '<div class="plan-row' + (isNew ? ' plan-row--new' : '') + '" role="row" aria-label="' + esc(rowLabel) + '" data-plan-title="' + esc(d.title) + '"' + (r.color ? ' style="border-right-color:' + esc(r.color) + '"' : '') + '>' +
           '<div class="plan-cell plan-cell--dish" role="cell"><div class="plan-dish-name">' + esc(d.title) + '</div>' + metaHtml + '</div>' +
           cells +
           '<div class="plan-cell plan-cell--total" role="cell"><span class="plan-total">' + fmtQty(total) + '</span></div>' +
@@ -1865,25 +1860,9 @@
       }).join('');
       return '<div class="plan-rows" role="rowgroup">' + html + '</div>';
     }
-    function planCaptionHtml(cfg) {
-      var idx = planWindowIndex(cfg);
-      var prevDisabled = idx === 0 ? ' disabled' : '';
-      return '<div class="plan-windowcap" role="group" aria-label="Период плана">' +
-        '<button class="plan-navbtn" type="button" data-plan-page="-1" aria-label="Предыдущие 12 часов"' + prevDisabled + '>' +
-          '<span class="material-icons" aria-hidden="true">arrow_back</span>' +
-        '</button>' +
-        '<div class="plan-windowcap__label" aria-live="polite">' +
-          '<span class="plan-windowcap__l">' + esc(planWindowTitle(cfg)) + '</span>' +
-          '<span class="plan-windowcap__sub">Окно 12 часов</span>' +
-        '</div>' +
-        '<button class="plan-navbtn" type="button" data-plan-page="1" aria-label="Следующие 12 часов">' +
-          '<span class="material-icons" aria-hidden="true">arrow_forward</span>' +
-        '</button>' +
-      '</div>';
-    }
     function planBodyHtml(cfg) {
-      if (cfg.state === 'empty' && planWindowIndex(cfg) === 0) {
-        return planCaptionHtml(cfg) + '<div class="plan-state plan-state--empty">' +
+      if (cfg.state === 'empty') {
+        return '<div class="plan-state plan-state--empty">' +
           '<span class="material-icons plan-state__ico" aria-hidden="true">event_busy</span>' +
           '<div class="plan-state__t">Запланированных блюд нет</div>' +
           '<div class="plan-state__d">' + esc(planWindowRangeText(cfg)) + ' нет подходящих заказов доставки и самовывоза.</div>' +
@@ -1897,8 +1876,7 @@
           '<button class="plan-state__btn" type="button" data-plan="retry">Повторить</button>' +
         '</div>';
       }
-      return (cfg.headCap ? '' : planCaptionHtml(cfg)) +
-        '<div class="plan-table-wrap">' +
+      return '<div class="plan-table-wrap">' +
         '<div class="plan-table" role="table" aria-label="План приготовления блюд по часам: ' + esc(planWindowTitle(cfg)) + '">' +
         planTheadHtml(!!cfg.sortAsc, cfg) + planRowsHtml(cfg.rows || [], !!cfg.sortAsc, cfg) +
         '<div class="plan-state plan-search-empty" hidden>' +
@@ -1929,15 +1907,13 @@
       '</label>';
     }
     function planTopbarHtml(cfg) {
-      var title = cfg.showSnapshot
-        ? '<div class="plan-title"><span>План</span><span class="plan-title__s">Данные на ' + esc(cfg.snapshot || '—') + '</span></div>'
-        : '<div class="plan-title">План</div>';
+      var title = '<div class="plan-title">План приготовления блюд</div>';
       return KDSTopbar.page({
         cls: 'kds-plan-topbar',
         time: cfg.now || nowHHMM(),
         back: KDSTopbar.back({ cls: 'plan-back', attrs: 'data-plan-back', label: 'Назад', text: 'Назад' }),
         title: title,
-        extra: cfg.headCap ? planCaptionHtml(cfg) : ((cfg.state === 'empty' || cfg.state === 'error') ? '' : planSearchHtml(cfg)),
+        extra: (cfg.state === 'empty' || cfg.state === 'error') ? '' : (cfg.headSearch ? '' : planSearchHtml(cfg)),
         rightClass: 'plan-tb-right',
         clockClass: 'plan-clock',
         dividerClass: 'plan-tb-div'
@@ -1952,8 +1928,6 @@
       var cls = 'kds-view kds-view--plan';
       if (w <= 1024) cls += ' kds-view--plan-1024';
       if (cfg.columnsVariant === 'b') cls += ' kds-view--plan-cols';
-      if (cfg.showSnapshot) cls += ' kds-view--plan-snapshot';
-      if (cfg.headCap) cls += ' kds-view--plan-headcap';
       return '<div class="' + cls + '" style="width:' + w + 'px;height:' + h + 'px">' +
         '<div class="kds-zoom">' + planTopbarHtml(cfg) +
         '<div class="plan-body">' + planBodyHtml(cfg) + '</div>' +
@@ -2037,8 +2011,8 @@
       clearStoryTimer();
       var cfg = JSON.parse(JSON.stringify(w.cfg));
       cfg.planDot = false;
-      var docId = w.id === 'base-new' ? 'base' : (w.id === 'base-dishes-new' ? 'base-dishes' : w.id);
       var built = buildViewHtmlFromCfg(cfg);
+      var docId = w.id === 'base-new' ? 'base' : w.id;
       mountScreen(docId, built.cfg, built.html, w);
       RT.work = null;
       return true;
@@ -2050,10 +2024,12 @@
     function handlePlanOpen() {
       if (isStoryView()) { storyJump('open'); return; }
       if (RT.cfg && (RT.cfg.page === 'plan' || RT.cfg.page === 'plan-mob')) return;
-      RT.planFromView = (RT.curId === 'base-dishes' || RT.curId === 'base-dishes-new') ? 'base-dishes'
+      RT.planFromView = RT.curId === 'base-dishes' ? 'base-dishes'
         : (RT.curId === 'base-foot' ? 'base-foot' : 'base');
       RT.work = captureWorkContext(RT.planFromView === 'base-dishes' ? 'base-dishes' : (RT.planFromView === 'base-foot' ? 'base-foot' : 'base'));
-      render('plan', { __keepWork: true });
+      /* точка на кнопке «План» = пришли новые позиции: открываем план с отметками того, что прибавилось */
+      var withNew = !!(RT.cfg && RT.cfg.planDot);
+      render(withNew ? 'plan-new' : 'plan', { __keepWork: true });
     }
     function handlePlanBack() {
       if (isStoryView()) { storyJump('back'); return; }
@@ -2073,67 +2049,34 @@
     function handlePlanSort() {
       if (isStoryView()) { storySortToggle(); return; }
       if (!RT.cfg || RT.cfg.page !== 'plan') return;
-      var curIdx = planWindowIndex(RT.cfg);
-      var asc = !RT.cfg.sortAsc;
-      var target = RT.curId;
-      var opts = { sortAsc: asc, searchQuery: RT.planQuery || '', __keepWork: !!RT.work };
-      if (curIdx > 0) {
-        opts.windowIndex = curIdx;
-        opts.rows = planRowsForWindow((SCREENS[target] && SCREENS[target].rows) || [], curIdx);
-        opts.scrollTop = 0;
-      }
-      render(target, opts);
-    }
-    function handlePlanPage(delta) {
-      if (isStoryView()) {
-        var step = storyState.scenario.steps[storyState.index];
-        var sb = (step.opts && step.opts.rows) || ((SCREENS[step.state] && SCREENS[step.state].rows) || []);
-        var sn = planWindowIndex(RT.cfg) + delta;
-        if (sn < 0 || !sb.length) return;
-        storyState.playing = false; clearStoryTimer(); storyState.note = '';
-        storyMountStep(storyState.index, { windowIndex: sn, rows: planRowsForWindow(sb, sn), sortAsc: !!RT.cfg.sortAsc });
-        return;
-      }
-      if (!RT.cfg || RT.cfg.page !== 'plan') return;
-      var cur = planWindowIndex(RT.cfg);
-      var next = cur + delta;
-      if (next < 0) return;
-      var id = RT.curId;
-      var sc = SCREENS[id];
-      if (!sc || !sc.rows) return;
-      var opts = { windowIndex: next, sortAsc: !!RT.cfg.sortAsc, scrollTop: 0, searchQuery: RT.planQuery || '', __keepWork: !!RT.work };
-      opts.rows = next > 0 ? planRowsForWindow(sc.rows, next) : sc.rows;
-      render(id, opts);
+      render(RT.curId, { sortAsc: !RT.cfg.sortAsc, searchQuery: RT.planQuery || '', __keepWork: !!RT.work });
     }
 
     var STORY_STEPS = [
-      { state: 'base', title: 'Экран заказов · без индикатора' },
-      { state: 'base-new', title: 'Пришла новая будущая позиция' },
-      { state: 'plan', title: 'Открыли «План»' },
-      { state: 'plan', opts: { sortAsc: true }, title: 'Сортировка по возрастанию' },
-      { state: 'plan', title: 'Снова по убыванию' },
-      { state: 'plan', title: 'Новая позиция при открытом плане' },
-      { state: 'base-new', title: 'Назад — точка снова активна' },
-      { state: 'plan', opts: { rows: PLAN_ROWS_UPDATED, now: '11:20' }, title: 'Повторно открыли — новые данные' },
-      { state: 'base', title: 'Назад в заказы' },
-      { state: 'base-dishes', title: 'Представление «по блюдам»' },
-      { state: 'plan', title: 'План из «по блюдам»' },
-      { state: 'base-dishes', title: 'Возврат в «по блюдам»' }
+      { state: 'base', title: 'Экран заказов · кнопка «План» без индикатора' },
+      { state: 'base-new', title: 'Пришла новая будущая позиция — точка на «Плане»' },
+      { state: 'plan-new', title: 'Открыли «План» — видно, что прибавилось' },
+      { state: 'plan-new', opts: { sortAsc: true }, title: 'Сортировка по «Итого» ↑' },
+      { state: 'plan-new', title: 'Сортировка по «Итого» ↓' },
+      { state: 'base', title: 'Назад — индикатор снят (позиции просмотрены)' },
+      { state: 'base-new', title: 'Ещё одна новая позиция — точка снова активна' },
+      { state: 'plan-new', opts: { rows: PLAN_ROWS_UPDATED, now: '11:20' }, title: 'Открыли «План» снова — отметки только про новое' },
+      { state: 'base-dishes', title: 'Режим «по блюдам»' },
+      { state: 'plan', title: '«План» из «по блюдам»' },
+      { state: 'base-dishes', title: 'Назад — вернулись в «по блюдам»' }
     ];
     var STORY_HOUR_STEPS = [
       { state: 'base', opts: { now: '11:59' }, title: '11:59 — до смены часа' },
-      { state: 'plan', opts: { now: '11:59' }, title: 'План открыт в 11:59' },
-      { state: 'plan', opts: { now: '12:00' }, title: '12:00 — открытый план не изменился' },
-      { state: 'base', opts: { now: '12:00', planDot: true }, title: 'Назад в 12:00 — индикатор пересчитан' },
-      { state: 'plan', opts: { startHour: 12, now: '12:00', rows: PLAN_ROWS_12 }, title: 'Повторное открытие — 12:00–00:00' },
+      { state: 'plan', opts: { now: '11:59' }, title: 'Открыли «План» в 11:59 — часы 11:00–23:00' },
+      { state: 'plan', opts: { now: '12:00' }, title: '12:00 — открытый «План» не изменился (снимок)' },
+      { state: 'base', opts: { now: '12:00', planDot: true }, title: 'Назад в 12:00 — индикатор пересчитан по новому окну' },
+      { state: 'plan', opts: { startHour: 12, now: '12:00', rows: PLAN_ROWS_12 }, title: 'Открыли «План» снова — часы 12:00–00:00, новые данные' },
       { state: 'base', opts: { now: '12:00', planDot: false }, title: 'После просмотра — без точки' }
     ];
     var STORY_CONTEXT_STEPS = [
       { state: 'base-dishes', ctx: 'prepared', title: 'Рабочий экран «по блюдам»: фильтр, статус, прокрутка' },
-      { state: 'plan', title: 'План открыт' },
-      { state: 'base-dishes', ctx: 'restore', title: 'Назад — контекст восстановлен' },
-      { state: 'plan', title: 'Повторно открыли план' },
-      { state: 'base-dishes', ctx: 'restore', title: 'Назад — контекст снова восстановлен' }
+      { state: 'plan', title: 'Открыли «План»' },
+      { state: 'base-dishes', ctx: 'restore', title: 'Назад — контекст восстановлен' }
     ];
     var STORY_SCENARIOS = {
       'story': { id: 'story', steps: STORY_STEPS },
@@ -2315,7 +2258,7 @@
         if (scen.id === 'story-context' && RT.cfg && RT.cfg.page !== 'plan' && RT.cfg.page !== 'plan-mob') {
           RT.storyWork = captureWorkContext(steps[i].state);
         }
-        for (k = i + 1; k < steps.length; k++) if (steps[k].state === 'plan') { target = k; break; }
+        for (k = i + 1; k < steps.length; k++) if (steps[k].state === 'plan' || steps[k].state === 'plan-new') { target = k; break; }
       } else if (kind === 'back') {
         for (k = i + 1; k < steps.length; k++) if (steps[k].state.indexOf('plan') !== 0) { target = k; break; }
         if (target < 0) for (k = 0; k < steps.length; k++) if (steps[k].state === 'base') { target = k; break; }
@@ -3566,8 +3509,6 @@
         if (planRetry) { e.stopPropagation(); handlePlanRetry(); return; }
         var planSort = t.closest('[data-plan-sort]');
         if (planSort) { e.stopPropagation(); handlePlanSort(); return; }
-        var planPage = t.closest('[data-plan-page]');
-        if (planPage) { e.stopPropagation(); if (!planPage.disabled) handlePlanPage(+planPage.getAttribute('data-plan-page')); return; }
         var pop = t.closest('[data-pop]');
         if (pop) {
           e.stopPropagation();
