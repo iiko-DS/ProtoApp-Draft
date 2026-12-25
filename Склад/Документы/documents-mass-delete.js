@@ -493,7 +493,7 @@
     btn.setAttribute('data-row-del', String(r.uid));
     btn.setAttribute('aria-label', 'Удалить позицию «' + r.name + '»');
     btn.setAttribute('title', state.readonly ? READONLY_TIP : 'Удалить позицию');
-    btn.innerHTML = '<span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">delete</span></span>';
+    btn.innerHTML = '<span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">delete</span></span>';
     if (state.readonly) btn.disabled = true;
     td.appendChild(btn);
     return td;
@@ -1220,7 +1220,7 @@
         b.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text mp-railnav mp-railnav--' + (dir < 0 ? 'prev' : 'next');
         b.title = title;
         b.setAttribute('aria-label', title);
-        b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
+        b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
         b.addEventListener('click', function () { railStep(dir); });
         return b;
       }
@@ -1308,7 +1308,7 @@
       b.setAttribute('data-show', action);
       b.setAttribute('title', title);
       b.setAttribute('aria-label', title);
-      b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
+      b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
       return b;
     }
     box.appendChild(mk('toggle', story.paused ? 'play_arrow' : 'pause', story.paused ? 'Продолжить' : 'Пауза'));
@@ -1481,6 +1481,23 @@
       PAT.visible = {};
       COLS.forEach(function (c) { PAT.visible[c.key] = keys.indexOf(c.key) !== -1; });
       render();
+    });
+  }
+
+  /* перетаскивание колонок за шапку: порядок — тот же, что у меню «Столбцы» (PAT.order) */
+  if (window.DSPatterns && window.DSPatterns.colDrag) {
+    window.DSPatterns.colDrag.register('tbl', {
+      move: function (key, targetKey, before) {
+        var keys = (PAT.order && PAT.order.length) ? PAT.order.slice() : COLS.map(function (c) { return c.key; });
+        var from = keys.indexOf(key), ti = keys.indexOf(targetKey);
+        if (from < 0 || ti < 0) return;
+        keys.splice(from, 1);
+        ti = keys.indexOf(targetKey);
+        keys.splice(before ? ti : ti + 1, 0, key);
+        flushEdit();
+        PAT.order = keys;
+        render();
+      }
     });
   }
 

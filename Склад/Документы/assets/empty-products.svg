@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 388 240" width="388" height="240" fill="none" aria-hidden="true">
+  <!-- Пустая табличная часть «Продукты»: стиль иллюстраций ДС, как у empty-search —
+       обводка #468CEE, мягкие подложки #EDF1FD, светлые линии #C6D8FE -->
+  <ellipse cx="74" cy="116" rx="62" ry="56" fill="#EDF1FD"/>
+  <ellipse cx="318" cy="140" rx="54" ry="50" fill="#EDF1FD"/>
+
+  <!-- лист позади -->
+  <rect x="132" y="30" width="124" height="156" rx="16" transform="rotate(7 194 108)" fill="#FFFFFF" stroke="#C6D8FE" stroke-width="6"/>
+
+  <!-- список продуктов: лист с тремя строками (кружок + строка) -->
+  <rect x="118" y="44" width="148" height="156" rx="16" fill="#FFFFFF" stroke="#468CEE" stroke-width="7"/>
+  <rect x="140" y="82" width="20" height="20" rx="6" stroke="#C6D8FE" stroke-width="6"/>
+  <path d="M174 92h62" stroke="#C6D8FE" stroke-width="8" stroke-linecap="round"/>
+  <rect x="140" y="116" width="20" height="20" rx="6" stroke="#C6D8FE" stroke-width="6"/>
+  <path d="M174 126h44" stroke="#C6D8FE" stroke-width="8" stroke-linecap="round"/>
+  <rect x="140" y="150" width="20" height="20" rx="6" stroke="#C6D8FE" stroke-width="6"/>
+  <path d="M174 160h30" stroke="#C6D8FE" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- круг с плюсом: «Добавить продукты» -->
+  <circle cx="262" cy="170" r="44" fill="#FFFFFF" stroke="#468CEE" stroke-width="7"/>
+  <path d="M262 148v44M240 170h44" stroke="#468CEE" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- пунктирная связь от списка к плюсу -->
+  <path d="M214 186c14 14 26 20 40 22" stroke="#468CEE" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 14"/>
+
+  <!-- искорки и точки -->
+  <g fill="#468CEE">
+    <path transform="translate(176 19)" d="M0-12C2-5 5-2 12 0C5 2 2 5 0 12C-2 5-5 2-12 0C-5-2-2-5 0-12Z"/>
+    <path transform="translate(330 61) scale(1.15)" d="M0-12C2-5 5-2 12 0C5 2 2 5 0 12C-2 5-5 2-12 0C-5-2-2-5 0-12Z"/>
+    <path transform="translate(54 204) scale(.8)" d="M0-12C2-5 5-2 12 0C5 2 2 5 0 12C-2 5-5 2-12 0C-5-2-2-5 0-12Z"/>
+  </g>
+  <g fill="#C6D8FE">
+    <circle cx="128" cy="24" r="5"/>
+    <circle cx="360" cy="96" r="5"/>
+    <circle cx="316" cy="222" r="5"/>
+    <circle cx="206" cy="220" r="4"/>
+  </g>
+</svg>

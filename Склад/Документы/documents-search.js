@@ -30,17 +30,17 @@
     { t: 'Акт реализации', o: 1, n: '510081', sup: 'Склад Авроры_211', rec: '—', d: '26.05.2026 23:00', conc: 'Без концепции', s: 3325, st: 'draft', auto: 'АО', noVat: 3325.0, vat: 0.0, discount: 105, cost: 0, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "Торговая выручка", dataS: 3325.0, edo: true, cmt: true, items: ["Американо", "Coca-cola"] },
     { t: 'Акт приема услуг', o: 2, n: '510030', sup: '—', rec: '—', d: '22.05.2026 09:00', conc: 'Без концепции', s: 0.55, st: 'posted', auto: 'АО', noVat: 0.55, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "", account: "", rev: "", dataS: 0.55, cmt: true },
     { t: 'Приходная накладная', o: 1, n: '510271', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '20.05.2026 09:39', conc: 'Без концепции', s: 122, st: 'draft', auto: 'Р', noVat: 121.82, vat: 0.18, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 122.0, noright: true, items: ["Бейсик   (ГП)", "Бахилы", "Банка универсальная 360 мл", "Банан", "Баклажаны х/о", "Баклажаны по тайски", "Аромат черного перца (ГП+ДелЦех)", "Арахисовые Лепестки", "Альфа про 24 (оболочка)", "Аквалакт Чикен", "Papa's Cheesecake", "Mozarella cheese", "Garlic Parmesan Stuffed Crust reward", "Fresh Orange Juice 330 ML Bottle", "French Dressing..", "Dish_NoSize_145216", "Dish_Full_145216", "Dipping BBQ", "Coca-cola", "Coca-Cola 2.25", "Cheese Blend 500GM Pkt", "Caramel", "Authentic thin crust", "Adults MiniCheesesticks 6\"", "8.5\" Boxes  (NF)", "Таблетированная соль", "Стрейч пленка 50/300", "Перловка.", "Блинчики с ветчиной и сыром"] },
-    { t: 'Акт разбора', o: 1, n: '510005', sup: 'Бар', rec: 'Бар', d: '08.05.2026 23:59', conc: 'Без концепции', s: 122, st: 'posted', auto: 'Р', noVat: 0.0, vat: 122.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Бар", to: "Бар", account: "", rev: "", dataS: 122.0, items: ["Апельсиновыйсок"] },
+    { t: 'Акт разбора', o: 1, n: '510005', sup: 'Бар', rec: 'Бар', d: '08.05.2026 23:59', conc: 'Без концепции', s: 122, st: 'posted', auto: 'Р', noVat: 0.0, vat: 122.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Бар", to: "Бар", account: "", rev: "", dataS: 122.0, items: ["Ролл Филадельфия", "Рис", "Сыр сливочный", "Огурец"] },
     { t: 'Внутреннее перемещение', o: 1, n: '510013', sup: 'Бар', rec: 'Новый склад Мишаня', d: '08.05.2026 14:40', conc: 'Без концепции', s: 15006, st: 'posted', auto: 'Р', noVat: 0.0, vat: 15006.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Бар", to: "Новый склад Мишаня", account: "", rev: "", dataS: 15006.0, items: ["Апельсиновый сок"] },
     { t: 'Возврат поставщику', o: 1, n: '510010', sup: 'Бар', rec: 'манты', d: '08.05.2026 14:14', conc: 'Закупщик БИКО', s: 144, st: 'posted', auto: 'Р', noVat: 143.0, vat: 1.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Бар", to: "", account: "", rev: "", dataS: 144.0, items: ["Апельсиновый сок"] },
     { t: 'Приходная накладная', o: 1, n: '510265', sup: 'Магнит', rec: 'Бар', d: '08.05.2026 14:02', conc: 'Закупщик БИКО', s: 1230, st: 'draft', auto: 'Р', noVat: 1230.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Бар", account: "", rev: "", dataS: 1230.0, cmt: true, items: ["Апельсиновый сок", "Лосось"] },
     { t: 'Акт приготовления', o: 1, n: '510007', sup: 'Бар', rec: 'Новый склад Мишаня', d: '08.05.2026 11:00', conc: 'Без концепции', s: 122, st: 'posted', auto: 'Р', noVat: 0.0, vat: 122.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Бар", to: "Новый склад Мишаня", account: "", rev: "", dataS: 122.0, items: ["Апельсиновый сок"] },
     { t: 'Приходная накладная', o: 1, n: '510259', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '04.05.2026 11:01', conc: 'Без концепции', s: 1252, st: 'draft', auto: 'Р', noVat: 1027.0, vat: 225.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 1252.0, items: ["Яблочный пирог 17", "Буженина куриная п/ф", "Goods_NoSize_145216"] },
     { t: 'Расходная накладная', o: 1, n: '510044', sup: 'Склад Авроры_211', rec: 'Demka-revolution-2: Революционная_133', d: '04.05.2026 09:42', conc: 'Без концепции', s: 651, st: 'draft', auto: 'Р', noVat: 534.0, vat: 117.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 651.0, items: ["Goods_NoSize_145216", "Американо", "Буженина куриная п/ф", "Яблочный пирог 17", "Лосось"] },
-    { t: 'Акт переработки', o: 1, n: '510023', sup: 'Склад кухни', rec: 'Склад кухни', d: '22.04.2026 08:00', conc: 'Без концепции', s: 95, st: 'posted', auto: 'Р', noVat: 0.0, vat: 95.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "Склад кухни", account: "", rev: "", dataS: 95.0, items: ["Т_Сахар_тросниковый"] },
+    { t: 'Акт переработки', o: 1, n: '510023', sup: 'Склад кухни', rec: 'Склад кухни', d: '22.04.2026 08:00', conc: 'Без концепции', s: 95, st: 'posted', auto: 'Р', noVat: 0.0, vat: 95.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "Склад кухни", account: "", rev: "", dataS: 95.0, items: ["Курица охлаждённая", "Филе куриное", "Кости куриные"] },
     { t: 'Приходная накладная', o: 1, n: '510206', sup: 'Еда Века, ООО', rec: 'Новый склад Мишаня', d: '08.04.2026 08:00', conc: 'Без концепции', s: 950, st: 'draft', auto: 'Р', noVat: 950.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Новый склад Мишаня", account: "", rev: "", dataS: 950.0, items: ["Сахар", "Мука 2 сорт."] },
     { t: 'Приходная накладная', o: 1, n: '510154', sup: 'Магнит', rec: 'Склад Авроры_211', d: '16.03.2026 14:16', conc: 'Без концепции', s: 500, st: 'draft', auto: 'Р', noVat: 485.44, vat: 14.56, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 500.0, priceWarn: { item: 'Товар 5', doc: 500, list: 420, tol: 5 }, items: ["Товар 5", "Лосось"] },
-    { t: 'Акт оказания услуг', o: 2, n: '510004', sup: '—', rec: 'Mikki', d: '02.03.2026 23:00', conc: 'Без концепции', s: 0, st: 'posted', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "", account: "", rev: "", dataS: 0.0, items: ["mod1"] },
+    { t: 'Акт оказания услуг', o: 2, n: '510004', sup: '—', rec: 'Mikki', d: '02.03.2026 23:00', conc: 'Без концепции', s: 0, st: 'posted', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "", account: "", rev: "", dataS: 0.0, items: ["Доставка", "Аренда оборудования"] },
     { t: 'Возврат поставщику', o: 1, n: '510004', sup: 'Склад Авроры_211', rec: 'Test test 1', d: '20.02.2026 17:44', conc: 'Без концепции', s: 2, st: 'draft', auto: 'Р', noVat: 1.64, vat: 0.36, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 2.0, items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Приходная накладная', o: 1, n: '510090', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '09.02.2026 09:00', conc: 'Без концепции', s: 5000, st: 'draft', auto: 'Р', noVat: 5000.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 5000.0, cmt: true, items: ["Кость говядина"] },
     { t: 'Приходная накладная', o: 1, n: '510301', sup: 'Магнит', rec: 'Склад Авроры_211', d: '15.12.2026 10:20', conc: 'Без концепции', s: 1840, st: 'posted', auto: 'Р', noVat: 1592.8, vat: 247.2, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 1840.0, deleted: true, items: ["Сахар", "Мука 2 сорт."] },
@@ -53,7 +53,7 @@
      поэтому фильтр в шапке страницы и чипсы не показываются */
   function isHeaderFilter() { return isScreen1() || (!colVariant() && screenState !== 'default'); }
   function isScreen1() { return screenState === 'plus'; }
-  var CF_COLS = { type: ['type', 'status'], sup: ['sup'], rec: ['rec'], conc: ['conc'] };
+  var CF_COLS = { type: ['type'], status: ['status'], sup: ['sup'], rec: ['rec'], conc: ['conc'] };
   var KINDS = ['type', 'status', 'sup', 'rec', 'conc'];
   var QUICK = [
     { kind: 'type', label: 'Тип документа' },
@@ -68,6 +68,8 @@
     { kind: 'rec', label: 'Получатель', placeholder: 'Выберите получателя' }
   ];
   var STATUS_LABEL = { draft: 'Черновик', posted: 'Проведён' };
+  /* текст статуса для столбца «Статус» и поиска по нему: у удалённого документа — «Удалён» (как в админке) */
+  function statusText(d) { return d.deleted ? 'Удалён' : (STATUS_LABEL[d.st] || 'Черновик'); }
 
   var docs = [];
   var searchQuery = '';
@@ -99,7 +101,8 @@
   function colSearchable(key) { return !UNSERCH[key]; }
   /* видимый текст ячейки столбца — по нему идёт поиск в строке таблицы (как в iikoOffice) */
   function colSearchText(d, key) {
-    if (key === 'type') return (d.t || '') + ' ' + (STATUS_LABEL[d.st] || '');
+    if (key === 'type') return d.t || '';
+    if (key === 'status') return statusText(d);
     if (key === 'num') return d.n || '';
     if (key === 'date') return d.d || '';
     if (key === 'sup') return d.sup || '';
@@ -318,13 +321,20 @@
   }
 
   /* ── столбцы таблицы: сортировка, ширина, порядок, видимость (паттерны гайда Table) ──
-     Общий список — 8 колонок (Номер первая, ЭДО последняя). При выборе в фильтре «Тип документа»
-     одного типа набор колонок — как в админ-панели/демо iikoWeb для этого типа (см. TYPE_KEYS). */
+     Общий список — 10 колонок (Номер первая, ЭДО последняя), порядок журнала: Номер · Тип документа ·
+     Статус (отдельная колонка, сразу после «Тип документа») · Дата · Доп. инфо · Поставщик · Получатель ·
+     Сумма · Концепция · ЭДО (заказчик 24.12.2026: «На номер должен идти первой колонкой, как и было ранее»).
+     При выборе в фильтре «Тип документа» одного типа набор колонок — как в админ-панели для этого
+     типа (см. TYPE_KEYS). */
   var COL_DEFS = {
     num: { title: 'Номер', cls: 'c-num', w: 96 },
     type: { title: 'Тип документа', cls: 'c-type', w: 180, adaptive: true },
+    /* «Статус» — отдельная колонка сразу после «Тип документа», как в админке iikoWeb (ширина 120) */
+    status: { title: 'Статус', cls: 'c-status', w: 120 },
     created: { title: 'Тип создания', cls: 'c-created', w: 140 },
     date: { title: 'Дата', cls: 'c-date', w: 140 },
+    /* «Доп. инфо» (спека 192819044, PB-8576): состав документа; всегда видна, не сортируется */
+    info: { title: 'Доп. инфо', cls: 'c-info', w: 200, sortable: false, adaptive: true },
     sup: { title: 'Поставщик', cls: 'c-sup', w: 152, adaptive: true },
     rec: { title: 'Получатель', cls: 'c-rec', w: 154, adaptive: true },
     from: { title: 'Со склада', cls: 'c-from', w: 150, adaptive: true },
@@ -345,24 +355,27 @@
     cash: { title: 'Номер кассы', cls: 'c-cash', w: 150 },
     session: { title: 'Номер смены', cls: 'c-session', w: 162 }
   };
-  /* «Номер» и «Тип документа» в настройках столбцов не редактируются: видны всегда (чекбокс
-     отмечен и неактивен), без иконки перемещения; dragged-колонки нельзя ставить выше них */
-  var LOCKED_COLS = { num: true, type: true };
-  var GENERAL_KEYS = ['num', 'type', 'date', 'sup', 'rec', 'sum', 'conc', 'edo'];
+  /* «Номер», «Тип документа», «Статус» и «Доп. инфо» в настройках столбцов не редактируются: видны всегда
+     (чекбокс отмечен и неактивен), без иконки перемещения; dragged-колонки нельзя ставить выше них */
+  var LOCKED_COLS = { num: true, type: true, status: true, info: true };
+  /* порядок колонок журнала: Номер первой (как было до 24.12.2026), дальше Тип документа · Статус,
+     затем «Тип создания», Дата, «Доп. инфо» (спека 192819044 — встаёт сразу после «Даты», см. placeInfoColumn),
+     поставщик/склад, суммы, концепция, ЭДО */
+  var GENERAL_KEYS = ['num', 'type', 'status', 'date', 'info', 'sup', 'rec', 'sum', 'conc', 'edo'];
   var TYPE_KEYS = {
-    'Приходная накладная': ['num', 'type', 'created', 'date', 'sup', 'to', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
-    'Расходная накладная': ['num', 'type', 'created', 'date', 'from', 'rec', 'sumVat', 'vat', 'noVat', 'conc'],
-    'Возврат поставщику': ['num', 'type', 'date', 'from', 'rec', 'sum', 'conc'],
-    'Возврат от покупателя': ['num', 'type', 'date', 'sup', 'to', 'sum', 'conc'],
-    'Внутреннее перемещение': ['num', 'type', 'date', 'from', 'to', 'sum', 'conc'],
-    'Акт списания': ['num', 'type', 'created', 'date', 'from', 'account', 'sum', 'conc'],
-    'Акт приема услуг': ['num', 'type', 'created', 'date', 'sup', 'account', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
-    'Акт оказания услуг': ['num', 'type', 'created', 'date', 'rec', 'revenue', 'sumVat', 'vat', 'noVat', 'conc'],
-    'Акт приготовления': ['num', 'type', 'created', 'date', 'from', 'to', 'sum', 'conc'],
-    'Акт реализации': ['num', 'type', 'created', 'date', 'from', 'revenue', 'sumVat', 'discount', 'vat', 'noVat', 'cost', 'conc', 'cash', 'session'],
-    'Акт переработки': ['num', 'type', 'date', 'from', 'to', 'sum', 'conc'],
-    'Акт разбора': ['num', 'type', 'date', 'from', 'to', 'sum', 'conc'],
-    'Инвентаризация': ['num', 'type', 'date', 'from', 'to', 'surplus', 'shortage', 'diff', 'conc']
+    'Приходная накладная': ['num', 'type', 'status', 'created', 'date', 'info', 'sup', 'to', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
+    'Расходная накладная': ['num', 'type', 'status', 'created', 'date', 'info', 'from', 'rec', 'sumVat', 'vat', 'noVat', 'conc'],
+    'Возврат поставщику': ['num', 'type', 'status', 'date', 'info', 'from', 'rec', 'sum', 'conc'],
+    'Возврат от покупателя': ['num', 'type', 'status', 'date', 'info', 'sup', 'to', 'sum', 'conc'],
+    'Внутреннее перемещение': ['num', 'type', 'status', 'date', 'info', 'from', 'to', 'sum', 'conc'],
+    'Акт списания': ['num', 'type', 'status', 'created', 'date', 'info', 'from', 'account', 'sum', 'conc'],
+    'Акт приема услуг': ['num', 'type', 'status', 'created', 'date', 'info', 'sup', 'account', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
+    'Акт оказания услуг': ['num', 'type', 'status', 'created', 'date', 'info', 'rec', 'revenue', 'sumVat', 'vat', 'noVat', 'conc'],
+    'Акт приготовления': ['num', 'type', 'status', 'created', 'date', 'info', 'from', 'to', 'sum', 'conc'],
+    'Акт реализации': ['num', 'type', 'status', 'created', 'date', 'info', 'from', 'revenue', 'sumVat', 'discount', 'vat', 'noVat', 'cost', 'conc', 'cash', 'session'],
+    'Акт переработки': ['num', 'type', 'status', 'date', 'info', 'from', 'to', 'sum', 'conc'],
+    'Акт разбора': ['num', 'type', 'status', 'date', 'info', 'from', 'to', 'sum', 'conc'],
+    'Инвентаризация': ['num', 'type', 'status', 'date', 'info', 'from', 'to', 'surplus', 'shortage', 'diff', 'conc']
   };
   var TOTALS_BY_TYPE = {
     general: ['sum'],
@@ -381,7 +394,7 @@
     'Инвентаризация': ['surplus', 'shortage', 'diff']
   };
   var MONEY_KEYS = { sum: 1, sumVat: 1, vat: 1, noVat: 1, discount: 1, cost: 1, surplus: 1, shortage: 1, diff: 1, cash: 1, session: 1 };
-  var ADAPTIVE_COLS = { type: true, sup: true, rec: true, from: true, to: true, account: true, revenue: true };
+  var ADAPTIVE_COLS = { type: true, sup: true, rec: true, from: true, to: true, account: true, revenue: true, info: true };
   var templateCols = {};
   var currentTemplate = null;
   var cols = [];
@@ -396,12 +409,26 @@
       return { key: k, title: d.title, cls: d.cls, w: d.w, visible: true, sortable: d.sortable !== false, money: !!d.money };
     });
   }
+  /* «Доп. инфо» всегда видна и стоит сразу после «Даты»; если «Дата» скрыта — сразу после «Номера»
+     (спека 192819044): колонка не скрывается и не перетаскивается в другое место */
+  function placeInfoColumn(list) {
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].key === 'info') { idx = i; break; }
+    if (idx < 0) return list;
+    var info = list.splice(idx, 1)[0];
+    info.visible = true;
+    var at = -1;
+    for (var j = 0; j < list.length; j++) if (list[j].key === 'date' && list[j].visible) { at = j; break; }
+    if (at < 0) for (var k = 0; k < list.length; k++) if (list[k].key === 'num') { at = k; break; }
+    list.splice(at < 0 ? 0 : at + 1, 0, info);
+    return list;
+  }
   function ensureTemplate() {
     var key = activeTemplateKey();
     if (key === currentTemplate && cols.length) return;
     currentTemplate = key;
     if (!templateCols[key]) templateCols[key] = makeCols(templateKeys(key));
-    cols = templateCols[key];
+    cols = placeInfoColumn(templateCols[key]);
     if (sortState && !colByKey(sortState.key)) sortState = { key: 'date', dir: 'desc' };
   }
   var resizeState = null;
@@ -435,6 +462,7 @@
   }
   function sortValue(d, key) {
     if (key === 'type') return d.t;
+    if (key === 'status') return statusText(d);
     if (key === 'created') return d.auto || 'Р';
     if (key === 'num') return d.n;
     if (key === 'sup') return d.sup;
@@ -476,6 +504,21 @@
     if (v === null || v === undefined || v === '' || isNaN(v)) return '—';
     return fmt(Number(v));
   }
+  /* «Доп. инфо» (спека 192819044): состав документа — позиции через запятую в порядке позиций,
+     без повторов названий; пустой состав — «—». У актов переработки/разбора в составе и
+     обрабатываемый продукт, и ингредиенты; у акта оказания услуг — услуги (одни и те же items). */
+  function infoItems(d) {
+    var out = [];
+    (d && d.items || []).forEach(function (v) {
+      var s = String(v == null ? '' : v).trim();
+      if (s && out.indexOf(s) === -1) out.push(s);
+    });
+    return out;
+  }
+  function infoText(d) {
+    var list = infoItems(d);
+    return list.length ? list.join(', ') : '—';
+  }
   function cellValue(d, key) {
     if (key === 'num') return d.n;
     if (key === 'created') return d.auto || 'Р';
@@ -487,6 +530,7 @@
     if (key === 'revenue') return d.rev || '—';
     if (key === 'conc') return d.conc;
     if (key === 'date') return d.d;
+    if (key === 'info') return infoText(d);
     if (key === 'sum') return d.s ? fmt(d.s) : '—';
     if (key === 'sumVat') return moneyText(d.s);
     if (key === 'vat') return moneyText(d.vat);
@@ -576,8 +620,12 @@
     row.classList.remove('ds-table-content-row--selected');
     var ck = row.querySelector('.c-check');
     if (ck) { ck.innerHTML = ''; ck.appendChild(checkCell(d, checkable(d), false)); }
-    var ty = row.querySelector('.c-type');
-    if (ty) { ty.innerHTML = ''; ty.appendChild(statusNode(d)); }
+    var stc = row.querySelector('.c-status');
+    if (stc) {
+      var nw = statusCell(d);
+      while (stc.firstChild) stc.removeChild(stc.firstChild);
+      while (nw.firstChild) stc.appendChild(nw.firstChild);
+    }
   }
   function checkCell(d, can, isSel) {
     var td = el('div', 'ds-table-content-cell c-check');
@@ -632,10 +680,20 @@
   function showCheckHint(lab) {
     var text = lab.getAttribute('data-hint') || '';
     if (!text) return;
+    showHintAt(lab.querySelector('.ds-checkbox__box') || lab, text);
+  }
+  /* подсказка у обрезанной ячейки «Доп. инфо»: полный состав (только если текст не влез) */
+  function showInfoHint(cell) {
+    var span = cell.querySelector('.ds-text-ui__list-item');
+    if (!span || span.scrollWidth <= span.clientWidth + 1) return;
+    var text = cell.getAttribute('data-info-full') || '';
+    if (text) showHintAt(cell, text);
+  }
+  function showHintAt(box, text) {
+    if (!text) return;
     var h = ensureCheckHint();
     h._text.textContent = text;
     h.hidden = false;
-    var box = lab.querySelector('.ds-checkbox__box') || lab;
     var r = box.getBoundingClientRect();
     var hr = h.getBoundingClientRect();
     var cx = r.left + r.width / 2;
@@ -752,21 +810,25 @@
   }
 
   /* ── таблица ───────────────────────────────────────────────────────────── */
-  function statusNode(d) {
-    var wrap = el('div', 'ds-text-ui');
-    var content = el('div', 'ds-text-ui__content');
-    content.appendChild(el('span', 'ds-text-ui__list-item', d.t));
-    var st = d.st === 'posted' ? 'Проведён' : 'Черновик';
-    var badge = el('span', 'ds-status ds-status--text ' + (d.st === 'posted' ? 'ds-status--positive' : (d.inv ? 'ds-status--neutral' : 'ds-status--warning')));
-    if (d.inv && d.st !== 'posted') badge.setAttribute('title', 'Массово не проводится');
+  /* бейдж статуса — содержимое отдельной колонки «Статус» (после «Тип документа», как в админке iikoWeb) */
+  function statusBadge(d) {
+    var del = !!d.deleted;
+    var posted = d.st === 'posted';
+    var badge = el('span', 'ds-status ds-status--text ' +
+      (del ? 'ds-status--neutral' : (posted ? 'ds-status--positive' : (d.inv ? 'ds-status--neutral' : 'ds-status--warning'))));
+    if (del) { /* удалённый документ — без подсказок о проведении */ }
+    else if (d.inv && !posted) badge.setAttribute('title', 'Массово не проводится');
     else if (d.block) badge.setAttribute('title', d.block);
     else if (d.priceWarn) badge.setAttribute('title', priceWarnText(d));
-    badge.appendChild(el('span', 'ds-status__label', st));
-    var down = el('span', 'ds-text-ui__label-down');
-    down.appendChild(badge);
-    content.appendChild(down);
-    wrap.appendChild(content);
-    return wrap;
+    badge.appendChild(el('span', 'ds-status__label', statusText(d)));
+    return badge;
+  }
+  function statusCell(d) {
+    var td = el('div', 'ds-table-content-cell c-status');
+    var box = el('div', 'ds-table-content-cell__element');
+    box.appendChild(statusBadge(d));
+    td.appendChild(box);
+    return td;
   }
 
   function tableCell(cls, text, isLink, hasComment) {
@@ -933,8 +995,9 @@
         var grow = col.key === growKey;
         var td;
         if (col.key === 'type') {
-          td = el('div', 'ds-table-content-cell ' + col.cls);
-          td.appendChild(statusNode(d));
+          td = tableCell(col.cls, d.t, false, false);
+        } else if (col.key === 'status') {
+          td = statusCell(d);
         } else if (col.key === 'edo') {
           td = el('div', 'ds-table-content-cell ' + col.cls);
           var ebox = el('div', 'ds-table-content-cell__element');
@@ -951,6 +1014,11 @@
           td.appendChild(ebox);
         } else {
           td = tableCell(col.cls, cellValue(d, col.key), col.key === 'num', col.key === 'num' && !!d.cmt);
+          if (col.key === 'info') {
+            /* состав одной строкой с обрезкой; полный состав — в подсказке Hint при наведении */
+            td.classList.add('mp-info-cell');
+            td.setAttribute('data-info-full', infoText(d));
+          }
         }
         td.setAttribute('data-col', col.key);
         colWidthStyle(td, col, grow);
@@ -1212,8 +1280,9 @@
     }
     var listTitle = document.getElementById('listTitle');
     if (listTitle) listTitle.hidden = hasSel || headerFilter || colMode;
+    /* кнопка-иконка «Все фильтры» в шапке страницы есть на всех экранах (заказчик 24.12.2026) */
     var hdrFilters = document.getElementById('btnHeaderFilters');
-    if (hdrFilters) hdrFilters.hidden = !headerFilter;
+    if (hdrFilters) hdrFilters.hidden = false;
     var tha = document.getElementById('tblBar') || document.querySelector('.tha');
     if (tha) {
       tha.classList.toggle('tha--selection', hasSel);
@@ -3062,10 +3131,32 @@ function bindDialogs() {
           }
         });
         cols.forEach(function (c) { if (next.indexOf(c) === -1) next.push(c); });
-        cols = next;
+        cols = placeInfoColumn(next);
         templateCols[currentTemplate || activeTemplateKey()] = cols;
         if (sortState && !colByKey(sortState.key)) sortState = null;
         render();
+      });
+    }
+    /* перетаскивание колонок за шапку: любую колонку таблицы можно взять и перенести
+       (заказчик 24.12.2026: «потянуть за колонку и её перетащить»); порядок — тот же, что у меню «Столбцы» */
+    if (window.DSPatterns && window.DSPatterns.colDrag) {
+      window.DSPatterns.colDrag.register('tbl', {
+        move: function (key, targetKey, before) {
+          var order = cols.map(function (c) { return c.key; });
+          var from = order.indexOf(key), ti = order.indexOf(targetKey);
+          if (from < 0 || ti < 0) return;
+          order.splice(from, 1);
+          ti = order.indexOf(targetKey);
+          order.splice(before ? ti : ti + 1, 0, key);
+          var next = [];
+          order.forEach(function (k) {
+            for (var i = 0; i < cols.length; i++) if (cols[i].key === k) { next.push(cols[i]); return; }
+          });
+          cols = placeInfoColumn(next);
+          templateCols[currentTemplate || activeTemplateKey()] = cols;
+          if (sortState && !colByKey(sortState.key)) sortState = null;
+          render();
+        }
       });
     }
     var sm = sumHost();
@@ -3244,7 +3335,7 @@ function bindDialogs() {
         b.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text mp-railnav mp-railnav--' + (dir < 0 ? 'prev' : 'next');
         b.title = title;
         b.setAttribute('aria-label', title);
-        b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
+        b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
         b.addEventListener('click', function () { railStep(dir); });
         return b;
       }
@@ -3353,7 +3444,7 @@ function bindDialogs() {
       var iconBox = document.createElement('span');
       iconBox.className = 'ds-btn-icon__icon';
       var iconSize = document.createElement('span');
-      iconSize.className = 'ds-icon-size ds-icon-size--5x';
+      iconSize.className = 'ds-icon-size ds-icon-size--4x';
       var m = document.createElement('span');
       m.className = 'material-icons';
       m.setAttribute('aria-hidden', 'true');
@@ -3690,12 +3781,16 @@ function bindDialogs() {
     if (Date.now() - hintScrollAt < 250) return;
     var lab = e.target && e.target.closest ? e.target.closest('.c-check .ds-checkbox--disabled') : null;
     if (lab) { showCheckHint(lab); return; }
+    var inf = e.target && e.target.closest ? e.target.closest('#tbody .mp-info-cell') : null;
+    if (inf) { showInfoHint(inf); return; }
     hideCheckHint();
   });
   document.addEventListener('mouseout', function (e) {
     var lab = e.target && e.target.closest ? e.target.closest('.c-check .ds-checkbox--disabled') : null;
-    if (!lab) return;
-    if (e.relatedTarget && lab.contains(e.relatedTarget)) return;
+    var inf = e.target && e.target.closest ? e.target.closest('#tbody .mp-info-cell') : null;
+    if (!lab && !inf) return;
+    if (lab && e.relatedTarget && lab.contains(e.relatedTarget)) return;
+    if (inf && e.relatedTarget && inf.contains(e.relatedTarget)) return;
     hideCheckHint();
   });
   window.addEventListener('scroll', function () { hintScrollAt = Date.now(); hideCheckHint(); }, true);
@@ -3712,7 +3807,7 @@ function bindDialogs() {
       actionOverrides: {
         refresh: { style: 'neutral-outlined' },
         filters: {
-          style: 'neutral-outlined', ariaLabel: 'Все фильтры', title: 'Все фильтры', hidden: true,
+          style: 'neutral-outlined', ariaLabel: 'Все фильтры', title: 'Все фильтры',
           badge: { className: 'ds-badge ds-badge--point ds-badge--negative filter-dot', id: 'filterDotHeader', hidden: true }
         },
         create: { style: 'accent-filled' }
