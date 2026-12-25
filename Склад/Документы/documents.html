@@ -28,7 +28,7 @@
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
   /* ── раскладка страницы ───────────────────────────────────────────────────
-     сетка — molecules.base.page-grid: поля 20/30/24, шаг блоков 16, перед таблицей 8.
+     сетка — molecules.base.page-grid: поля документов 16/24 и шаг 12 (база page-grid: 20/30/24, шаг 16), перед таблицей 8.
      .page (data-page-scroll) — сам слой прокрутки и держит поля: подвал страницы
      (molecules.documents.totals) идёт во всю ширину рабочей области, свои отступы у него уже
      есть в компоненте (12/32); место под фиксированный подвал (64 + 1 разделитель + 24 зазор = 89)
@@ -700,7 +700,7 @@
 <div id="shipDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
 
 <script src="../../../Design-System/components-web/components/Hint-Tooltip_DS/hint.js?v=4"></script>
-<script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
+<script src="../../../Design-System/components-web/ds-patterns.js?v=5"></script>
 <script src="documents-mass-post.js?v=143"></script>
 <script>
 /* Горизонтальное меню под шапкой — только для экрана «2. Горизонтальное меню» (state=hmenu):
