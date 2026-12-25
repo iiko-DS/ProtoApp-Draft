@@ -55,7 +55,7 @@
   /* 1-й экран «Список документов — фильтр в шапке страницы» — состояние state=plus в этом же макете (отдельного файла нет):
      полосы с селектами над таблицей нет, применённые фильтры — чипсами под табами */
   function isScreen1() { return screenState === 'plus'; }
-  var CF_COLS = { type: ['type', 'status'], sup: ['sup'], rec: ['rec'], conc: ['conc'] };
+  var CF_COLS = { type: ['type'], status: ['status'], sup: ['sup'], rec: ['rec'], conc: ['conc'] };
   var KINDS = ['type', 'status', 'sup', 'rec', 'conc'];
   var QUICK = [
     { kind: 'type', label: 'Тип документа' },
@@ -70,6 +70,8 @@
     { kind: 'rec', label: 'Получатель', placeholder: 'Выберите получателя' }
   ];
   var STATUS_LABEL = { draft: 'Черновик', posted: 'Проведён' };
+  /* текст статуса для столбца «Статус» и поиска по нему: у удалённого документа — «Удалён» (как в админке) */
+  function statusText(d) { return d.deleted ? 'Удалён' : (STATUS_LABEL[d.st] || 'Черновик'); }
 
   var docs = [];
   var searchQuery = '';
@@ -101,7 +103,8 @@
   function colSearchable(key) { return !UNSERCH[key]; }
   /* видимый текст ячейки столбца — по нему идёт поиск в строке таблицы (как в iikoOffice) */
   function colSearchText(d, key) {
-    if (key === 'type') return (d.t || '') + ' ' + (STATUS_LABEL[d.st] || '');
+    if (key === 'type') return d.t || '';
+    if (key === 'status') return statusText(d);
     if (key === 'num') return d.n || '';
     if (key === 'date') return d.d || '';
     if (key === 'sup') return d.sup || '';
@@ -350,11 +353,16 @@
   }
 
   /* ── столбцы таблицы: сортировка, ширина, порядок, видимость (паттерны гайда Table) ──
-     Общий список — 8 колонок (Номер первая, ЭДО последняя). При выборе в фильтре «Тип документа»
-     одного типа набор колонок — как в админ-панели/демо iikoWeb для этого типа (см. TYPE_KEYS). */
+     Общий список — 9 колонок (Номер первая, ЭДО последняя), порядок журнала: Номер · Тип документа ·
+     Статус (отдельная колонка, сразу после «Тип документа») · Дата · Поставщик · Получатель · Сумма ·
+     Концепция · ЭДО (заказчик 24.12.2026: «На номер должен идти первой колонкой, как и было ранее»).
+     При выборе в фильтре «Тип документа» одного типа набор колонок — как в админ-панели для этого
+     типа (см. TYPE_KEYS). */
   var COL_DEFS = {
     num: { title: 'Номер', cls: 'c-num', w: 96 },
     type: { title: 'Тип документа', cls: 'c-type', w: 180, adaptive: true },
+    /* «Статус» — отдельная колонка сразу после «Тип документа», как в админке iikoWeb (ширина 120) */
+    status: { title: 'Статус', cls: 'c-status', w: 120 },
     created: { title: 'Тип создания', cls: 'c-created', w: 140 },
     date: { title: 'Дата', cls: 'c-date', w: 140 },
     sup: { title: 'Поставщик', cls: 'c-sup', w: 152, adaptive: true },
@@ -377,24 +385,27 @@
     cash: { title: 'Номер кассы', cls: 'c-cash', w: 150 },
     session: { title: 'Номер смены', cls: 'c-session', w: 162 }
   };
-  /* «Номер» и «Тип документа» в настройках столбцов не редактируются: видны всегда (чекбокс
-     отмечен и неактивен), без иконки перемещения; dragged-колонки нельзя ставить выше них */
-  var LOCKED_COLS = { num: true, type: true };
-  var GENERAL_KEYS = ['num', 'type', 'date', 'sup', 'rec', 'sum', 'conc', 'edo'];
+  /* «Номер», «Тип документа» и «Статус» в настройках столбцов не редактируются: видны всегда (чекбокс
+     отмечен и неактивен), без иконки перемещения (требование заказчика 17.12.2026).
+     Перетаскивание колонок за шапку таблицы при этом доступно для всех колонок (заказчик 24.12.2026). */
+  var LOCKED_COLS = { num: true, type: true, status: true };
+  /* порядок колонок журнала: Номер первой (как было до 24.12.2026), дальше Тип документа · Статус,
+     затем прежний порядок типа: «Тип создания», Дата, поставщик/склад, суммы, концепция, ЭДО */
+  var GENERAL_KEYS = ['num', 'type', 'status', 'date', 'sup', 'rec', 'sum', 'conc', 'edo'];
   var TYPE_KEYS = {
-    'Приходная накладная': ['num', 'type', 'created', 'date', 'sup', 'to', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
-    'Расходная накладная': ['num', 'type', 'created', 'date', 'from', 'rec', 'sumVat', 'vat', 'noVat', 'conc'],
-    'Возврат поставщику': ['num', 'type', 'date', 'from', 'rec', 'sum', 'conc'],
-    'Возврат от покупателя': ['num', 'type', 'date', 'sup', 'to', 'sum', 'conc'],
-    'Внутреннее перемещение': ['num', 'type', 'date', 'from', 'to', 'sum', 'conc'],
-    'Акт списания': ['num', 'type', 'created', 'date', 'from', 'account', 'sum', 'conc'],
-    'Акт приема услуг': ['num', 'type', 'created', 'date', 'sup', 'account', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
-    'Акт оказания услуг': ['num', 'type', 'created', 'date', 'rec', 'revenue', 'sumVat', 'vat', 'noVat', 'conc'],
-    'Акт приготовления': ['num', 'type', 'created', 'date', 'from', 'to', 'sum', 'conc'],
-    'Акт реализации': ['num', 'type', 'created', 'date', 'from', 'revenue', 'sumVat', 'discount', 'vat', 'noVat', 'cost', 'conc', 'cash', 'session'],
-    'Акт переработки': ['num', 'type', 'date', 'from', 'to', 'sum', 'conc'],
-    'Акт разбора': ['num', 'type', 'date', 'from', 'to', 'sum', 'conc'],
-    'Инвентаризация': ['num', 'type', 'date', 'from', 'to', 'surplus', 'shortage', 'diff', 'conc']
+    'Приходная накладная': ['num', 'type', 'status', 'created', 'date', 'sup', 'to', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
+    'Расходная накладная': ['num', 'type', 'status', 'created', 'date', 'from', 'rec', 'sumVat', 'vat', 'noVat', 'conc'],
+    'Возврат поставщику': ['num', 'type', 'status', 'date', 'from', 'rec', 'sum', 'conc'],
+    'Возврат от покупателя': ['num', 'type', 'status', 'date', 'sup', 'to', 'sum', 'conc'],
+    'Внутреннее перемещение': ['num', 'type', 'status', 'date', 'from', 'to', 'sum', 'conc'],
+    'Акт списания': ['num', 'type', 'status', 'created', 'date', 'from', 'account', 'sum', 'conc'],
+    'Акт приема услуг': ['num', 'type', 'status', 'created', 'date', 'sup', 'account', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
+    'Акт оказания услуг': ['num', 'type', 'status', 'created', 'date', 'rec', 'revenue', 'sumVat', 'vat', 'noVat', 'conc'],
+    'Акт приготовления': ['num', 'type', 'status', 'created', 'date', 'from', 'to', 'sum', 'conc'],
+    'Акт реализации': ['num', 'type', 'status', 'created', 'date', 'from', 'revenue', 'sumVat', 'discount', 'vat', 'noVat', 'cost', 'conc', 'cash', 'session'],
+    'Акт переработки': ['num', 'type', 'status', 'date', 'from', 'to', 'sum', 'conc'],
+    'Акт разбора': ['num', 'type', 'status', 'date', 'from', 'to', 'sum', 'conc'],
+    'Инвентаризация': ['num', 'type', 'status', 'date', 'from', 'to', 'surplus', 'shortage', 'diff', 'conc']
   };
   var TOTALS_BY_TYPE = {
     general: ['sum'],
@@ -467,6 +478,7 @@
   }
   function sortValue(d, key) {
     if (key === 'type') return d.t;
+    if (key === 'status') return statusText(d);
     if (key === 'created') return d.auto || 'Р';
     if (key === 'num') return d.n;
     if (key === 'sup') return d.sup;
@@ -610,8 +622,12 @@
     row.classList.remove('ds-table-content-row--selected');
     var ck = row.querySelector('.c-check');
     if (ck) { ck.innerHTML = ''; ck.appendChild(checkCell(d, checkable(d), false)); }
-    var ty = row.querySelector('.c-type');
-    if (ty) { ty.innerHTML = ''; ty.appendChild(statusNode(d)); }
+    var stc = row.querySelector('.c-status');
+    if (stc) {
+      var nw = statusCell(d);
+      while (stc.firstChild) stc.removeChild(stc.firstChild);
+      while (nw.firstChild) stc.appendChild(nw.firstChild);
+    }
   }
   function checkCell(d, can, isSel) {
     var td = el('div', 'ds-table-content-cell c-check');
@@ -787,20 +803,25 @@
   }
 
   /* ── таблица ───────────────────────────────────────────────────────────── */
-  function statusNode(d) {
-    var wrap = el('div', 'ds-text-ui');
-    var content = el('div', 'ds-text-ui__content');
-    content.appendChild(el('span', 'ds-text-ui__list-item', d.t));
-    var st = d.st === 'posted' ? 'Проведён' : 'Черновик';
-    var badge = el('span', 'ds-status ds-status--text ' + (d.st === 'posted' ? 'ds-status--positive' : 'ds-status--warning'));
-    if (d.block) badge.setAttribute('title', d.block);
-    else if (d.priceWarn) badge.setAttribute('title', priceWarnText(d));
-    badge.appendChild(el('span', 'ds-status__label', st));
-    var down = el('span', 'ds-text-ui__label-down');
-    down.appendChild(badge);
-    content.appendChild(down);
-    wrap.appendChild(content);
-    return wrap;
+  /* бейдж статуса — содержимое отдельной колонки «Статус» (после «Тип документа», как в админке iikoWeb) */
+  function statusBadge(d) {
+    var del = !!d.deleted;
+    var posted = d.st === 'posted';
+    var badge = el('span', 'ds-status ds-status--text ' +
+      (del ? 'ds-status--neutral' : (posted ? 'ds-status--positive' : 'ds-status--warning')));
+    if (!del) {
+      if (d.block) badge.setAttribute('title', d.block);
+      else if (d.priceWarn) badge.setAttribute('title', priceWarnText(d));
+    }
+    badge.appendChild(el('span', 'ds-status__label', statusText(d)));
+    return badge;
+  }
+  function statusCell(d) {
+    var td = el('div', 'ds-table-content-cell c-status');
+    var box = el('div', 'ds-table-content-cell__element');
+    box.appendChild(statusBadge(d));
+    td.appendChild(box);
+    return td;
   }
 
   function tableCell(cls, text, isLink, hasComment) {
@@ -960,8 +981,9 @@ function buildFilterRow() {
         var grow = col.key === growKey;
         var td;
         if (col.key === 'type') {
-          td = el('div', 'ds-table-content-cell ' + col.cls);
-          td.appendChild(statusNode(d));
+          td = tableCell(col.cls, d.t, false, false);
+        } else if (col.key === 'status') {
+          td = statusCell(d);
         } else if (col.key === 'edo') {
           td = el('div', 'ds-table-content-cell ' + col.cls);
           var ebox = el('div', 'ds-table-content-cell__element');
@@ -1211,8 +1233,9 @@ function buildFilterRow() {
     }
     var listTitle = document.getElementById('listTitle');
     if (listTitle) listTitle.hidden = hasSel || headerFilter;
+    /* кнопка-иконка «Все фильтры» в шапке страницы есть на всех экранах (заказчик 24.12.2026) */
     var hdrFilters = document.getElementById('btnHeaderFilters');
-    if (hdrFilters) hdrFilters.hidden = !headerFilter;
+    if (hdrFilters) hdrFilters.hidden = false;
     var tha = document.getElementById('tblBar') || document.querySelector('.tha');
     if (tha) {
       tha.classList.toggle('tha--selection', hasSel);
@@ -2585,6 +2608,28 @@ function openStateFilterMenu(id) {
         render();
       });
     }
+    /* перетаскивание колонок за шапку: любую колонку таблицы можно взять и перенести
+       (заказчик 24.12.2026: «потянуть за колонку и её перетащить»); порядок — тот же, что у меню «Столбцы» */
+    if (window.DSPatterns && window.DSPatterns.colDrag) {
+      window.DSPatterns.colDrag.register('tbl', {
+        move: function (key, targetKey, before) {
+          var order = cols.map(function (c) { return c.key; });
+          var from = order.indexOf(key), ti = order.indexOf(targetKey);
+          if (from < 0 || ti < 0) return;
+          order.splice(from, 1);
+          ti = order.indexOf(targetKey);
+          order.splice(before ? ti : ti + 1, 0, key);
+          var next = [];
+          order.forEach(function (k) {
+            for (var i = 0; i < cols.length; i++) if (cols[i].key === k) { next.push(cols[i]); return; }
+          });
+          cols = next;
+          templateCols[currentTemplate || activeTemplateKey()] = cols;
+          if (sortState && !colByKey(sortState.key)) sortState = null;
+          render();
+        }
+      });
+    }
     var sm = sumHost();
     if (sm) {
       sm.addEventListener('range-filter-apply', function (e) {
@@ -2830,7 +2875,7 @@ function storyCombined() {
         b.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text mp-railnav mp-railnav--' + (dir < 0 ? 'prev' : 'next');
         b.title = title;
         b.setAttribute('aria-label', title);
-        b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
+        b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
         b.addEventListener('click', function () { railStep(dir); });
         return b;
       }
@@ -3389,6 +3434,29 @@ function storyCombined() {
     for (var i = 0; i < docs.length; i++) if (docs[i].n === number && docs[i].t === type) return docs[i];
     return null;
   }
+  /* документ из ?doc= (проводки открываются в новой вкладке: ?state=postings&doc=510291) */
+  function cdDocFromUrl() {
+    var m = location.search.match(/[?&]doc=([^&]+)/);
+    var n = m ? decodeURIComponent(m[1]) : '';
+    if (!n) return null;
+    for (var i = 0; i < docs.length; i++) if (docs[i].n === n) return docs[i];
+    return null;
+  }
+  /* «Проводки» из меню ⋮ карточки — в соседней вкладке браузера (заказчик 23.12.2026):
+     тот же прототип на экране проводок этого документа; в прогоне сценария — на месте */
+  function cdPostingsUrl(d) {
+    var file = location.pathname.split('/').pop() || 'documents.html';
+    return file + '?state=postings' + (d && d.n ? '&doc=' + encodeURIComponent(d.n) : '');
+  }
+  function cdOpenPostingsTab() {
+    if (cdView.uid == null) return;
+    var d = cdDocByUid(cdView.uid);
+    if (!d) return;
+    if (story && story.on) { cdShowPostings(cdView.uid); return; }
+    var w = null;
+    try { w = window.open(cdPostingsUrl(d), '_blank'); } catch (e) { w = null; }
+    if (!w) cdShowPostings(cdView.uid);
+  }
   function cdItemCode(name, i) {
     return '2' + ('000' + ((i + 1) * 113 + String(name).length) % 1000).slice(-3) + '-' + ('00' + (String(name).length % 90 + 10)).slice(-2);
   }
@@ -3555,6 +3623,14 @@ function storyCombined() {
     { key: 'price', title: 'Цена',     cls: 'c-gprice', num: true, money: true },
     { key: 'sum',   title: 'Сумма',    cls: 'c-gsum',   num: true, money: true }
   ];
+  /* порядок колонок таблицы «Продукты» — перетаскиванием за шапку: переставлять можно любую колонку */
+  var cdGoodsOrder = GOODS_COLS.map(function (c) { return c.key; });
+  function cdGoodsOrdered() {
+    var out = [];
+    cdGoodsOrder.forEach(function (k) { GOODS_COLS.forEach(function (c) { if (c.key === k) out.push(c); }); });
+    GOODS_COLS.forEach(function (c) { if (out.indexOf(c) === -1) out.push(c); });
+    return out;
+  }
   var cdGoodsSort = { key: null, dir: 'asc' };
   function cdToggleGoodsSort(key) {
     cdGoodsSort = (cdGoodsSort.key === key)
@@ -3588,7 +3664,7 @@ function storyCombined() {
     var head = document.getElementById('gtHead');
     if (!head) return;
     head.innerHTML = '';
-    GOODS_COLS.forEach(function (col) {
+    cdGoodsOrdered().forEach(function (col) {
       var on = cdGoodsSort.key === col.key;
       var th = el('div', 'ds-table-header-cell th-sort ' + col.cls + (col.num ? ' is-num' : ''));
       th.setAttribute('data-col', col.key);
@@ -3653,6 +3729,32 @@ function storyCombined() {
     lab.appendChild(inp);
     lab.appendChild(el('span', 'ds-checkbox__box'));
     td.appendChild(lab);
+    return td;
+  }
+  /* иконка «Удалить» в закреплённой справа колонке строки — как в «Массовом удалении»:
+     клик удаляет одну позицию без подтверждения; у проведённого документа недоступна */
+  function cdDeleteProductRow(p) {
+    var d = cdDocByUid(cdView.uid);
+    if (!cdCardEditable(d) || !cdView.model) return;
+    var uid = String(p.uid);
+    cdView.model.products = (cdView.model.products || []).filter(function (x) { return String(x.uid) !== uid; });
+    delete cdView.selected[uid];
+    cdRecalcTotals(cdView.model);
+    cdRenderProducts(d, cdView.model);
+    showSnackResult(cdDeletedLabel(1), false, 5000, 'success');
+  }
+  function cdGoodsDeleteCell(p, editable) {
+    var td = el('div', 'ds-table-content-cell c-actions');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--negative ds-btn-icon--text';
+    btn.setAttribute('data-cd-del', String(p.uid));
+    btn.setAttribute('aria-label', 'Удалить позицию «' + p.name + '»');
+    btn.setAttribute('title', editable ? 'Удалить позицию' : READONLY_TIP);
+    btn.disabled = !editable;
+    btn.innerHTML = '<span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">delete</span></span>';
+    if (editable) btn.addEventListener('click', function (e) { e.preventDefault(); cdDeleteProductRow(p); });
+    td.appendChild(btn);
     return td;
   }
   function cdGoodsHeadAll(editable, rows) {
@@ -3761,7 +3863,7 @@ function storyCombined() {
         td.appendChild(box);
         row.appendChild(td);
       });
-      row.appendChild(el('div', 'ds-table-content-cell c-actions'));
+      row.appendChild(cdGoodsDeleteCell(p, editable));
       body.appendChild(row);
     });
     if (!rows.length) {
@@ -3874,6 +3976,14 @@ function storyCombined() {
     { key: 'concept',  title: 'Концепция',        cls: 'c-concept' },
     { key: 'ddvs',     title: 'Статья ДДС',       cls: 'c-ddvs' }
   ];
+  /* порядок колонок таблицы проводок — перетаскиванием за шапку */
+  var cdPostingOrder = POSTING_COLS.map(function (c) { return c.key; });
+  function cdPostingOrdered() {
+    var out = [];
+    cdPostingOrder.forEach(function (k) { POSTING_COLS.forEach(function (c) { if (c.key === k) out.push(c); }); });
+    POSTING_COLS.forEach(function (c) { if (out.indexOf(c) === -1) out.push(c); });
+    return out;
+  }
   var IN_TYPES = ['Приходная накладная', 'Возврат от покупателя'];
   var PAYMENT_TYPES = ['Оплата накладной', 'Зачет оплаты накладной', 'Зачёт оплаты накладной'];
   var cdPostingsCache = null;
@@ -3962,7 +4072,7 @@ function storyCombined() {
     var head = document.getElementById('pthead');
     if (!head) return;
     head.innerHTML = '';
-    POSTING_COLS.forEach(function (col) {
+    cdPostingOrdered().forEach(function (col) {
       var on = postingSort.key === col.key;
       var th = el('div', 'ds-table-header-cell th-sort ' + col.cls + (col.num ? ' is-num' : ''));
       th.setAttribute('data-col', col.key);
@@ -4003,7 +4113,7 @@ function storyCombined() {
     btn.setAttribute('data-posting-del', cdPostingKey(p));
     btn.setAttribute('aria-label', 'Удалить проводку');
     btn.setAttribute('title', 'Удалить проводку');
-    btn.innerHTML = '<span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">delete</span></span>';
+    btn.innerHTML = '<span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">delete</span></span>';
     btn.addEventListener('click', function () { cdOpenPostingDialog(p); });
     td.appendChild(btn);
     return td;
@@ -4271,7 +4381,8 @@ function storyCombined() {
       return;
     }
     if (id === 'postings') {
-      cdShowPostings(uidDoc('510291', 'Приходная накладная'));
+      var dpUrl = cdDocFromUrl();
+      cdShowPostings(dpUrl ? dpUrl._uid : uidDoc('510291', 'Приходная накладная'));
     } else if (id === 'delconfirm') {
       var u1 = uidDoc('510291', 'Приходная накладная');
       cdShowPostings(u1);
@@ -4468,7 +4579,7 @@ function storyCombined() {
     if (cardHeader) {
       cardHeader.addEventListener('documents-header-action', function (e) {
         var a = e.detail && e.detail.action;
-        if (a === 'postings') { if (cdView.uid != null) cdShowPostings(cdView.uid); }
+        if (a === 'postings') cdOpenPostingsTab();
         else if (a === 'back') cdBackToList();
         else if (a === 'save') showSnackResult('Изменения сохранены', false, 2000, 'success');
         else if (a === 'post') {
@@ -4569,7 +4680,7 @@ function storyCombined() {
       actionOverrides: {
         refresh: { style: 'neutral-outlined' },
         filters: {
-          style: 'neutral-outlined', ariaLabel: 'Все фильтры', title: 'Все фильтры', hidden: true,
+          style: 'neutral-outlined', ariaLabel: 'Все фильтры', title: 'Все фильтры',
           badge: { className: 'ds-badge ds-badge--point ds-badge--negative filter-dot', id: 'filterDotHeader', hidden: true }
         },
         create: { style: 'accent-filled' }
@@ -4677,4 +4788,31 @@ function storyCombined() {
     }
   }, 40);
   setTimeout(function () { clearInterval(bootPoll); bootSearch(); }, 4000);
+
+  /* перетаскивание колонок за шапку: «Продукты» в карточке и проводки по счёту */
+  if (window.DSPatterns && window.DSPatterns.colDrag) {
+    window.DSPatterns.colDrag.register('goodsTbl', {
+      move: function (key, targetKey, before) {
+        var from = cdGoodsOrder.indexOf(key), ti = cdGoodsOrder.indexOf(targetKey);
+        if (from < 0 || ti < 0) return;
+        cdGoodsOrder.splice(from, 1);
+        ti = cdGoodsOrder.indexOf(targetKey);
+        cdGoodsOrder.splice(before ? ti : ti + 1, 0, key);
+        if (cdView.uid) {
+          var d = cdDocByUid(cdView.uid);
+          if (d) cdRenderProducts(d, cdView.model || cdModel(d));
+        }
+      }
+    });
+    window.DSPatterns.colDrag.register('ptbl', {
+      move: function (key, targetKey, before) {
+        var from = cdPostingOrder.indexOf(key), ti = cdPostingOrder.indexOf(targetKey);
+        if (from < 0 || ti < 0) return;
+        cdPostingOrder.splice(from, 1);
+        ti = cdPostingOrder.indexOf(targetKey);
+        cdPostingOrder.splice(before ? ti : ti + 1, 0, key);
+        cdRenderPostings();
+      }
+    });
+  }
 })();

@@ -7,24 +7,46 @@
 <link rel="icon" href="data:,">
 <!--
   «Расходная накладная: отгрузка» (PB-8433 · PB-8434 · PB-8747). ТЗ: TZ-documents-shipment-price.md.
-  Полный путь: список документов → отметить черновики РН → «Отгрузить» → меню из трёх действий →
-  диалог подтверждения → цены пересчитаны, снекбар → карточка РН с кнопкой «Отгрузить».
-  Состояния (?state=): list (по умолчанию), menu, confirm, confirm-price, confirm-last, after, card,
-  card-price, card-last, readonly, norights, story, story-viewer, whats-done (итоговый экран «Что сделано»
-  собирает оболочка ревью по реестру layouts.js).
+  Модель: полный путь расходной накладной — журнал «Документы» → «Создать» → «Расходная накладная» →
+  «Добавить» (выбор номенклатуры) → в табличной части «Продукты» появляются строки с
+  «Себестоимость ед.» и пустой «Ценой фасовки с НДС» → «Изменить цены» (меню: цены по себестоимости на дату
+  документа / цены по прейскуранту выбранного ресторана; способ «по последнему приходу» не описан
+  в PB-8433/8434 и не выводится) → диалог подтверждения → цены всех строк заполнены,
+  снекбар → «Провести». Таблица «Продукты» — 16 колонок по демке (расходная накладная № 510058,
+  вкладка Products) и спеке 126256757: №, Название, Артикул, Размер, Фасовка, Количество фасовок,
+  Баз. ед. в фасовке, Количество в баз. ед., Цена фасовки с НДС, Ставка НДС, Сумма без НДС, Сумма НДС,
+  Сумма с НДС, Коэффициент списания, Себестоимость ед., Сумма себестоимости.
+  Строки продуктов не отмечаются: чекбоксов в «Продуктах» расходной накладной нет — действие применяется
+  ко всем продуктам.
+  Состояния (?state=): list (журнал), list-selected (в журнале отмечены 2 черновика РН — «Выбрано: 2»,
+  «Удалить» и «Провести: 2»; «Провести» недоступна: в № 510061 нет продуктов), list-post-ready (отмечены
+  2 заполненных черновика РН — «Провести: 2» активна), create-menu, new (пустая РН — пустое состояние
+  с иллюстрацией), details (вкладка «Детали» — форма реквизитов как в админке), picker (выбор номенклатуры),
+  default (продукты добавлены, цены пустые), selected (отмечены 3 строки «Продукты» — «Выбрано: 3» и
+  «Удалить: 3»), delete-confirm (диалог «Удалить 3 позиции?»), deleted (3 позиции удалены, снекбар),
+  menu, confirm, confirm-price, after, after-price,
+  link (вариант «ссылка в шапке колонки „Цена“»), link-menu (меню от ссылки),
+  prod-filter (меню фильтра по виду номенклатуры), posted, norights, story, story-viewer, whats-done
+  (итоговый экран «Что сделано» собирает оболочка ревью по реестру layouts.js).
+  Журнал: чекбоксы строк и «Все» — для массовых действий со всеми документами (Провести, Удалить и др.),
+  они не относятся к изменению цен; полоса «Продукты», слева направо: кнопка-иконка фильтра,
+  «Изменить цены», «Добавить».
+  Строки «Продукты» отмечаются чекбоксами — массовое удаление позиций (как в documents-mass-delete: при выборе
+  «Выбрано: N» + «Удалить: N», диалог, снекбар, пересчёт итогов). «Провести» недоступна, пока в накладной
+  нет продуктов или не заполнены цены (спека 129648958).
   Каркас (шапка приложения, левое меню, плашка ревью) — Design-System/connect.js.
   DSBlocks (data-blocks): molecules.base.page-grid — сетка страницы; molecules.documents.header-content —
-  шапка журнала (поиск, Обновить, Фильтры, Создать) и карточки (Н1 + статус + действия); molecules.documents.tabs-bar —
-  вкладки журнала (Активные/Удалённые) и карточки; molecules.documents.table-toolbar — полоса «Выбрано: N»
-  с кнопкой «Отгрузить» в журнале и полоса «Продукты» в карточке; molecules.documents.totals — итоги;
-  molecules.documents.alert-dialog — подтверждение отгрузки; molecules.base.snackbar — результат;
-  molecules.base.menu — меню «Отгрузить», «Создать» и «Столбцы»; organisms.documents.requisites — вкладка
-  «Детали» карточки (секции и поля, только чтение); organisms.documents.filter-panel — панель «Фильтры»
-  журнала (тип, статус, поставщик, получатель).
-  Компоненты ДС: Table, Checkbox, Button / Button icon, Status, Text UI, Chips, Icon size, Material Icons (лигатурой).
+  шапка журнала (кнопка «Создать») и карточки (Н1 + статус + «Сохранить» / «Провести»);
+  molecules.documents.tabs-bar — вкладки журнала и карточки (Детали, Продукты, ЭДО, Маркировка);
+  molecules.documents.table-toolbar — полоса табличной части «Продукты» («Добавить» + «Изменить
+  цены»); molecules.documents.totals — итоги; molecules.documents.alert-dialog — подтверждение изменения
+  цен и диалог «Добавить продукты»; molecules.base.snackbar — результат; molecules.base.menu — меню
+  «Изменить цены», «Создать» и «Столбцы»; organisms.documents.requisites — вкладка «Детали» карточки
+  (только чтение); organisms.documents.filter-panel — панель «Фильтры» журнала.
+  Компоненты ДС: Table, Checkbox, Button / Button icon, Status, Text UI, Icon size, Material Icons (лигатурой).
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=24" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.menu,organisms.documents.requisites,organisms.documents.filter-panel" defer></script>
+<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.fixed-footer,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.menu,organisms.documents.requisites,organisms.documents.filter-panel" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -52,10 +74,65 @@
      рабочей области (от правого края левого меню до правого края кадра), прижата к низу — как в
      журнале documents.html; --app-pf-left/right считает syncPanelTop */
   #panel.panel > .frame > .pf { position: fixed; left: var(--app-pf-left, 0px); right: var(--app-pf-right, 0px); bottom: 24px; z-index: 3; }
-  body.mp-pf-on .page { padding-bottom: calc(64px + 1px + var(--ds-space-6x, 24px)); }
+  /* резерв под фиксированный подвал: 56 + 1 (разделитель) + нижнее поле страницы (--ds-page-pad-bottom:
+     у страниц 24, у карточки #pageCard 16) */
+  body.mp-pf-on .page { padding-bottom: calc(var(--dff-height, 57px) + var(--dff-gap-bottom, 24px)); }
   .pf[hidden] { display: none !important; }
   /* ячейка «Итого:» без подписи — по нижней линии, на уровне значений (как в журнале) */
   #tblFooter .pf__cell:not(:has(.pf__label)) { justify-content: flex-end; }
+
+  /* ── нижняя консоль выбранных строк — блок molecules.documents.table-toolbar (Table action header)
+        в режиме selection, вынесенный вниз экрана: у «Продуктов» (#prodConsole) и у журнала (#listConsole);
+        макет «Title actions table» (Figma 17807:168567, правка 24.12.2026): полоса 52 px, поля 8/16,
+        радиус 8, тёмное оформление. Компактная по содержимому, по центру рабочей области, выше
+        фиксированного подвала итогов. Появляется только при выбранных чекбоксами строках;
+        во всех остальных случаях остаётся верхняя полоса (#ptblBar / #listBar) ── */
+  #prodConsole.tha,
+  #listConsole.tha { position: fixed;
+    left: calc(var(--app-pf-left, 0px) + (100vw - var(--app-pf-left, 0px) - var(--app-pf-right, 0px)) / 2);
+    transform: translateX(-50%); right: auto;
+    bottom: 24px; z-index: 5; width: auto; max-width: calc(100vw - var(--app-pf-left, 0px) - var(--app-pf-right, 0px) - 48px);
+    flex-wrap: nowrap; justify-content: flex-start; gap: 8px; box-sizing: border-box;
+    height: auto; min-height: 44px; padding: 8px 16px; border-radius: var(--ds-radius-2x, 8px);
+    background: var(--ds-palette-neutral-800, #424242); color: var(--ds-palette-neutral-0, #ffffff); }
+  /* консоль выше фиксированного подвала итогов (24 низа макета + 56 ячейка + 1 разделитель + 8 зазор) */
+  body.mp-pf-on #prodConsole.tha,
+  body.mp-pf-on #listConsole.tha { bottom: calc(var(--dff-gap-bottom, 24px) + var(--dff-height, 57px) + var(--ds-space-2x, 8px)); }
+  #prodConsole[hidden],
+  #listConsole[hidden] { display: none !important; }
+  /* тёмное оформление того же блока: заголовок выделения и крестик — белые (остальное — штатные размеры ДС) */
+  #prodConsole .tha__left,
+  #listConsole .tha__left { flex: 0 0 auto; gap: 16px; }
+  #prodConsole .tha__title,
+  #listConsole .tha__title { color: var(--ds-palette-neutral-0, #ffffff); white-space: nowrap; }
+  #prodConsole .tha__sel { gap: 8px; }
+  /* консоль журнала: «Выбрано: N» → крестик → кнопки — отступы по 16 (заказчик 25.12.2026) */
+  #listConsole.tha { gap: 16px; }
+  #listConsole .tha__sel { gap: 16px; }
+  #prodConsole .tha__text-action,
+  #listConsole .tha__text-action { color: var(--ds-palette-neutral-0, #ffffff); }
+  #prodConsole .tha__text-action:focus-visible,
+  #listConsole .tha__text-action:focus-visible { outline-color: var(--ds-palette-neutral-0, #ffffff); }
+  #prodConsole .tha__right,
+  #listConsole .tha__right { margin-left: 0; }
+  /* кнопки таблицы на тёмном фоне консоли: текст, иконки и рамка outlined-кнопок — белые */
+  #prodConsole .ds-btn--neutral.ds-btn--outlined,
+  #listConsole .ds-btn--neutral.ds-btn--outlined,
+  #prodConsole .ds-btn-icon--neutral.ds-btn-icon--outlined,
+  #listConsole .ds-btn-icon--neutral.ds-btn-icon--outlined { color: var(--ds-palette-neutral-0, #ffffff); border-color: rgba(255, 255, 255, .64); }
+  #prodConsole .ds-btn--neutral.ds-btn--outlined:hover,
+  #listConsole .ds-btn--neutral.ds-btn--outlined:hover { background: rgba(255, 255, 255, .08); }
+  #prodConsole .ds-btn--neutral.ds-btn--outlined:active,
+  #listConsole .ds-btn--neutral.ds-btn--outlined:active { background: rgba(255, 255, 255, .16); }
+  #prodConsole .ds-btn--neutral.ds-btn--outlined .ds-btn__icon,
+  #listConsole .ds-btn--neutral.ds-btn--outlined .ds-btn__icon,
+  #prodConsole .ds-btn--neutral.ds-btn--outlined .ds-btn__label,
+  #listConsole .ds-btn--neutral.ds-btn--outlined .ds-btn__label { color: inherit; }
+  /* резерв под консоль: 44 + нижнее поле страницы; если подвал итогов тоже показан — резерв от верха подвала */
+  body.mp-prodconsole-on #pageCard.page { padding-bottom: calc(44px + var(--ds-page-pad-bottom, var(--ds-space-4x, 16px))); }
+  body.mp-prodconsole-on.mp-pf-on #pageCard.page { padding-bottom: calc(24px + 56px + 1px + var(--ds-space-2x, 8px) + 44px + var(--ds-page-pad-bottom, var(--ds-space-4x, 16px))); }
+  body.mp-listconsole-on #pageList.page { padding-bottom: calc(44px + var(--ds-page-pad-bottom, var(--ds-space-6x, 24px))); }
+  body.mp-listconsole-on.mp-pf-on #pageList.page { padding-bottom: calc(var(--dff-gap-bottom, 24px) + var(--dff-height, 57px) + var(--ds-space-2x, 8px) + 44px + var(--ds-page-pad-bottom, var(--ds-space-6x, 24px))); }
 
   /* шапка карточки — molecules.documents.header-content (H1 + Status + Button group) */
   .page > .hc { flex: 0 0 auto; }
@@ -63,8 +140,7 @@
 
   /* вкладки карточки */
   .page > .ds-tabs { flex: 0 0 auto; }
-  /* полоса выделения строк (molecules.documents.table-toolbar) показывается только при выбранных
-     чекбоксах — в покое не занимает место в сетке страницы */
+  /* полоса табличной части (molecules.documents.table-toolbar) — заголовок «Продукты» и кнопка «Отгрузить» */
   .page > .tha[hidden] { display: none !important; }
 
   /* панель вкладки карточки: у всех вкладок одна сетка — от табов 16 (molecules.base.page-grid),
@@ -128,18 +204,23 @@
   .mp-colsettings { cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
   .mp-colsettings:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 0; border-radius: var(--ds-size-circular, 9999px); }
 
-  /* колонки таблицы журнала (8 колонок ТЗ v3; состав — из documents.html). Ширины — те же, что у
-     колонок журнала documents.html (COL_DEFS в documents-mass-post.js: c-num 96, c-type 180, c-date 140,
+  /* колонки таблицы журнала (9 колонок, как в documents.html: Номер первой — как было до 24.12.2026,
+     затем Тип документа · Статус (отдельная колонка) · Дата · Поставщик · Получатель · Сумма · Концепция · ЭДО).
+     Ширины — те же, что у колонок журнала documents.html (COL_DEFS в documents-mass-post.js:
+     c-type 180, c-status 120, c-num 96, c-date 140,
      c-sup 152, c-rec 154, c-sum 112, c-conc 150, c-edo 62, c-actions 52): заголовки с иконкой сортировки
      и значения не обрезаются. Как в журнале, строки — по содержимому (max-content), поэтому на узком
      экране таблица прокручивается вбок, а не сжимает колонки; колонка действий закреплена справа */
   #ltbl .ds-table-header-row,
   #ltbl .ds-table-content-row { width: 100%; min-width: 0; }
   /* колонка выбора — чекбокс у каждой строки, как в массовом проведении документов (44 px) */
+  #ltbl .c-lnum { flex: 0 0 96px; width: 96px; min-width: 96px; }
+  /* чекбоксы журнала — для массовых действий со всеми документами (Провести, Удалить и др.) */
   #ltbl .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: flex-start; }
   #ltbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
-  #ltbl .c-lnum { flex: 0 0 96px; width: 96px; min-width: 96px; }
   #ltbl .c-ltype { flex: 1 1 180px; width: 180px; min-width: 180px; }
+  /* «Статус» — отдельная колонка после «Тип документа», ширина 120 как в админке iikoWeb */
+  #ltbl .c-lstatus { flex: 0 0 120px; width: 120px; min-width: 120px; }
   #ltbl .c-ldate { flex: 0 0 140px; width: 140px; min-width: 140px; }
   #ltbl .c-lsup { flex: 1 1 152px; width: 152px; min-width: 152px; }
   #ltbl .c-lrec { flex: 1 1 154px; width: 154px; min-width: 154px; }
@@ -158,6 +239,17 @@
   #ltbl.is-sticky-actions .ds-table-content-row:hover .ds-table-content-cell.c-actions { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
   #ltbl.is-sticky-actions.is-xr .ds-table-header-cell.c-actions,
   #ltbl.is-sticky-actions.is-xr .ds-table-content-cell.c-actions { box-shadow: -2px 0 0 var(--ds-color-stroke-default, #e0e0e0); }
+  /* колонка действий таблицы «Продукты» закреплена справа при горизонтальной прокрутке — как в журнале */
+  #goodsTbl.is-sticky-actions .ds-table-header-cell.c-actions,
+  #goodsTbl.is-sticky-actions .ds-table-content-cell.c-actions { position: sticky; right: 0; }
+  #goodsTbl.is-sticky-actions .ds-table-header-row { overflow: visible; }   /* overflow:hidden шапки из fixes.css не даёт ячейке закрепиться справа */
+  #goodsTbl.is-sticky-actions .ds-table-header-cell.c-actions { z-index: 4; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); border-top-right-radius: var(--ds-table-row-header-border-radius-top-right, 8px); }
+  #goodsTbl.is-sticky-actions .ds-table-content-cell.c-actions { z-index: 2; background: var(--ds-color-table-row-content-default-background, #ffffff); }
+  #goodsTbl.is-sticky-actions .ds-table-content-row--selected .ds-table-content-cell.c-actions,
+  #goodsTbl.is-sticky-actions .ds-table-content-row--selected:hover .ds-table-content-cell.c-actions { background: var(--ds-palette-accent-5, #f8f9fc); }
+  #goodsTbl.is-sticky-actions .ds-table-content-row:hover .ds-table-content-cell.c-actions { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
+  #goodsTbl.is-sticky-actions.is-xr .ds-table-header-cell.c-actions,
+  #goodsTbl.is-sticky-actions.is-xr .ds-table-content-cell.c-actions { box-shadow: -2px 0 0 var(--ds-color-stroke-default, #e0e0e0); }
   #ltbl .ds-table-content-cell__label,
   #ltbl .ds-table-content-cell .ds-text-ui__list-item { white-space: nowrap; }
   /* текст в Text/UI колонки «Тип документа» и заголовки не выезжают в соседние ячейки на 1280 */
@@ -173,13 +265,67 @@
   /* применённые фильтры списка — чипсы в полосе molecules.documents.table-toolbar */
   .mp-filter-chips { flex-wrap: wrap; }
 
-  /* колонки табличной части «Продукты» — состав из ТЗ v3 (6 колонок) */
-  #goodsTbl .c-gname { flex: 1 1 240px; width: 240px; min-width: 240px; }
-  #goodsTbl .c-gcode { flex: 0 0 126px; width: 126px; min-width: 126px; }
-  #goodsTbl .c-gqty { flex: 0 0 120px; width: 120px; min-width: 120px; }
-  #goodsTbl .c-gunit { flex: 0 0 92px; width: 92px; min-width: 92px; }
-  #goodsTbl .c-gprice { flex: 0 0 116px; width: 116px; min-width: 116px; }
-  #goodsTbl .c-gsum { flex: 0 0 148px; width: 148px; min-width: 148px; }
+  /* колонки табличной части «Продукты» — 16 колонок по демке (расходная накладная, вкладка Products)
+     и спеке 126256757: не скрываемые Название, Фасовка, Количество фасовок, Цена фасовки с НДС, Сумма с НДС;
+     скрываемые включаются в «Столбцы» */
+  /* колонка «№» — узкая, только номер строки: 48px (было 64px — выглядела слишком широкой) */
+  #goodsTbl .c-gnum { flex: 0 0 48px; width: 48px; min-width: 48px; }
+  #goodsTbl .c-gname { flex: 1 1 220px; width: 220px; min-width: 220px; }
+  #goodsTbl .c-gcode { flex: 0 0 116px; width: 116px; min-width: 116px; }
+  #goodsTbl .c-gsize { flex: 0 0 108px; width: 108px; min-width: 108px; }
+  #goodsTbl .c-gpack { flex: 0 0 116px; width: 116px; min-width: 116px; }
+  #goodsTbl .c-gqty { flex: 0 0 208px; width: 208px; min-width: 208px; }
+  #goodsTbl .c-gbase { flex: 0 0 188px; width: 188px; min-width: 188px; }
+  #goodsTbl .c-gqtybase { flex: 0 0 212px; width: 212px; min-width: 212px; }
+  #goodsTbl .c-gprice { flex: 0 0 208px; width: 208px; min-width: 208px; }
+  #goodsTbl .c-gvat { flex: 0 0 144px; width: 144px; min-width: 144px; }
+  #goodsTbl .c-gnet { flex: 0 0 168px; width: 168px; min-width: 168px; }
+  #goodsTbl .c-gvatsum { flex: 0 0 140px; width: 140px; min-width: 140px; }
+  #goodsTbl .c-gtotal { flex: 0 0 152px; width: 152px; min-width: 152px; }
+  #goodsTbl .c-gratio { flex: 0 0 228px; width: 228px; min-width: 228px; }
+  #goodsTbl .c-gcost { flex: 0 0 192px; width: 192px; min-width: 192px; }
+  #goodsTbl .c-gcosttotal { flex: 0 0 216px; width: 216px; min-width: 216px; }
+  /* колонка выбора строк (checkboxes) — первая, служебная: 44 px, как в массовом удалении */
+  #goodsTbl .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: flex-start; }
+  #goodsTbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
+  .mp-tbl .ds-table-content-row--selected { background: var(--ds-palette-accent-5, #f8f9fc); }
+  /* колонка «№» — номер строки всегда по центру: и в шапке, и в ячейках (остальные числовые — по правому краю) */
+  #goodsTbl .c-gnum { justify-content: center; }
+  #goodsTbl .ds-table-content-cell.c-gnum .ds-table-content-cell__element { justify-content: center; }
+  /* длинные заголовки колонок не налезают на соседние: обрезка многоточием */
+  #goodsTbl .ds-table-header-cell > .ds-element-cell { min-width: 0; max-width: 100%; }
+  #goodsTbl .ds-table-header-cell .ds-text-ui,
+  #goodsTbl .ds-table-header-cell .ds-text-ui__content { min-width: 0; max-width: 100%; overflow: hidden; }
+  #goodsTbl .ds-table-header-cell .ds-text-ui__list-item { display: block; overflow: hidden; text-overflow: ellipsis; }
+
+  /* вариант «ссылка в шапке»: синяя ссылка внизу ячейки шапки колонки «Цена» — открывает то же меню «Изменить цены»;
+     заголовок колонки и ссылка выровнены по правому краю (колонка числовая — .is-num), ссылка — по тексту
+     заголовка, а не по стрелке сортировки (стрелка 20 + зазор 8 = 28px от правого края ячейки) */
+  #goodsTbl .ds-table-header-cell.th-link { flex-direction: column; align-items: stretch; justify-content: center; gap: 0; }
+  #goodsTbl .ds-table-header-cell.th-link > .ds-element-cell { flex: 0 0 auto; align-self: flex-end; }
+  #goodsTbl .mp-th-link {
+    display: block;
+    align-self: flex-end;
+    margin-right: calc(var(--ds-size-5x, 20px) + var(--ds-list-item-gap, 8px));
+    font-family: var(--ds-font-family, Roboto, sans-serif);
+    font-size: var(--ds-font-caption-l-12-normal-regular-size, 12px);
+    line-height: var(--ds-font-caption-l-12-normal-regular-line, 16px);
+    letter-spacing: var(--ds-font-caption-l-12-normal-regular-spacing, .5px);
+    font-weight: var(--ds-font-caption-l-12-normal-regular-weight, 400);
+    color: var(--ds-color-text-accent, #448aff);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #goodsTbl .mp-th-link:hover { text-decoration: underline; }
+  #goodsTbl .mp-th-link:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 2px; }
+
+  /* таблица выбора номенклатуры в диалоге «Добавить продукты» */
+  .mp-pick { max-height: 320px; overflow-y: auto; overflow-x: hidden; }
+  #pickTbl .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: flex-start; }
+  #pickTbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
+  #pickTbl .c-pname { flex: 1 1 260px; width: 260px; min-width: 260px; }
+  #pickTbl .c-pcode { flex: 0 0 96px; width: 96px; min-width: 96px; }
+  #pickTbl .c-punit { flex: 0 0 64px; width: 64px; min-width: 64px; }
 
   /* ── экран «Проводки документа» ─────────────────────────────────────────── */
   .mp-ph { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-4x, 16px); min-height: 36px; }
@@ -225,6 +371,15 @@
   .mp-empty-box { display: flex; flex-direction: column; gap: var(--ds-space-1x, 4px); align-items: flex-start; }
   .mp-empty-title { font-weight: var(--ds-typography-font-weight-medium, 500); }
   .mp-empty-text { color: var(--ds-color-text-secondary, #616161); white-space: normal; }
+  /* пустое состояние таблицы «Продукты» — как в documents-search / documents-mass-delete:
+     иллюстрация 194×120 + текст по центру, поля 48/16/48 и шаг 24 */
+  .mp-tbl .mp-empty-row:hover { background: var(--ds-color-table-row-content-default-background, #ffffff); }
+  .mp-tbl .ds-table-content-row.mp-empty-row { border-bottom: 0; }
+  .mp-empty-state { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-6x, 24px);
+    padding: calc(var(--ds-space-6x, 24px) * 2) var(--ds-space-4x, 16px); box-sizing: border-box; }
+  .mp-empty-state__pic { width: 194px; height: 120px; display: block; }
+  .mp-empty-state__text { max-width: 720px; text-align: center; font: var(--ds-font-body-m-16-normal-regular);
+    color: var(--ds-color-text-secondary, #616161); }
 
   /* ── диалог подтверждения удаления проводки: molecules.documents.alert-dialog по центру макета ──
      каркас/Backdrop/Dialog — у блока; страница только якорит оверлей в кадре, а не во вьюпорте */
@@ -232,6 +387,11 @@
   #delPostingDialog .ad__positioner { width: 100%; max-height: calc(100% - 96px); padding: 0; box-sizing: border-box; }
   #delPostingDialog .ad__dialog { width: min(500px, calc(100% - 32px)); max-height: calc(100% - 96px); }
   #delPostingDialog .ad__dialog .ds-dialog-header__description { display: block; white-space: normal; }
+  /* диалог удаления выбранных позиций «Продукты» — molecules.documents.alert-dialog по центру макета */
+  #deleteDialog.ad { position: absolute; inset: 0; z-index: 200; }
+  #deleteDialog .ad__positioner { width: 100%; max-height: calc(100% - 96px); padding: 0; box-sizing: border-box; }
+  #deleteDialog .ad__dialog { width: min(500px, calc(100% - 32px)); max-height: calc(100% - 96px); }
+  #deleteDialog .ad__dialog .ds-dialog-header__description { display: block; white-space: normal; }
 
   /* ── снекбар — molecules.base.snackbar: разметка и стили в блоке ДС ─────── */
 
@@ -271,25 +431,14 @@
 
   .mp-num-link { cursor: pointer; }
   .mp-num-link:hover { text-decoration: underline; }
-  /* DS Hint у недоступного чекбокса: слой поверх макета, не ловит мышь */
-  .mp-check-hint { position: fixed; z-index: 400; pointer-events: none; }
-  .mp-check-hint[hidden] { display: none !important; }
-  .mp-check-hint .ds-hint-content__text { white-space: normal; overflow-wrap: break-word; }
   /* прогон сценария: строка шагов — как в остальных прототипах раздела (.mp-rail, .mp-rail__item) */
 </style>
 </head>
 <body>
-<!-- ЭКРАН «Список документов» -->
+<!-- ЭКРАН «Журнал «Документы»» — откуда создаётся расходная накладная -->
 <div class="page" id="pageList" data-page-scroll hidden>
   <header id="listHeader" data-ds-block="molecules.documents.header-content" data-doc-mode="journal"></header>
   <div id="listTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="journal"></div>
-  <!-- Нет права на изменение цен: почему отгрузить нельзя (Banners Warning ДС) -->
-  <div id="noRightsBanner" class="ds-banner ds-banner--warning ds-banner--vertical" role="alert" hidden>
-    <div class="ds-banner__row">
-      <span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">warning</span></span></span>
-      <span class="ds-banner__text">Нет права на изменение цен — отгружать накладные нельзя. Обратитесь к администратору, чтобы получить доступ.</span>
-    </div>
-  </div>
   <div id="listBar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="journal" data-doc-mode="default" data-doc-count="0" hidden>
     <div class="ds-chips-group mp-filter-chips" id="activeFilterChips" data-tt-slot="chips" aria-label="Применённые фильтры" hidden></div>
   </div>
@@ -307,11 +456,11 @@
   <div id="noRightsBannerCard" class="ds-banner ds-banner--warning ds-banner--vertical" role="alert" hidden>
     <div class="ds-banner__row">
       <span class="ds-banner__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">warning</span></span></span>
-      <span class="ds-banner__text">Нет права на изменение цен — отгружать накладные нельзя. Обратитесь к администратору, чтобы получить доступ.</span>
+      <span class="ds-banner__text">Нет права на изменение цен — менять цены в продуктах накладной нельзя. Обратитесь к администратору, чтобы получить доступ.</span>
     </div>
   </div>
   <div class="mp-pane" id="paneDetails" role="tabpanel" aria-labelledby="tabDetails" hidden>
-    <div id="docDetails" data-ds-block="organisms.documents.requisites" data-doc-requisites="expense-invoice" data-doc-config='{"readonly":true,"flat":true}'></div>
+    <div id="docDetails" data-ds-block="organisms.documents.requisites" data-doc-requisites="expense-invoice-admin" data-doc-config='{"flat":true}'></div>
   </div>
   <div class="mp-pane" id="paneProducts" role="tabpanel" aria-labelledby="tabProducts">
     <div id="ptblBar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="table" data-doc-title="Продукты"></div>
@@ -324,29 +473,44 @@
   <div class="mp-pane" id="paneMarking" role="tabpanel" aria-labelledby="tabMarking" hidden></div>
 </div>
 
-<!-- Подвалы с итогами — molecules.documents.totals -->
+<!-- Итоги журнала и табличной части — molecules.documents.totals -->
 <div id="tblFooter" data-ds-block="molecules.documents.totals" data-doc-totals="journal" hidden></div>
-<div id="goodsTotals" data-ds-block="molecules.documents.totals" data-doc-totals="card" hidden></div>
+<div id="goodsTotals" data-ds-block="molecules.documents.fixed-footer" data-dff-doc="expense-invoice" hidden></div>
 
-<!-- Диалог подтверждения отгрузки — molecules.documents.alert-dialog -->
+<!-- Нижняя консоль выбранных строк «Продуктов» — тот же блок molecules.documents.table-toolbar
+     (Table action header) в режиме selection, вынесенный вниз экрана: «Выбрано: N» ✕ и действие выделения
+     «Удалить: N» — то же самое и тех же размеров, что было бы в полосе над таблицей; отличается только
+     оформление контейнера (макет «Title actions table», Figma 17807:168567) -->
+<div id="prodConsole" class="tha" role="region" aria-label="Действия с выбранными позициями" hidden></div>
+<!-- Нижняя консоль выбранных документов журнала — тот же блок molecules.documents.table-toolbar
+     (Table action header) в режиме selection, вынесенный вниз экрана: «Выбрано: N» ✕, «Удалить», «Провести: N».
+     Показывается только при отмеченных чекбоксами строках журнала -->
+<div id="listConsole" class="tha" role="region" aria-label="Действия с выбранными документами" hidden></div>
+
+<!-- Диалог подтверждения изменения цен — molecules.documents.alert-dialog -->
 <div id="shipDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
+<div id="deleteDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="delete-position"></div>
+
+<!-- Диалог «Добавить продукты» (выбор номенклатуры) — molecules.documents.alert-dialog -->
+<div id="pickDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
 
 <!-- Снекбар результата — molecules.base.snackbar (single) -->
 <div id="snack" data-ds-block="molecules.base.snackbar"></div>
 
-<!-- Меню «Отгрузить» — molecules.base.menu -->
+<!-- Меню «Изменить цены» — molecules.base.menu -->
 <div id="shipMenu" data-ds-block="molecules.base.menu"></div>
+<div id="prodFilterMenu" data-ds-block="molecules.base.menu"></div>
 
-<!-- Панель «Фильтры» журнала — organisms.documents.filter-panel (4 поля: тип, статус, поставщик, получатель) -->
+<!-- Панель «Фильтры» журнала — organisms.documents.filter-panel -->
 <div id="listFilters" data-ds-block="organisms.documents.filter-panel" data-doc-filters="journal-extended"></div>
 
-<!-- Меню «Создать» (13 типов документов) и «Столбцы» — molecules.base.menu -->
+<!-- Меню «Создать» и «Столбцы» — molecules.base.menu -->
 <div id="createMenu" data-ds-block="molecules.base.menu"></div>
 <div id="colsMenu" data-ds-block="molecules.base.menu"></div>
 
 <script src="../../../Design-System/components-web/components/Hint-Tooltip_DS/hint.js?v=4"></script>
-<script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-shipment-price.js?v=16"></script>
+<script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
+<script src="documents-shipment-price.js?v=39"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-shipment-price.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>

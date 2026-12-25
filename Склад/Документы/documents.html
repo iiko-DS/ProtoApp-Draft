@@ -18,9 +18,12 @@
   Компоненты ДС: Select form, Table, Checkbox (выбор документов для проведения, колонка 44 px + чекбокс
   в шапке), Button, Button group, Search, Status, Dialog view, Backdrop, Divider, Text UI, Icon size.
   Данные строк — вымышленные, но по реальным типам и статусам документов.
+  Экран «2. Горизонтальное меню» (state=hmenu): раскладка — Figma «Номенклатура» 17791:65135 (полоса
+  разделов под шапкой, панель под табом); всё оформление — ДС: Menu container, Menu item, пункт-заголовок
+  Menu item--title (Menu_DS), выбранный пункт — токены Sidenav L3; «1. Дефолт» (state=plus) — журнал как был.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=24" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.right-panel,organisms.base.range-filter,organisms.documents.requisites" defer></script>
+<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.right-panel,organisms.base.range-filter,organisms.documents.requisites" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -58,6 +61,8 @@
 
   /* ширины колонок: Номер/Дата/Сумма/Концепция/ЭДО фиксированные; Тип, Поставщик, Получатель — адаптивные */
   .c-type { flex: 1 1 180px; width: 180px; min-width: 180px; }
+  /* «Статус» — отдельная колонка после «Тип документа», ширина 120 как в админке iikoWeb */
+  .c-status { flex: 0 0 120px; width: 120px; min-width: 120px; }
   .c-num { flex: 0 0 96px; width: 96px; }
   .c-date { flex: 0 0 140px; width: 140px; }
   .c-sup { flex: 1 1 152px; width: 152px; min-width: 152px; }
@@ -105,7 +110,9 @@
      при прокрутке списка итоги всегда видны; --app-pf-left/right считает syncPanelTop */
   #panel.panel > .frame > .pf { position: fixed; left: var(--app-pf-left, 0px); right: var(--app-pf-right, 0px); bottom: 24px; z-index: 3; }
   /* подвал показан (один тип документа в списке — updateTotals ставит body.mp-pf-on): резервируем полосу 64 + 1 + 24 */
-  body.mp-pf-on .page { padding-bottom: calc(64px + 1px + var(--ds-space-6x, 24px)); }
+  /* резерв под фиксированный подвал: 56 + 1 (разделитель) + нижнее поле страницы (--ds-page-pad-bottom:
+     у журнала 24, у карточки mp-card-on 16) */
+  body.mp-pf-on .page { padding-bottom: calc(56px + 1px + var(--ds-page-pad-bottom, var(--ds-space-6x, 24px))); }
   .pf[hidden] { display: none !important; }
   /* ячейка без подписи («Итого:») — по нижней линии, на уровне цифр-значений (в организме значение
      такой ячейки центрируется по вертикали и стоит выше значений на 10 px) */
@@ -496,9 +503,72 @@
   #delPostingDialog .ad__positioner { width: 100%; max-height: calc(100% - 96px); padding: 0; box-sizing: border-box; }
   #delPostingDialog .ad__dialog { width: min(500px, calc(100% - 32px)); max-height: calc(100% - 96px); }
   #delPostingDialog .ad__dialog .ds-dialog-header__description { display: block; white-space: normal; }
+
+  /* ── экран «2. Горизонтальное меню» (state=hmenu): архитектура — Figma «Номенклатура» 17791:65135
+     (полоса под шапкой 49 px, табы 40 px, панель под табом через 8 px), все значения — токены ДС:
+     цвета, типографика, тени, радиусы, отступы. Пробел ДС: организма горизонтального меню нет — блок
+     собран здесь для прототипа (fixes.md). В состоянии hmenu тело получает mp-hmenu-on: левого меню
+     нет; полоса подстраивается под ширину — не поместившиеся пункты уходят в «Ещё...». */
+  #hMenu.hm { display: none; }
+  body.mp-hmenu-on #hMenu.hm { display: block; position: relative; z-index: 20; flex: 0 0 auto;
+    font-family: var(--ds-font-family, Roboto, sans-serif); background: var(--ds-color-surface-default, #ffffff);
+    box-shadow: var(--ds-shadow-shadows-01-dp-sl); }
+  body.mp-hmenu-on .panel.app-snav-on .frame { margin-left: 0; }
+  body.mp-hmenu-on .panel.app-snav-on:not(.app-snav-drawer-on) .apph { margin-left: 0; }
+  body.mp-hmenu-on .app-snav { display: none !important; }
+  /* высота полосы — по содержимому (табы + нижняя линия Stroke/Default), фиксированной нет;
+     таб — отступы 6 px сверху и снизу (Space/1,5x), высота по строке 24 px */
+  .hm__bar { display: flex; align-items: flex-end; gap: var(--ds-space-6x, 24px); height: auto;
+    box-sizing: border-box; padding: 0 var(--ds-space-8x, 32px); white-space: nowrap; overflow: hidden;
+    border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  .hm__tab { appearance: none; -webkit-appearance: none; border: 0; background: none; cursor: pointer;
+    margin: 0; padding: var(--ds-space-1-5x, 6px) 0;
+    box-sizing: border-box; display: inline-flex; align-items: center; position: relative;
+    font-family: inherit;
+    font-size: var(--ds-font-body-m-16-normal-regular-size, 16px);
+    line-height: var(--ds-font-body-m-16-normal-regular-line, 24px);
+    letter-spacing: var(--ds-font-body-m-16-normal-regular-spacing, .5px);
+    font-weight: var(--ds-font-body-m-16-normal-regular-weight, 400);
+    color: var(--ds-palette-neutral-950, #212121); }
+  .hm__tab[hidden] { display: none !important; }
+  .hm__tab:hover { color: var(--ds-color-text-accent, #448aff); }
+  .hm__tab.is-active { color: var(--ds-color-text-accent, #448aff); }
+  .hm__tab.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0;
+    height: var(--ds-size-0-5x, 2px); border-radius: var(--ds-radius-circular, 9999px);
+    background: var(--ds-color-text-accent, #448aff); }
+  .hm__tab:focus-visible, .hm__gear:focus-visible, .hm__item:focus-visible {
+    outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px;
+    border-radius: var(--ds-radius-1x, 4px); }
+  .hm__gear { appearance: none; -webkit-appearance: none; border: 0; background: none; cursor: pointer;
+    padding: 0; margin: 0; height: var(--ds-size-9x, 36px); display: inline-flex; align-items: center; justify-content: center; }
+  .hm__gear .material-icons { font-size: var(--ds-size-5x, 20px); line-height: var(--ds-size-5x, 20px);
+    color: var(--ds-palette-neutral-600, #757575); }
+  /* панель меню — компоненты ДС: Menu container + Menu item + пункт-заголовок Menu item--title
+     (Menu_DS); всё оформление (радиус 8, тень 08 dp, padding 8/0, пункты 36 px, ховер #F5F5F5,
+     пресс #E0E0E0, тексты 14/20) — из ДС. Здесь только обвязка раскладки: колонки. Пункт списка —
+     отступ слева Sidenav/Item/L3 (32 px), выбранный — токены Sidenav L3 (фон, синий текст,
+     синий индикатор 4×16 слева 8 px, как в app-sidenav). */
+  .hm__panel { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; width: max-content;
+    max-width: calc(100% - 16px); }
+  .hm__panel[hidden] { display: none !important; }
+  .hm__grid { display: flex; flex-direction: column; }
+  .hm__cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-space-4x, 16px); }
+  .hm__col { display: flex; flex-direction: column; align-items: stretch; min-width: 240px; }
+  .hm__panel .ds-menu-item--title { pointer-events: none; }
+  .hm__panel .hm__item { position: relative; appearance: none; -webkit-appearance: none; border: 0;
+    cursor: pointer; margin: 0; font-family: inherit;
+    padding-left: var(--ds-sidenav-item-l3-pad-left, 32px); }
+  .hm__panel .hm__item.is-selected { background: var(--ds-color-sidenav-item-l3-background-selected, #f0f5ff); }
+  .hm__panel .hm__item.is-selected:hover { background: var(--ds-color-sidenav-item-l3-background-hover, #f8f9fc); }
+  .hm__panel .hm__item.is-selected .ds-menu-item__label { color: var(--ds-color-sidenav-item-l3-text-color-selected, #448aff); }
+  .hm__panel .hm__item.is-selected::before { content: ''; position: absolute; left: var(--ds-space-2x, 8px);
+    top: 50%; transform: translateY(-50%); width: var(--ds-size-1x, 4px); height: var(--ds-size-4x, 16px);
+    border-radius: var(--ds-radius-0-5x, 2px); background: var(--ds-color-sidenav-item-l3-indicator, #448aff); }
+  .hm__panel .ds-menu-item:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
 </style>
 </head>
 <body>
+<nav class="hm" id="hMenu" aria-label="Меню"></nav>
 <div class="page" data-page-scroll>
 
   <!-- Шапка: хост molecules.documents.header-content; разметка, поиск и действия — из базовой молекулы + config.js.
@@ -522,7 +592,7 @@
     <!-- «Все фильтры» — только иконка: Button icon ДС (S outlined, 28×28); показывается, когда
          селекты не помещаются в полосу (адаптив); точка Badge — активен любой фильтр -->
     <button type="button" class="ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--outlined" id="btnAllFilters" aria-haspopup="dialog" aria-label="Все фильтры" title="Все фильтры" hidden data-tt-slot="filters">
-      <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span>
+      <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span>
       <span class="ds-badge ds-badge--point ds-badge--negative filter-dot" id="filterDot" hidden aria-hidden="true"></span>
     </button>
     <!-- применённые фильтры (экраны кроме 2 и 3) — группа чипсов ДС (Chips, размер S, Filled) под табами -->
@@ -598,7 +668,7 @@
       <div class="fp__fields" id="panelFilters"></div>
       <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text fp__reset" id="btnResetFilters">
         <span class="ds-btn__label">Сбросить фильтры</span>
-        <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+        <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">close</span></span></span>
       </button>
     </div>
     <div class="ds-card__footer__action" data-rp-slot="footer">
@@ -630,8 +700,327 @@
 <div id="shipDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
 
 <script src="../../../Design-System/components-web/components/Hint-Tooltip_DS/hint.js?v=4"></script>
-<script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-mass-post.js?v=139"></script>
+<script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
+<script src="documents-mass-post.js?v=143"></script>
+<script>
+/* Горизонтальное меню под шапкой — только для экрана «2. Горизонтальное меню» (state=hmenu):
+   в состоянии hmenu тело получает mp-hmenu-on — левое меню скрыто, под шапкой приложения полоса
+   разделов и выпадающая панель (архитектура по Figma «Номенклатура» 17791:65135, значения — токены ДС).
+   Данные — те же 11 разделов и их L2 + подвал (Маркетплейс, Центр помощи, профиль), что в левом меню
+   (organisms/app-sidenav/app-sidenav.js + sidenav-menu.js; «Склад» → выбран «Документы»).
+   Полоса подстраивается под ширину: пункты, которые не поместились, уходят в «Ещё...» (колонки
+   с их подпунктами). В «1. Дефолт» (state=plus) блок скрыт — экран как был, с левым меню. */
+(function () {
+  'use strict';
+
+  var SECTIONS = [
+    { id: 'pos', label: 'Касса и зал' },
+    { id: 'kitchen', label: 'Кухня' },
+    { id: 'menu', label: 'Меню и цены', icon: 'menu_book', l2: { title: 'Меню и цены', items: [
+      { label: 'Меню ресторана' },
+      { label: 'Меню для внешних заказов' },
+      { group: true, label: 'Номенклатура', children: [
+        { label: 'Комбо-наборы' },
+        { label: 'Изменение цен по приказу', selected: true },
+        { label: 'Актуальные цены' }
+      ] }
+    ] } },
+    { id: 'delivery', label: 'Доставка', icon: 'delivery_dining', l2: { title: 'Доставка', items: [
+      { label: 'Внешние курьеры' },
+      { label: 'Зоны доставки' }
+    ] } },
+    { id: 'staff', label: 'Сотрудники' },
+    { id: 'stock', label: 'Склад', icon: 'warehouse', l2: { title: 'Склад', items: [
+      { label: 'Остатки на складе' },
+      { label: 'Документы', selected: true },
+      { label: 'Автоматическое списание' },
+      { label: 'Инвентаризация' },
+      { label: 'Заказы поставщику' },
+      { label: 'Складские зоны' },
+      { label: 'Входящие заказы' }
+    ] } },
+    { id: 'api', label: 'API и интеграции' },
+    { id: 'admin', label: 'Администрирование' },
+    { id: 'loyalty', label: 'Лояльность', icon: 'favorite', l2: { title: 'Лояльность', items: [
+      { label: 'Показатели' },
+      { group: true, label: 'Гости', children: [
+        { label: 'Вход и регистрация' },
+        { label: 'База гостей' },
+        { label: 'Сегменты' }
+      ] },
+      { group: true, label: 'Программа лояльности', children: [
+        { label: 'Управление акциями' },
+        { label: 'Бонусно-ранговая система' },
+        { label: 'Электронная карта', selected: true }
+      ] }
+    ] } },
+    { id: 'biz', label: 'Бизнес' },
+    { id: 'fin', label: 'Финансы' }
+  ];
+
+  var FOOTER = [
+    { id: 'market', label: 'Маркетплейс' },
+    { id: 'help', label: 'Центр помощи' },
+    { id: 'user', label: 'Константин Константин' }
+  ];
+
+  var MENU_ITEMS = SECTIONS.concat(FOOTER);
+  var DEFAULT_ACTIVE = 'stock';
+
+  var root = null, bar = null, panel = null, moreBtn = null, gearBtn = null;
+  var tabEls = [];
+  var overflown = { sections: [], footer: [] };
+  var activeId = DEFAULT_ACTIVE, openId = null;
+  var sel = {};   /* выбранный пункт по разделам: id раздела → подпись пункта */
+
+  function byId(id) {
+    for (var i = 0; i < MENU_ITEMS.length; i++) if (MENU_ITEMS[i].id === id) return MENU_ITEMS[i];
+    return null;
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function defaultSelected(sec) {
+    var out = null;
+    (sec.l2 && sec.l2.items || []).forEach(function (it) {
+      if (it.group) (it.children || []).forEach(function (ch) { if (ch.selected) out = ch.label; });
+      else if (it.selected) out = it.label;
+    });
+    return out;
+  }
+  function selectedOf(sec) {
+    return Object.prototype.hasOwnProperty.call(sel, sec.id) ? sel[sec.id] : defaultSelected(sec);
+  }
+
+  /* пункты — компонент ДС Menu item: кнопка .ds-menu-item + подпись .ds-menu-item__label */
+  function itemHTML(label, isSel, secId) {
+    return '<button type="button" class="ds-menu-item hm__item' + (isSel ? ' is-selected' : '') +
+      '" data-item="' + esc(label) + '"' +
+      (secId ? ' data-sec="' + esc(secId) + '"' : '') +
+      (isSel ? ' aria-current="true"' : '') + '>' +
+      '<span class="ds-menu-item__label">' + esc(label) + '</span></button>';
+  }
+
+  /* колонка: заголовок — пункт-заголовок Menu item--title (без иконки), пункты и заголовки групп —
+     Menu item--title (не интерактивны, правило ДС) */
+  function colHTML(sec, withHeader) {
+    var selected = selectedOf(sec);
+    var h = '<div class="hm__col">';
+    if (withHeader !== false) {
+      h += '<div class="ds-menu-item ds-menu-item--title hm__colhdr">' +
+        '<span class="ds-menu-item__label">' + esc(sec.label) + '</span></div>';
+    }
+    if (sec.l2) {
+      (sec.l2.items || []).forEach(function (it) {
+        if (it.group) {
+          h += '<div class="ds-menu-item ds-menu-item--title hm__grp"><span class="ds-menu-item__label">' + esc(it.label) + '</span></div>';
+          (it.children || []).forEach(function (ch) { h += itemHTML(ch.label, ch.label === selected, sec.id); });
+        } else {
+          h += itemHTML(it.label, it.label === selected, sec.id);
+        }
+      });
+    }
+    return h + '</div>';
+  }
+
+  function panelHTML(sec) {
+    /* заголовок панели не дублируем: название раздела уже стоит в заголовке колонки с иконкой */
+    return '<div class="hm__grid"><div class="hm__cols">' + colHTML(sec, false) + '</div></div>';
+  }
+
+  function moreHTML() {
+    var cols = '';
+    overflown.sections.forEach(function (sec) { cols += colHTML(sec); });
+    if (overflown.footer.length) {
+      cols += '<div class="hm__col">';
+      overflown.footer.forEach(function (it) { cols += itemHTML(it.label, false, ''); });
+      cols += '</div>';
+    }
+    return '<div class="hm__grid">' +
+      '<div class="ds-menu-container__title"><span class="ds-menu-container__label">Ещё...</span></div>' +
+      '<div class="hm__cols">' + cols + '</div></div>';
+  }
+
+  function syncTabs() {
+    if (!bar) return;
+    Array.prototype.forEach.call(bar.querySelectorAll('.hm__tab'), function (b) {
+      var id = b.getAttribute('data-sec');
+      b.classList.toggle('is-active', id === activeId);
+      b.setAttribute('aria-expanded', id === openId ? 'true' : 'false');
+    });
+  }
+
+  function positionPanel() {
+    if (!panel || panel.hidden) return;
+    var tab = bar.querySelector('.hm__tab[data-sec="' + openId + '"]');
+    if (!tab || tab.hidden) { closePanel(); return; }
+    var rootRect = root.getBoundingClientRect();
+    var tabRect = tab.getBoundingClientRect();
+    var left = Math.round(tabRect.left - rootRect.left);
+    var maxLeft = Math.round(rootRect.width - panel.offsetWidth - 8);
+    if (left > maxLeft) left = Math.max(8, maxLeft);
+    if (left < 8) left = 8;
+    panel.style.left = left + 'px';
+  }
+
+  function openPanel(id) {
+    if (!panel) return;
+    var html, label;
+    if (id === 'more') {
+      html = moreHTML(); label = 'Ещё...';
+    } else {
+      var sec = byId(id);
+      if (!sec || !sec.l2) return;
+      html = panelHTML(sec); label = sec.l2.title || sec.label;
+    }
+    openId = id;
+    panel.innerHTML = html;
+    panel.setAttribute('aria-label', label);
+    panel.hidden = false;
+    Array.prototype.forEach.call(panel.querySelectorAll('.hm__item'), function (it) {
+      it.addEventListener('click', function () {
+        var sid = it.getAttribute('data-sec');
+        if (sid) sel[sid] = it.getAttribute('data-item');
+        closePanel();
+      });
+    });
+    positionPanel();
+    syncTabs();
+  }
+
+  function closePanel() {
+    if (!panel) return;
+    openId = null;
+    panel.hidden = true;
+    syncTabs();
+  }
+
+  function onTab(id) {
+    if (id === 'more') {
+      if (openId === 'more') closePanel(); else openPanel('more');
+      return;
+    }
+    var sec = byId(id);
+    if (!sec) return;
+    if (!sec.l2) { activeId = id; closePanel(); syncTabs(); return; }
+    if (openId === id) { activeId = id; closePanel(); return; }   /* повторный клик — закрыть */
+    activeId = id;
+    openPanel(id);
+  }
+
+  function resetMenu() {
+    sel = {};
+    activeId = DEFAULT_ACTIVE;
+    closePanel();
+  }
+
+  function isHmenuState(id) { return id === 'hmenu'; }
+
+  /* полоса под ширину: показываем, сколько помещается (оставляя место «Ещё...» и шестерёнке),
+     остальное — колонками в «Ещё...» */
+  function layout() {
+    if (!bar) return;
+    tabEls.forEach(function (t) { t.hidden = false; });
+    moreBtn.hidden = false;
+    var cs = getComputedStyle(bar);
+    var gap = parseFloat(cs.columnGap || cs.gap) || 24;
+    var avail = bar.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    var fixed = moreBtn.offsetWidth + gearBtn.offsetWidth + gap * 2;
+    var used = 0, shown = 0;
+    for (var i = 0; i < tabEls.length; i++) {
+      var w = tabEls[i].offsetWidth;
+      var add = (shown ? gap : 0) + w;
+      if (used + add + fixed <= avail) { used += add; shown++; } else break;
+    }
+    for (var j = shown; j < tabEls.length; j++) tabEls[j].hidden = true;
+    overflown = { sections: [], footer: [] };
+    MENU_ITEMS.slice(shown).forEach(function (it) {
+      if (SECTIONS.indexOf(it) !== -1) overflown.sections.push(it);
+      else overflown.footer.push(it);
+    });
+    if (!overflown.sections.length && !overflown.footer.length) moreBtn.hidden = true;
+    if (openId === 'more') {
+      if (moreBtn.hidden) closePanel(); else openPanel('more');
+    } else if (openId) {
+      var t = bar.querySelector('.hm__tab[data-sec="' + openId + '"]');
+      if (!t || t.hidden) closePanel(); else positionPanel();
+    }
+  }
+
+  function build() {
+    root = document.getElementById('hMenu');
+    if (!root) return;
+    bar = document.createElement('div');
+    bar.className = 'hm__bar';
+    MENU_ITEMS.forEach(function (item) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hm__tab';
+      b.setAttribute('data-sec', item.id);
+      b.textContent = item.label;
+      if (item.l2) b.setAttribute('aria-haspopup', 'true');
+      b.setAttribute('aria-expanded', 'false');
+      b.addEventListener('click', function () { onTab(item.id); });
+      bar.appendChild(b);
+      tabEls.push(b);
+    });
+    moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = 'hm__tab hm__more';
+    moreBtn.setAttribute('data-sec', 'more');
+    moreBtn.textContent = 'Ещё...';
+    moreBtn.setAttribute('aria-haspopup', 'true');
+    moreBtn.setAttribute('aria-expanded', 'false');
+    moreBtn.addEventListener('click', function () { onTab('more'); });
+    bar.appendChild(moreBtn);
+    gearBtn = document.createElement('button');
+    gearBtn.type = 'button';
+    gearBtn.className = 'hm__gear';
+    gearBtn.setAttribute('aria-label', 'Настройки');
+    gearBtn.title = 'Настройки';
+    gearBtn.innerHTML = '<span class="material-icons" aria-hidden="true">settings</span>';
+    bar.appendChild(gearBtn);
+    panel = document.createElement('div');
+    panel.className = 'hm__panel ds-menu-container';
+    panel.setAttribute('role', 'region');
+    panel.hidden = true;
+    root.appendChild(bar);
+    root.appendChild(panel);
+
+    document.addEventListener('click', function (e) {
+      if (panel.hidden) return;
+      if (root.contains(e.target)) return;
+      closePanel();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.hidden) closePanel();
+    });
+    document.addEventListener('dsreview:state', function (e) {
+      var id = (e.detail && e.detail.id) || '';
+      var on = isHmenuState(id);
+      document.body.classList.toggle('mp-hmenu-on', on);
+      resetMenu();
+      if (on) layout();
+    });
+    window.addEventListener('resize', layout);
+    if (window.ResizeObserver) {
+      /* ширина полосы меняется при сужении окна/кадра — перекладываем синхронно (без rAF: в фоновой вкладке он спит) */
+      var ro = new ResizeObserver(function () { layout(); });
+      ro.observe(bar);
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+
+    var st = (location.search.match(/[?&]state=([a-z0-9-]+)/) || [])[1] || '';
+    document.body.classList.toggle('mp-hmenu-on', isHmenuState(st));
+    resetMenu();
+    layout();
+    [0, 120, 400, 1000].forEach(function (t) { setTimeout(layout, t); });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+  else build();
+})();
+</script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>

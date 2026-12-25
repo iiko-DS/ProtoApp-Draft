@@ -39,7 +39,7 @@
   (documents-mass-post.js) + 2 удалённых.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=24" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,organisms.documents.requisites,organisms.documents.filter-panel,molecules.base.menu" defer></script>
+<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,organisms.documents.requisites,organisms.documents.filter-panel,molecules.base.menu" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -67,7 +67,9 @@
      рабочей области (от правого края левого меню до правого края кадра), прижата к низу — как в
      журнале documents.html; --app-pf-left/right считает syncPanelTop */
   #panel.panel > .frame > .pf { position: fixed; left: var(--app-pf-left, 0px); right: var(--app-pf-right, 0px); bottom: 24px; z-index: 3; }
-  body.mp-pf-on .page { padding-bottom: calc(64px + 1px + var(--ds-space-6x, 24px)); }
+  /* резерв под фиксированный подвал: 56 + 1 (разделитель) + нижнее поле страницы (--ds-page-pad-bottom:
+     у страниц 24, у карточки #pageCard 16) */
+  body.mp-pf-on .page { padding-bottom: calc(56px + 1px + var(--ds-page-pad-bottom, var(--ds-space-6x, 24px))); }
   .pf[hidden] { display: none !important; }
   /* ячейка «Итого:» без подписи — по нижней линии, на уровне значений (как в журнале) */
   #tblFooter .pf__cell:not(:has(.pf__label)) { justify-content: flex-end; }
@@ -143,8 +145,10 @@
   .mp-colsettings { cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
   .mp-colsettings:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 0; border-radius: var(--ds-size-circular, 9999px); }
 
-  /* колонки таблицы журнала (8 колонок ТЗ v3; состав — из documents.html). Ширины — те же, что у
-     колонок журнала documents.html (COL_DEFS в documents-mass-post.js: c-num 96, c-type 180, c-date 140,
+  /* колонки таблицы журнала (9 колонок, как в documents.html: Номер первой — как было до 24.12.2026,
+     затем Тип документа · Статус (отдельная колонка) · Дата · Поставщик · Получатель · Сумма · Концепция · ЭДО).
+     Ширины — те же, что у колонок журнала documents.html (COL_DEFS в documents-mass-post.js:
+     c-type 180, c-status 120, c-num 96, c-date 140,
      c-sup 152, c-rec 154, c-sum 112, c-conc 150, c-edo 62, c-actions 52): заголовки с иконкой сортировки
      и значения не обрезаются. Как в журнале, строки — по содержимому (max-content), поэтому на узком
      экране таблица прокручивается вбок, а не сжимает колонки; колонка действий закреплена справа */
@@ -155,6 +159,8 @@
   #ltbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
   #ltbl .c-lnum { flex: 0 0 96px; width: 96px; min-width: 96px; }
   #ltbl .c-ltype { flex: 1 1 180px; width: 180px; min-width: 180px; }
+  /* «Статус» — отдельная колонка после «Тип документа», ширина 120 как в админке iikoWeb */
+  #ltbl .c-lstatus { flex: 0 0 120px; width: 120px; min-width: 120px; }
   #ltbl .c-ldate { flex: 0 0 140px; width: 140px; min-width: 140px; }
   #ltbl .c-lsup { flex: 1 1 152px; width: 152px; min-width: 152px; }
   #ltbl .c-lrec { flex: 1 1 154px; width: 154px; min-width: 154px; }
@@ -316,7 +322,7 @@
 <div class="page" id="pageCard" data-page-scroll hidden>
 
   <!-- Шапка карточки — molecules.documents.header-content (просмотр проведённого документа:
-       H1 + статус «Проведён» + «История» / «Счета и проводки» / меню ⋮) -->
+       H1 + статус «Проведён» + «История» / меню ⋮ с пунктом «Проводки») -->
   <header id="docHeader" data-ds-block="molecules.documents.header-content"></header>
 
   <!-- Вкладки карточки — molecules.documents.tabs-bar, профиль card: 4 вкладки ТЗ v3 -->
@@ -411,8 +417,8 @@
 <div id="snack" data-ds-block="molecules.base.snackbar"></div>
 
 <script src="../../../Design-System/components-web/components/Hint-Tooltip_DS/hint.js?v=4"></script>
-<script src="../../../Design-System/components-web/ds-patterns.js"></script>
-<script src="documents-accounts-postings.js?v=15"></script>
+<script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
+<script src="documents-accounts-postings.js?v=18"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-accounts-postings.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>
