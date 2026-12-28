@@ -1,7 +1,7 @@
-/* Документы · Счета и проводки — переходы-мосты документ ↔ проводки, удаление проводки оплаты,
+﻿/* Документы · Счета и проводки — переходы-мосты документ ↔ проводки, удаление проводки оплаты,
    мост из ОПиУ (PB-4641 · PB-8725 · PB-8682 · PB-4671). ТЗ: TZ-documents-accounts-postings.md.
-   Состояния (?state=): list | doc | docmenu | postings | delconfirm | afterdelete | nodel | opiu |
-   empty | norights | story.
+   Состояния (?state=): accounts | list | doc | docmenu | postings | allpostings | delconfirm |
+   afterdelete | nodel | opiu | empty | norights | story.
    Каркас — Design-System/connect.js; блоки ДС (data-blocks): molecules.base.page-grid,
    molecules.documents.header-content, molecules.documents.tabs-bar, molecules.documents.table-toolbar,
    molecules.documents.totals, molecules.documents.alert-dialog, molecules.base.snackbar,
@@ -63,7 +63,7 @@
       number: '510057',
       date: '14.12.2026',
       headerTitle: 'Расходная накладная № 510057 от 14.12.2026',
-      reqProfile: 'expense-invoice',
+      reqProfile: 'expense-invoice-admin',
       reqValues: {
         date: '14.12.2026',
         number: '510057',
@@ -184,6 +184,7 @@
       headerType: 'purchase-invoice',
       typeLabel: 'Приходная накладная',
       number: '510090',
+      account: 'Задолженность перед поставщиками',
       date: '09.02.2026',
       headerTitle: 'Приходная накладная № 510090 от 09.02.2026',
       reqProfile: 'purchase-invoice',
@@ -244,10 +245,10 @@
       orderNo: '—', corrAcc: 'Задолженность перед поставщиками', chief: '—', corrCpty: 'ООО «Пряники»',
       comment: 'Поставка недели 50', debit: 6642, credit: 6642, dir: 1, concept: 'Пицца', restaurant: 'Основной', opiu: true },
     { doc: 'pn', accDate: '15.12.2026', postDate: '15.12.2026', type: 'Зачет оплаты накладной', number: '510108',
-      orderNo: '—', corrAcc: 'Денежные средства, банк', chief: '—', corrCpty: 'ООО «Пряники»',
+      orderNo: '—', corrAcc: 'Денежные средства, безналичные', chief: '—', corrCpty: 'ООО «Пряники»',
       comment: 'Аванс по счёту № 45', debit: 2000, credit: 2000, dir: -1, concept: 'Пицца', restaurant: 'Основной' },
     { doc: 'pn', accDate: '20.12.2026', postDate: '20.12.2026', type: 'Оплата накладной', number: '510108',
-      orderNo: '—', corrAcc: 'Денежные средства, банк', chief: '—', corrCpty: 'ООО «Пряники»',
+      orderNo: '—', corrAcc: 'Денежные средства, безналичные', chief: '—', corrCpty: 'ООО «Пряники»',
       comment: 'Оплата остатка, статья ДДС «Оплата накладных»', debit: 4642, credit: 4642, dir: -1,
       concept: 'Пицца', restaurant: 'Основной', ddvs: 'Оплата накладных' },
     /* проводки по счёту для моста из ОПиУ (PB-8682): «Задолженность перед поставщиками», период 01–31.12.2026 */
@@ -261,7 +262,7 @@
       orderNo: '—', corrAcc: 'Товары', chief: '—', corrCpty: 'ООО «Продавцы кваса»',
       comment: 'Реализация по накладной', debit: 500, credit: 500, dir: 1, concept: 'Без концепции', restaurant: 'Основной' },
     { doc: 'rn', accDate: '14.12.2026', postDate: '14.12.2026', type: 'Оплата накладной', number: '510057',
-      orderNo: '—', corrAcc: 'Денежные средства, банк', chief: '—', corrCpty: 'ООО «Продавцы кваса»',
+      orderNo: '—', corrAcc: 'Денежные средства, безналичные', chief: '—', corrCpty: 'ООО «Продавцы кваса»',
       comment: 'Оплата накладной', debit: 500, credit: 500, dir: -1, concept: 'Без концепции', restaurant: 'Основной' }
   ];
 
@@ -298,14 +299,27 @@
     { id: 'marking',  elId: 'tabMarking',  label: 'Маркировка', pane: 'paneMarking' }
   ];
 
-  /* Колонки таблицы «Продукты» — состав ТЗ v3: Название, Код, Кол-во, Ед., Цена, Сумма */
+  /* Колонки таблицы «Продукты» — те же 17 колонок, что в «Расходной накладной» (демка 510058, вкладка
+     Products) и «Массовом удалении»: одна таблица «Продукты» на все прототипы (заказчик 25.12.2026:
+     «она должна выглядеть одинаково везде»; 28.12.2026: «Где все колонки???») */
   var PRODUCT_COLS = [
-    { key: 'name',  title: 'Название', cls: 'c-gname' },
-    { key: 'code',  title: 'Код',      cls: 'c-gcode' },
-    { key: 'qty',   title: 'Кол-во',   cls: 'c-gqty',   num: true },
-    { key: 'unit',  title: 'Ед.',      cls: 'c-gunit' },
-    { key: 'price', title: 'Цена',     cls: 'c-gprice', num: true, money: true },
-    { key: 'sum',   title: 'Сумма',    cls: 'c-gsum',   num: true, money: true }
+    { key: 'num',       title: '№',                      cls: 'c-gnum',      num: true, sortable: false },
+    { key: 'name',      title: 'Название',               cls: 'c-gname' },
+    { key: 'code',      title: 'Артикул',                cls: 'c-gcode' },
+    { key: 'size',      title: 'Размер',                 cls: 'c-gsize' },
+    { key: 'pack',      title: 'Фасовка',                cls: 'c-gpack' },
+    { key: 'qty',       title: 'Количество фасовок',     cls: 'c-gqty',      num: true },
+    { key: 'basePack',  title: 'Баз. ед. в фасовке',     cls: 'c-gbase',     num: true },
+    { key: 'qtyBase',   title: 'Количество в баз. ед.',  cls: 'c-gqtybase',  num: true },
+    { key: 'wh',        title: 'Склад',                  cls: 'c-gwh' },
+    { key: 'price',     title: 'Цена фасовки с НДС',     cls: 'c-gprice',    num: true, money: true },
+    { key: 'vat',       title: 'Ставка НДС',             cls: 'c-gvat',      num: true },
+    { key: 'net',       title: 'Сумма без НДС',          cls: 'c-gnet',      num: true, money: true },
+    { key: 'vatSum',    title: 'Сумма НДС',              cls: 'c-gvatsum',   num: true, money: true },
+    { key: 'total',     title: 'Сумма с НДС',            cls: 'c-gtotal',    num: true, money: true },
+    { key: 'ratio',     title: 'Коэффициент списания',   cls: 'c-gratio',    num: true },
+    { key: 'cost',      title: 'Себестоимость ед.',      cls: 'c-gcost',     num: true, money: true },
+    { key: 'costTotal', title: 'Сумма себестоимости',    cls: 'c-gcosttotal', num: true, money: true }
   ];
 
   /* Колонки списка документов (журнал) — 9 колонок: Номер первой (как было до 24.12.2026), затем
@@ -373,7 +387,13 @@
     listSort: { key: 'date', dir: 'desc' }, listCols: ['num', 'type', 'status', 'date', 'sup', 'rec', 'sum', 'conc', 'edo'],
     colsTarget: 'ltbl',
     /* проводки: право удаления (nodel — нет), удалённые проводки, проводка в диалоге удаления */
-    canDeletePostings: true, deletedPostings: {}, pendingPosting: null
+    canDeletePostings: true, deletedPostings: {}, pendingPosting: null,
+    postingsQuery: '',
+    /* черновик проводки по «+ Проводка» (Начальный баланс / Ручная проводка) — последняя строка таблицы */
+    draft: null,
+    /* раздел «Счета и проводки» (план счетов): раскрытые узлы дерева, сортировка, «Показывать удалённые» */
+    accountsOpen: { assets: true, liab: true }, accountsSort: { key: '', dir: 'asc' }, accountsShowDeleted: false,
+    accountsQuery: '', accountsSearchClosed: {}
   };
 
   /* фильтры списка (иконка в шапке → organisms.documents.filter-panel, вывод — чипсами) */
@@ -388,12 +408,159 @@
   };
   var PAYMENT_TYPES = ['Оплата накладной', 'Зачет оплаты накладной', 'Зачёт оплаты накладной'];
 
+  /* ── экран «Счета и проводки» (раздел «Финансы») — план счетов: Figma «Финансы», фрейм
+     «Счета и проводки» 4729:17434 и WebE «Accounts & Transactions → Accounts»
+     (Name / Code / Account type / Balance, группы-папки, у счёта — «Проводки по счету») ────────── */
+  var ACCOUNTS = [
+    { id: 'assets', kind: 'group', name: 'Активы', balance: 0, children: [
+      { id: 'acc-1.06', kind: 'account', name: 'Денежные средства, безналичные', code: '1.06', type: 'Денежные средства', balance: 0 },
+      { id: 'acc-1.12', kind: 'account', name: 'Торговые кассы', code: '1.12', type: 'Денежные средства', balance: 0 },
+      { id: 'acc-1.13', kind: 'account', name: 'Главная касса', code: '1.13', type: 'Денежные средства', balance: 0 }
+    ] },
+    { id: 'liab', kind: 'group', name: 'Обязательства', balance: 0, children: [
+      { id: 'acc-2.05', kind: 'account', name: 'Задолженность перед поставщиками', code: '2.05', type: 'Обязательства перед поставщиками', balance: 0 }
+    ] },
+    { id: 'inc', kind: 'group', name: 'Доходы/Расходы', balance: 0 },
+    { id: 'cap', kind: 'group', name: 'Капитал', balance: 0, children: [
+      { id: 'acc-del-1', kind: 'account', name: 'Торговые кассы Капитал', code: '1.12', type: '', balance: 0, deleted: true },
+      { id: 'acc-del-2', kind: 'account', name: 'Торговые кассы Капитал', code: '1.12', type: '', balance: 0, deleted: true }
+    ] }
+  ];
+  var ACC_COLS = [
+    { key: 'name', title: 'Название', cls: 'c-accname' },
+    { key: 'code', title: 'Код', cls: 'c-acccode' },
+    { key: 'type', title: 'Тип', cls: 'c-acctype' },
+    { key: 'balance', title: 'Баланс', cls: 'c-accbal', num: true }
+  ];
+  function accSortValue(n, key) {
+    if (key === 'balance') return Number(n.balance) || 0;
+    return String(n[key] || '').toLowerCase();
+  }
+  function accSorted(list) {
+    var s = view.accountsSort || { key: '', dir: 'asc' };
+    if (!s.key) return list;             /* по умолчанию — порядок плана счетов (как в Figma) */
+    var dir = s.dir === 'desc' ? -1 : 1;
+    return list.slice().sort(function (a, b) {
+      var va = accSortValue(a, s.key), vb = accSortValue(b, s.key);
+      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
+      return String(va).localeCompare(String(vb), 'ru') * dir;
+    });
+  }
+  function accountsRows() {
+    var rows = [];
+    var open = view.accountsOpen || {};
+    var closed = view.accountsSearchClosed || {};
+    var q = String(view.accountsQuery || '').trim().toLowerCase();
+    /* при поиске ветки раскрыты; пользователь может свернуть любую из них — сворачивание живёт до смены запроса */
+    var isOpen = function (n) { return q ? !closed[n.id] : !!open[n.id]; };
+    (function walk(list, depth) {
+      accSorted(list || []).forEach(function (n) {
+        var kids = n.children || [];
+        var rowOpen = isOpen(n);
+        rows.push({ node: n, depth: depth, hasKids: kids.length > 0, open: rowOpen });
+        if (kids.length && rowOpen) walk(kids, depth + 1);
+      });
+    })(accVisibleList(ACCOUNTS, q), 0);
+    return rows;
+  }
+  /* фильтр дерева: удалённые счета — только при «Показывать удалённые»; поиск оставляет ветки с совпадением:
+     совпал счёт — он сам; совпала группа — вся её ветка (видимые счета группы) */
+  function accMatchesQuery(n, q) {
+    return [n.name, n.code, n.type].join(' ').toLowerCase().indexOf(q) !== -1;
+  }
+  function accVisibleList(list, q) {
+    var out = [];
+    (list || []).forEach(function (n) {
+      if (n.deleted && !view.accountsShowDeleted) return;
+      var self = !!q && accMatchesQuery(n, q);
+      var kids = accVisibleList(n.children || [], self ? '' : q);
+      if (!q || self || kids.length) {
+        var c = copy(n);
+        if (n.children) c.children = kids;   /* важно: пустой массив, а не исходные children — иначе удалённые/отфильтрованные дети остаются в узле */
+        out.push(c);
+      }
+    });
+    return out;
+  }
+  /* есть ли совпадения с запросом среди удалённых счетов — подсказка в пустом состоянии при выключенном тумблере */
+  function accDeletedMatches(q) {
+    var found = false;
+    q = String(q || '').trim().toLowerCase();
+    (function walk(list) {
+      (list || []).forEach(function (n) {
+        if (n.deleted && accMatchesQuery(n, q)) found = true;
+        if (n.children) walk(n.children);
+      });
+    })(ACCOUNTS);
+    return found;
+  }
+  function toggleAccountsSort(key) {
+    var s = view.accountsSort;
+    view.accountsSort = (s.key === key) ? { key: key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key: key, dir: 'asc' };
+    renderAccounts();
+  }
+  function toggleAccountNode(id) {
+    var q = String(view.accountsQuery || '').trim();
+    if (q) {
+      view.accountsSearchClosed = view.accountsSearchClosed || {};
+      view.accountsSearchClosed[id] = !view.accountsSearchClosed[id];
+    } else {
+      view.accountsOpen = view.accountsOpen || {};
+      view.accountsOpen[id] = !view.accountsOpen[id];
+    }
+    renderAccounts();
+  }
+  /* «Развернуть все / Свернуть все» в шапке колонки стрелок: есть хоть одна раскрытая ветка — сворачиваем
+     все, иначе раскрываем все (при поиске состояние живёт в accountsSearchClosed, как у одиночной стрелки) */
+  function toggleAllAccounts() {
+    var q = String(view.accountsQuery || '').trim();
+    var anyOpen = accountsRows().some(function (r) { return r.hasKids && r.open; });
+    var groups = [];
+    (function walk(list) {
+      (list || []).forEach(function (n) {
+        if ((n.children || []).length) groups.push(n);
+        walk(n.children);
+      });
+    })(ACCOUNTS);
+    if (q) {
+      view.accountsSearchClosed = view.accountsSearchClosed || {};
+      groups.forEach(function (n) { view.accountsSearchClosed[n.id] = anyOpen; });
+    } else {
+      view.accountsOpen = view.accountsOpen || {};
+      groups.forEach(function (n) { view.accountsOpen[n.id] = !anyOpen; });
+    }
+    renderAccounts();
+  }
+
   /* ── утилиты ────────────────────────────────────────────────────────────── */
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
     return n;
+  }
+  /* пустое состояние таблицы — единый канон раздела и вне её полосы прокрутки: таблица остаётся
+     с одной шапкой (под ней её горизонтальный скролл), а иллюстрация 194×120 и текст стоят ниже,
+     по центру видимой части, и при скролле таблицы не двигаются */
+  function tableEmptyState(body, pic, text) {
+    var tbl = body.closest ? body.closest('.mp-tbl') : null;
+    if (!tbl) return;
+    var host = tbl.nextElementSibling;
+    if (!host || !host.classList.contains('mp-empty-host')) {
+      host = el('div', 'mp-empty-host');
+      tbl.parentNode.insertBefore(host, tbl.nextSibling);
+    }
+    host.innerHTML = '';
+    var box = el('div', 'mp-empty-state');
+    var img = document.createElement('img');
+    img.className = 'mp-empty-state__pic';
+    img.src = 'assets/' + pic;
+    img.alt = '';
+    img.width = 194;
+    img.height = 120;
+    box.appendChild(img);
+    box.appendChild(el('span', 'mp-empty-state__text', text));
+    host.appendChild(box);
   }
   function copy(o) {
     var r = {};
@@ -619,7 +786,9 @@
     var host = document.getElementById('listBar');
     if (!host || !window.DocumentsTableToolbar) return;
     if (!host.__ttApplied) {
-      /* профиль journal — как в журнале documents.html: «Выбрано: N» + «Очистить выбор» + «Провести: N» */
+      /* профиль journal — как в журнале documents.html: «Выбрано: N» + «Очистить выбор» +
+         «Провести: K»; в покое полоса не занимает место (показывается при выбранных строках
+         или применённых фильтрах — тогда в ней чипсы отбора) */
       window.DocumentsTableToolbar.apply(host, {
         profile: 'journal',
         parts: { title: false, after: false, filters: false, chips: true, selection: true, actions: true }
@@ -627,6 +796,7 @@
       host.__ttApplied = true;
     }
     window.DocumentsTableToolbar.setSelectedCount(host, n);
+    window.DocumentsTableToolbar.setMode(host, n > 0 ? 'selection' : 'default');
     /* «Провести: K» — сколько выбранных документов пойдёт в проведение сейчас (только черновики) */
     var btn = host.querySelector('[data-tt-primary]');
     if (btn) {
@@ -687,14 +857,6 @@
     if (listFilter.rec.length && listFilter.rec.indexOf(r.rec) === -1) return false;
     return true;
   }
-  function listFilterValueLabels(kind, list) {
-    var opts = listFilterOptions(kind);
-    return list.map(function (v) {
-      var hit = null;
-      opts.forEach(function (o) { if (String(o.value) === String(v)) hit = o; });
-      return hit ? hit.label : String(v);
-    }).join(', ');
-  }
   function updateListChips() {
     var host = document.getElementById('activeFilterChips');
     if (!host) return;
@@ -703,7 +865,7 @@
     LIST_FILTER_KINDS.forEach(function (q) {
       var list = listFilter[q.kind] || [];
       if (!list.length) return;
-      var text = q.label + ': ' + listFilterValueLabels(q.kind, list);
+      var text = q.label + ': ' + list.length;
       var chip = filterChip(text, 'Снять фильтр «' + q.label + '»', function () {
         listFilter[q.kind] = [];
         view.selected = {};
@@ -713,6 +875,8 @@
       any = true;
     });
     host.hidden = !any;
+    var dot = document.getElementById('filterDotHeader');
+    if (dot) dot.hidden = !any;
   }  function renderListTable() {
     var head = document.getElementById('lhead');
     var body = document.getElementById('lbody');
@@ -752,15 +916,11 @@
     head.appendChild(gearCell);
 
     if (!rows.length) {
-      var emptyRow = el('div', 'ds-table-content-row is-last');
-      var ec = el('div', 'ds-table-content-cell mp-empty-cell');
-      var ebox = el('div', 'ds-table-content-cell__element mp-empty-box');
-      ebox.appendChild(el('span', 'ds-table-content-cell__label mp-empty-title', 'Документов нет'));
-      ebox.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text',
-        view.listTab === 'deleted' ? 'Удалённых документов нет' : 'По запросу документы не найдены'));
-      ec.appendChild(ebox);
-      emptyRow.appendChild(ec);
-      body.appendChild(emptyRow);
+      var lq = String(view.listQuery || '').trim();
+      tableEmptyState(body, 'empty-search.svg',
+        view.listTab === 'deleted'
+          ? (lq ? 'Удалённых документов по запросу не найдено' : 'Удалённых документов нет')
+          : (lq ? 'По запросу документы не найдены' : 'Документов нет'));
       syncSelectionUi();
       syncListSticky();
       return;
@@ -796,15 +956,34 @@
   };
   var listColW = {};   /* ширины столбцов списка (#ltbl) после ресайза */
 
+  /* проводки открыты из карточки документа (отбор по одному документу) */
+  function postingsDocMode() {
+    var f = view.filter;
+    return !!(f && f.mode !== 'account' && f.docKey);
+  }
+  /* в режиме документа колонка «Номер» у всех строк одна: ссылка на документ — в подписи шапки,
+     сортировка по одинаковым значениям ничего не меняет (заказчик 27.12.2026) */
+  function postingCols() {
+    if (!postingsDocMode()) return POSTING_COLS;
+    return POSTING_COLS.map(function (c) {
+      return c.key === 'number' ? copyWith(c, { link: false, sortable: false }) : c;
+    });
+  }
+  function copyWith(o, extra) {
+    var r = copy(o);
+    for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) r[k] = extra[k];
+    return r;
+  }
   function patCols(id) {
     var p = TABLE_PAT[id];
     if (!p) return [];
-    var keys = p.order && p.order.length ? p.order : p.cols.map(function (c) { return c.key; });
+    var cols = id === 'ptbl' ? postingCols() : p.cols;
+    var keys = p.order && p.order.length ? p.order : cols.map(function (c) { return c.key; });
     var out = [];
     keys.forEach(function (k) {
-      p.cols.forEach(function (c) { if (c.key === k && p.visible[k] !== false) out.push(c); });
+      cols.forEach(function (c) { if (c.key === k && p.visible[k] !== false) out.push(c); });
     });
-    return out.length ? out : p.cols.slice();
+    return out.length ? out : cols.slice();
   }
   function patSortValue(row, col) {
     if (col.money || col.num) return Number(row[col.key]) || 0;
@@ -976,6 +1155,14 @@
     var rz = e.target.closest ? e.target.closest('.mp-tbl .th-resizer') : null;
     if (rz) hideResizeLine(rz.closest('.mp-tbl'));
   });
+  /* колонка действий таблицы «Продукты» закреплена справа при горизонтальной прокрутке — как в журнале */
+  function syncProductsSticky() {
+    var tbl = document.getElementById('goodsTbl');
+    if (!tbl) return;
+    tbl.classList.toggle('is-sticky-actions', true);
+    var rest = tbl.scrollWidth - tbl.clientWidth - Math.max(0, Math.round(tbl.scrollLeft));
+    tbl.classList.toggle('is-xr', rest > 1);
+  }
   /* колонка действий закреплена справа, когда список шире кадра (как у журнала documents.html:
      is-sticky-actions + is-xr — тень слева от закреплённой колонки, пока есть прокрутка вправо) */
   function syncListSticky() {
@@ -994,7 +1181,10 @@
       mode: 'journal',
       actionOverrides: {
         refresh: { style: 'neutral-outlined', icon: 'refresh', iconSource: 'material' },
-        filters: { style: 'neutral-outlined', ariaLabel: 'Все фильтры', title: 'Все фильтры' },
+        filters: {
+          style: 'neutral-outlined', ariaLabel: 'Все фильтры', title: 'Все фильтры',
+          badge: { className: 'ds-badge ds-badge--point ds-badge--negative filter-dot', id: 'filterDotHeader', hidden: true }
+        },
         create: { style: 'accent-filled' }
       }
     });
@@ -1022,7 +1212,7 @@
     var host = document.getElementById('docHeader');
     if (!host || !window.DocumentsHeaderContent) return;
     var doc = DOCS[view.docKey];
-    /* «Проводки» (пункт меню ⋮) и «История» — действия шапки из продуктовых правил
+    /* «Проводки» (пункт меню ⋮) — действие шапки из продуктовых правил
        molecules.documents.header-content; postings: false — права на проводки нет */
     window.DocumentsHeaderContent.apply(host, {
       mode: 'view', type: doc.headerType, status: 'posted', number: doc.number,
@@ -1109,11 +1299,34 @@
     return td;
   }
 
-  /* «Продукты» — полоса molecules.documents.table-toolbar + таблица ДС (6 колонок ТЗ) +
+  /* строка «Продуктов» для таблицы: поля документа + производные колонки демки (ставка НДС 20 %,
+     суммы без НДС и НДС) — так таблица показывает все 17 колонок, как в «Расходной накладной» */
+  function prodRow(p, i, wh) {
+    var qty = Number(p.qty) || 0;
+    var price = Number(p.price) || 0;
+    var total = p.sum === undefined || p.sum === null ? Math.round(price * qty * 100) / 100 : Number(p.sum);
+    var vat = p.vat === undefined || p.vat === null ? 20 : Number(p.vat);
+    var vatSum = Math.round(total * vat / (100 + vat) * 100) / 100;
+    return {
+      num: i + 1, name: p.name, code: p.code || '—', size: p.size || '—', pack: p.pack || p.unit || '—',
+      wh: p.wh || wh || '—',
+      qty: qty, basePack: p.basePack === undefined ? 1 : p.basePack,
+      qtyBase: qty * (p.basePack === undefined ? 1 : p.basePack),
+      price: price, vat: vat, net: Math.round((total - vatSum) * 100) / 100, vatSum: vatSum, total: total,
+      ratio: p.ratio === undefined ? 1 : p.ratio,
+      cost: p.cost === undefined ? null : p.cost,
+      costTotal: p.cost === undefined || p.cost === null ? null : Math.round(p.cost * qty * (p.basePack === undefined ? 1 : p.basePack) * 100) / 100
+    };
+  }
+  function prodCellText(col, r) {
+    if (col.money) return r[col.key] === null || r[col.key] === undefined ? '—' : fmtMoney(r[col.key]);
+    if (col.key === 'vat') return String(r[col.key]) + ' %';
+    if (col.key === 'ratio') return Number(r[col.key]).toLocaleString('ru-RU', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    return r[col.key] === undefined || r[col.key] === null ? '—' : String(r[col.key]);
+  }
+  /* «Продукты» — полоса molecules.documents.table-toolbar + таблица ДС (17 колонок, как в «Расходной накладной») +
      итоги molecules.documents.totals (профиль card: Сумма (с НДС) · Сумма НДС · Сумма без НДС) */
   function renderProducts(doc) {
-    var bar = document.getElementById('ptblBar');
-    if (bar && window.DocumentsTableToolbar) window.DocumentsTableToolbar.apply(bar, { profile: 'table', title: 'Продукты' });
     var head = document.getElementById('gtHead');
     var body = document.getElementById('gtBody');
     var foot = document.getElementById('goodsTotals');
@@ -1125,18 +1338,15 @@
     head.appendChild(patGearCell('goodsTbl'));
     /* поиск в шапке карточки (лупа) фильтрует позиции вкладки «Продукты» — как общий поиск журнала */
     var q = String(view.docQuery || '').trim().toLowerCase();
-    var allProducts = doc.products || [];
+    var allProducts = (doc.products || []).map(function (p, i) { return prodRow(p, i, (doc.reqValues || {}).warehouse); });
     var baseRows = q ? allProducts.filter(function (p) {
       var hay = Object.keys(p).map(function (k) { return p[k]; }).join(' ').toLowerCase();
       return hay.indexOf(q) !== -1;
     }) : allProducts;
     var rows = patSortRows('goodsTbl', baseRows);
     if (!rows.length) {
-      var emptyRow = el('div', 'ds-table-content-row is-last');
-      var ec = el('div', 'ds-table-content-cell mp-empty-cell');
-      ec.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text', q ? 'По запросу ничего не найдено' : 'В документе нет продуктов'));
-      emptyRow.appendChild(ec);
-      body.appendChild(emptyRow);
+      tableEmptyState(body, 'empty-products.svg',
+        q ? 'По запросу ничего не найдено' : 'В документе нет продуктов');
     } else {
       rows.forEach(function (p, i) {
         var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : ''));
@@ -1144,7 +1354,7 @@
           var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
           td.setAttribute('data-col', col.key);
           var box = el('div', 'ds-table-content-cell__element');
-          var text = col.money ? fmtMoney(p[col.key] || 0) : String(p[col.key] === undefined ? '—' : p[col.key]);
+          var text = prodCellText(col, p);
           box.appendChild(el('span', 'ds-table-content-cell__label', text));
           td.appendChild(box);
           row.appendChild(td);
@@ -1154,6 +1364,7 @@
       });
     }
     applyTableColWidths('goodsTbl');
+    syncProductsSticky();
     if (foot && window.DocumentsTotals) {
       foot.hidden = !rows.length;
       if (rows.length) {
@@ -1234,14 +1445,14 @@
         (edo.tone === 'positive' ? 'ds-status--positive' : edo.tone === 'warning' ? 'ds-status--warning' : ''));
       badge.appendChild(el('span', 'ds-status__label', edo.status));
     }
-    if (window.TableToolbar) {
+    if (window.DocumentsTableToolbar) {
       var bar = el('div', 'mp-pane__bar');
       host.appendChild(bar);
-      window.TableToolbar.render(bar, {
-        title: edo.title || '',
-        mode: 'default',
-        parts: { title: true, after: true, filters: false, chips: false, selection: false, actions: true }
-      }, badge ? { afterTitle: [badge] } : null);
+      window.DocumentsTableToolbar.apply(bar, {
+        profile: 'table', title: edo.title || '',
+        parts: { title: true, after: !!badge, filters: false, chips: false, selection: false, actions: false },
+        slots: badge ? { afterTitle: [badge] } : null
+      });
     } else {
       var line = el('div', 'mp-edo__title');
       line.appendChild(el('span', 'ds-text-body-m-16-normal-medium', edo.title || ''));
@@ -1270,13 +1481,12 @@
     if (!host) return;
     host.innerHTML = '';
     var m = doc.marks || { summary: '', rows: [] };
-    if (window.TableToolbar) {
+    if (window.DocumentsTableToolbar) {
       var bar = el('div', 'mp-pane__bar');
       host.appendChild(bar);
-      window.TableToolbar.render(bar, {
-        title: m.summary || '',
-        mode: 'default',
-        parts: { title: true, after: false, filters: false, chips: false, selection: false, actions: true }
+      window.DocumentsTableToolbar.apply(bar, {
+        profile: 'table', title: m.summary || '',
+        parts: { title: true, after: false, filters: false, chips: false, selection: false, actions: false }
       });
     } else {
       host.appendChild(el('div', 'ds-text-body-m-16-normal-medium mp-mark__summary', m.summary || ''));
@@ -1300,8 +1510,14 @@
   }
 
   /* ── экран 4: проводки документа / проводки по счёту из ОПиУ ───────────── */
-  function postingKey(p) { return p.doc + '|' + p.type + '|' + p.accDate; }
+  function postingKey(p) { return p.uid || (p.doc + '|' + p.type + '|' + p.accDate); }
   function isPaymentType(type) { return PAYMENT_TYPES.indexOf(type) !== -1; }
+  /* ручные проводки — «Ручная проводка» (РУЧН) и «Начальный баланс» (БАЛНАЧ): в iikoWeb
+     кнопка удаления на «Проводки по счёту» показывается для них всегда (WEB-12143, WEB-13004);
+     PB-8725 добавляет к ним проводки оплаты */
+  var MANUAL_TYPES = ['РУЧН', 'БАЛНАЧ'];
+  function isManualType(type) { return MANUAL_TYPES.indexOf(type) !== -1; }
+  function canDeletePosting(p) { return isPaymentType(p.type) || isManualType(p.type); }
   function matchesFilter(p) {
     var f = view.filter;
     if (!f) return true;
@@ -1309,6 +1525,8 @@
       if (!f.account && !f.period && !f.restaurant) return true;
       return !!p.opiu;
     }
+    /* проводки по счёту из раздела «Счета и проводки» (без отбора по документу): все проводки счёта */
+    if (f.mode === 'all') return p.corrAcc === f.account;
     if (!f.type && !f.number) return true;
     return f.docKey === p.doc;
   }
@@ -1326,21 +1544,32 @@
       return val.indexOf(postingCellValue(p, k)) !== -1;
     });
   }
+  function matchesPostingsQuery(p) {
+    var q = String(view.postingsQuery || '').trim().toLowerCase();
+    if (!q) return true;
+    var text = [p.accDate, p.postDate, p.type, p.number, p.orderNo, p.corrAcc, p.chief, p.corrCpty,
+      p.comment, p.concept, p.ddvs].join(' ').toLowerCase();
+    return text.indexOf(q) !== -1;
+  }
   function computeRows() {
     var f = view.filter;
-    var list = POSTINGS.filter(function (p) {
-      return !view.deletedPostings[postingKey(p)] && matchesFilter(p) && matchesPostingFilter(p);
-    }).map(copy);
-    if (f && f.mode === 'account') {
-      /* остаток по счёту — нарастающий по всем проводкам отбора (в порядке учётных дат) */
-      list.sort(function (a, b) { return listDateKey(a.accDate) - listDateKey(b.accDate); });
-      var run = 0;
-      list.forEach(function (p) {
+    if (f && (f.mode === 'account' || f.mode === 'all')) {
+      /* остаток по счёту — нарастающий по ВСЕМ проводкам счёта в порядке учётных дат; поиск и панель
+         фильтров сужают только показ строк и «Остаток» не пересчитывают */
+      var full = POSTINGS.filter(function (p) {
+        return !view.deletedPostings[postingKey(p)] && matchesFilter(p);
+      }).sort(function (a, b) { return listDateKey(a.accDate) - listDateKey(b.accDate); });
+      var run = 0, balanceOf = {};
+      full.forEach(function (p) {
         run = round2(run + (p.dir < 0 ? -p.credit : p.debit));
-        p.balance = run;
+        balanceOf[postingKey(p)] = run;
       });
-      return list;
+      return full.filter(function (p) { return matchesPostingFilter(p) && matchesPostingsQuery(p); })
+        .map(function (p) { var c = copy(p); c.balance = balanceOf[postingKey(p)]; return c; });
     }
+    var list = POSTINGS.filter(function (p) {
+      return !view.deletedPostings[postingKey(p)] && matchesFilter(p) && matchesPostingFilter(p) && matchesPostingsQuery(p);
+    }).map(copy);
     var bal = {};
     list.forEach(function (p) {
       var cur = bal[p.doc] || 0;
@@ -1374,11 +1603,12 @@
     applyTableColWidths('ptbl');
     syncPostingsSticky();
   }
-  /* служебная колонка удаления (PB-8725): иконка Icon/Delete только у проводок оплаты;
-     иконка — Button icon ДС, в Tab-порядке строки, Enter/клик открывает диалог подтверждения */
+  /* служебная колонка удаления (PB-8725): иконка Icon/Delete у проводок оплаты и у ручных
+     проводок («РУЧН», «БАЛНАЧ» — их и так удаляют в iikoWeb); иконка — Button icon ДС,
+     в Tab-порядке строки, Enter/клик открывает диалог подтверждения */
   function postingsDeleteCell(p) {
     var td = el('div', 'ds-table-content-cell c-pdel');
-    if (!view.canDeletePostings || !isPaymentType(p.type)) return td;
+    if (!view.canDeletePostings || !canDeletePosting(p)) return td;
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--negative ds-btn-icon--text';
@@ -1423,30 +1653,185 @@
     td.appendChild(box);
     return td;
   }
+  /* ── «+ Проводка»: «Начальный баланс» (БАЛНАЧ) и «Ручная проводка» (РУЧН) — спека iikoWeb «Счета и
+     проводки»: черновик последней строкой без «Остатка», «Сохранить» активна, когда заполнен «Дебет»
+     или «Кредит» (одно из двух — второе очищается), ручная проводка сохраняется парой (парная выше) ── */
+  var DRAFT_DATE = '28.12.2026';
+  var DRAFT_FIELDS = { accDate: 1, postDate: 1, number: 1, chief: 1, corrCpty: 1, comment: 1, debit: 1, credit: 1 };
+  var DRAFT_MONEY = { debit: 1, credit: 1 };
+  var DRAFT_SELECTS = { corrAcc: 1, concept: 1, ddvs: 1 };
+  var draftCellTarget = null;
+  function draftNum(v) {
+    var n = Number(String(v == null ? '' : v).replace(/\u00a0/g, '').replace(/\s/g, '').replace(',', '.'));
+    return isFinite(n) ? n : 0;
+  }
+  function draftKindLabel() { return view.draft && view.draft.kind === 'balance' ? 'БАЛНАЧ' : 'РУЧН'; }
+  function draftCanSave() {
+    var d = view.draft;
+    return !!d && (draftNum(d.debit) > 0 || draftNum(d.credit) > 0);
+  }
+  function updatePostingsSaveState() {
+    var btn = document.getElementById('btnPostingsSave');
+    if (btn) btn.disabled = !draftCanSave();
+  }
+  function draftOptions(key, extra) {
+    var out = (extra || []).slice();
+    postingFieldOptions(key).forEach(function (o) { if (out.indexOf(o.value) === -1) out.push(o.value); });
+    return out.filter(function (v) { return v && v !== '—'; });
+  }
+  function draftStart(kind) {
+    view.draft = {
+      kind: kind, accDate: DRAFT_DATE, postDate: DRAFT_DATE, number: '', orderNo: '—',
+      corrAcc: kind === 'balance' ? 'Начальный капитал' : '', chief: '', corrCpty: '', comment: '',
+      debit: '', credit: '', concept: 'Без концепции', ddvs: ''
+    };
+    renderPostings();
+    var inp = document.querySelector('#ptbody [data-draft-row] .mp-cell-input');
+    if (inp) { try { inp.focus(); } catch (e) {} }
+  }
+  function setDraftInput(key, val) {
+    var inp = document.querySelector('#ptbody [data-draft-row] [data-col="' + key + '"] .mp-cell-input');
+    if (inp && inp.value !== val) inp.value = val;
+  }
+  function draftSetValue(key, v) {
+    var d = view.draft;
+    if (!d) return;
+    d[key] = v;
+    /* «Дебет» и «Кредит» взаимоисключающие: ввели в одно поле — второе очищается */
+    if (key === 'debit' && String(v).trim() !== '') { d.credit = ''; setDraftInput('credit', ''); }
+    if (key === 'credit' && String(v).trim() !== '') { d.debit = ''; setDraftInput('debit', ''); }
+    updatePostingsSaveState();
+  }
+  function draftInputCell(col, key) {
+    var d = view.draft;
+    var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : '') + ' ds-element-form-field mp-edit-cell');
+    td.setAttribute('data-col', key);
+    var ic = el('div', 'ds-input-cell');
+    var frame = el('div', 'ds-input-cell__frame');
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'ds-input-cell__label mp-cell-input';
+    inp.value = d[key] === undefined || d[key] === null ? '' : String(d[key]);
+    inp.placeholder = DRAFT_MONEY[key] ? '0,00'
+      : (key === 'accDate' || key === 'postDate') ? 'дд.мм.гггг'
+      : (key === 'number' ? 'Номер' : (key === 'chief' ? 'Шеф-контрагент' : (key === 'corrCpty' ? 'Контрагент' : 'Комментарий')));
+    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('aria-label', col.title);
+    if (DRAFT_MONEY[key]) inp.setAttribute('inputmode', 'decimal');
+    frame.appendChild(inp);
+    ic.appendChild(frame);
+    td.appendChild(ic);
+    inp.addEventListener('input', function () { draftSetValue(key, inp.value); });
+    return td;
+  }
+  function openDraftCellMenu(td, key, col, lbl) {
+    var host = document.getElementById('postingCellMenu');
+    if (!host || !window.Menu || !view.draft) return;
+    if (window.Menu.isOpen && window.Menu.isOpen(host)) { window.Menu.close(host, 'toggle'); return; }
+    draftCellTarget = { key: key, lbl: lbl, td: td };
+    var opts = key === 'corrAcc' ? draftOptions('corrAcc', ['Начальный капитал'])
+      : key === 'concept' ? draftOptions('concept') : draftOptions('ddvs');
+    window.Menu.open(host, td, {
+      ariaLabel: col.title, align: 'start', width: '280px', zIndex: 470, closeOnSelect: true,
+      markChecked: true, defaults: { value: view.draft[key] || '' },
+      items: opts.map(function (v) { return { key: v, label: v, checked: view.draft[key] === v }; })
+    });
+    td.setAttribute('aria-expanded', 'true');
+  }
+  function draftSelectCell(col, key) {
+    var td = el('div', 'ds-table-content-cell ' + col.cls + ' ds-element-form-field mp-edit-cell mp-select-cell');
+    td.setAttribute('data-col', key);
+    td.setAttribute('role', 'button');
+    td.setAttribute('tabindex', '0');
+    td.setAttribute('aria-haspopup', 'listbox');
+    td.setAttribute('aria-expanded', 'false');
+    td.setAttribute('aria-label', col.title);
+    var sc = el('div', 'ds-select-cell');
+    var inp = el('div', 'ds-select-cell__input');
+    var frame = el('div', 'ds-select-cell__input-frame');
+    var lbl = el('span', 'ds-select-cell__label', view.draft[key] || '—');
+    frame.appendChild(lbl);
+    var ico = el('span', 'ds-select-cell__icon');
+    var size = el('span', 'ds-icon-size ds-icon-size--5x');
+    var gl = el('span', 'material-icons', 'arrow_drop_down');
+    gl.setAttribute('aria-hidden', 'true');
+    size.appendChild(gl);
+    ico.appendChild(size);
+    frame.appendChild(ico);
+    inp.appendChild(frame);
+    sc.appendChild(inp);
+    td.appendChild(sc);
+    td.addEventListener('click', function (e) { e.stopPropagation(); openDraftCellMenu(td, key, col, lbl); });
+    td.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDraftCellMenu(td, key, col, lbl); }
+    });
+    return td;
+  }
+  function postingsDraftRow() {
+    var row = el('div', 'ds-table-content-row is-last mp-draft-row');
+    row.setAttribute('data-draft-row', view.draft.kind);
+    patCols('ptbl').forEach(function (col) {
+      if (DRAFT_FIELDS[col.key]) { row.appendChild(draftInputCell(col, col.key)); return; }
+      if (DRAFT_SELECTS[col.key]) { row.appendChild(draftSelectCell(col, col.key)); return; }
+      var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
+      td.setAttribute('data-col', col.key);
+      var box = el('div', 'ds-table-content-cell__element');
+      box.appendChild(el('span', 'ds-table-content-cell__label', col.key === 'type' ? draftKindLabel() : '—'));
+      td.appendChild(box);
+      row.appendChild(td);
+    });
+    row.appendChild(el('div', 'ds-table-content-cell c-pdel'));
+    return row;
+  }
+  function saveDraft() {
+    var d = view.draft;
+    if (!d || !draftCanSave()) return;
+    var debit = round2(draftNum(d.debit));
+    var credit = round2(draftNum(d.credit));
+    var docKey = (view.filter && view.filter.docKey) || view.docKey;
+    var base = {
+      doc: docKey, accDate: d.accDate || DRAFT_DATE, postDate: d.postDate || d.accDate || DRAFT_DATE,
+      type: draftKindLabel(), number: d.number || '—', orderNo: '—',
+      corrAcc: d.corrAcc || (d.kind === 'balance' ? 'Начальный капитал' : '—'),
+      chief: d.chief || '—', corrCpty: d.corrCpty || '—', comment: d.comment || '',
+      concept: d.concept || 'Без концепции', restaurant: 'Основной', ddvs: d.ddvs || undefined
+    };
+    var made = [];
+    if (d.kind === 'balance') {
+      made.push(copyWith(base, { debit: debit, credit: credit, dir: debit > 0 ? 1 : -1 }));
+    } else if (debit > 0) {
+      made.push(copyWith(base, { debit: 0, credit: debit, dir: -1 }));
+      made.push(copyWith(base, { debit: debit, credit: 0, dir: 1 }));
+    } else {
+      made.push(copyWith(base, { debit: credit, credit: 0, dir: 1 }));
+      made.push(copyWith(base, { debit: 0, credit: credit, dir: -1 }));
+    }
+    var stamp = Date.now();
+    made.forEach(function (p, i) { p.uid = 'draft-' + stamp + '-' + i; POSTINGS.push(p); });
+    view.draft = null;
+    renderPostings();
+    showSnack('Проводка сохранена', false);
+  }
   function buildPostingsBody(rows) {
     var tb = document.getElementById('ptbody');
     if (!tb) return;
     tb.innerHTML = '';
-    if (!rows.length) {
-      var empty = el('div', 'ds-table-content-row is-last');
-      var c = el('div', 'ds-table-content-cell mp-empty-cell');
-      var box = el('div', 'ds-table-content-cell__element mp-empty-box');
-      box.appendChild(el('span', 'ds-table-content-cell__label mp-empty-title', 'Проводок нет'));
-      box.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text',
-        anyPostingFilter() ? 'По выбранным фильтрам проводок нет' : 'По этому документу проводок ещё не было'));
-      c.appendChild(box);
-      empty.appendChild(c);
-      tb.appendChild(empty);
+    if (!rows.length && !view.draft) {
+      tableEmptyState(tb, 'empty-search.svg',
+        (anyPostingFilter() || String(view.postingsQuery || '').trim())
+          ? 'По выбранным условиям поиска проводок нет'
+          : (view.filter && view.filter.mode === 'all' ? 'По этому счёту проводок ещё не было' : 'По этому документу проводок ещё не было'));
       syncPostingsSticky();
       return;
     }
     var cols = patCols('ptbl');
     rows.forEach(function (p, i) {
-      var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : ''));
+      var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 && !view.draft ? ' is-last' : ''));
       cols.forEach(function (col) { row.appendChild(postingsCell(p, col)); });
       row.appendChild(postingsDeleteCell(p));
       tb.appendChild(row);
     });
+    if (view.draft) tb.appendChild(postingsDraftRow());
     applyTableColWidths('ptbl');
     syncPostingsSticky();
   }
@@ -1474,120 +1859,227 @@
     close.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') act(e); });
     return chip;
   }
-  function appendResetChip(host) {
-    var reset = document.createElement('button');
-    reset.type = 'button';
-    reset.id = 'btnResetPostingsFilter';
-    reset.className = 'ds-btn ds-btn--s ds-btn--neutral ds-btn--text';
-    reset.innerHTML = '<span class="ds-btn__label">Сбросить</span>';
-    reset.addEventListener('click', function () { resetPostingsFilter(); });
-    host.appendChild(reset);
-  }
-  /* чипсы фильтров панели «Фильтры» (6 полей): по одному чипсу на поле */
-  function postingFilterChips(host) {
-    var labels = {};
-    postingFilterFields().forEach(function (fd) { labels[fd.id] = fd.label; });
-    var any = false;
-    POSTING_FILTER_KEYS.forEach(function (k) {
-      var vals = postingFilter[k] || [];
-      if (!vals.length) return;
-      var text = labels[k] + ': ' + vals.join(', ');
-      host.appendChild(filterChip(text, 'Снять фильтр «' + labels[k] + '»', function () {
-        postingFilter[k] = [];
-        if (!anyPostingFilter()) postingFilter = {};
-        renderPostings();
-      }));
-      any = true;
-    });
-    return any;
-  }
-  function buildFilterChips() {
-    var host = document.getElementById('postingsFilter');
-    if (!host) return;
-    host.innerHTML = '';
-    var f = view.filter;
-    var any = false;
-    if (f && f.mode === 'account') {
-      if (f.account) {
-        host.appendChild(filterChip('Счёт: ' + OPIU_FILTER.account, 'Снять отбор «Счёт: ' + OPIU_FILTER.account + '»', function () {
-          f.account = false;
-          afterFilterChange();
-        }));
-        any = true;
-      }
-      if (f.period) {
-        host.appendChild(filterChip('Период: ' + OPIU_FILTER.period, 'Снять отбор «Период: ' + OPIU_FILTER.period + '»', function () {
-          f.period = false;
-          afterFilterChange();
-        }));
-        any = true;
-      }
-      if (f.restaurant) {
-        host.appendChild(filterChip('Ресторан: ' + OPIU_FILTER.restaurant, 'Снять отбор «Ресторан: ' + OPIU_FILTER.restaurant + '»', function () {
-          f.restaurant = false;
-          afterFilterChange();
-        }));
-        any = true;
-      }
-    } else if (f && (f.type || f.number)) {
-      var doc = DOCS[f.docKey];
-      if (f.type) {
-        host.appendChild(filterChip('Тип документа: ' + doc.typeLabel, 'Снять отбор «Тип документа: ' + doc.typeLabel + '»', function () {
-          f.type = false;
-          afterFilterChange();
-        }));
-        any = true;
-      }
-      if (f.number) {
-        host.appendChild(filterChip('Номер: ' + doc.number, 'Снять отбор «Номер: ' + doc.number + '»', function () {
-          f.number = false;
-          afterFilterChange();
-        }));
-        any = true;
-      }
-    }
-    if (postingFilterChips(host)) any = true;
-    if (!any) { host.hidden = true; return; }
-    host.hidden = false;
-    appendResetChip(host);
-  }
-  function afterFilterChange() {
-    var f = view.filter;
-    if (f) {
-      if (f.mode === 'account') { if (!f.account && !f.period && !f.restaurant) view.filter = null; }
-      else if (!f.type && !f.number) view.filter = null;
-    }
-    renderPostings();
-  }
-  function resetPostingsFilter() {
-    view.filter = null;
-    postingFilter = {};
-    closeFilters();
-    if (view.screen === 'postings') renderPostings();
+  /* Бейдж на кнопке «Фильтры» — как в журнале «Документы»: Badge ДС точкой (ds-badge--point),
+     виден, пока в панели выбран хотя бы один фильтр; числа не показывает */
+  function updatePostingsFilterBadge() {
+    var badge = document.getElementById('postingsFilterBadge');
+    if (!badge) return;
+    badge.hidden = !anyPostingFilter();
   }
   /* экран «Проводки по счёту» (вид Figma «Финансы» 4536:9031, WebE «Account transactions»):
      счёт раздела — корр. счёт проводки документа (для ОПиУ — счёт моста) */
   function postingsAccount() {
     var f = view.filter;
     if (f && f.mode === 'account') return OPIU_FILTER.account;
+    if (f && f.mode === 'all') return f.account || '';
     var docKey = (f && f.docKey) || view.docKey;
     for (var i = 0; i < POSTINGS.length; i++) if (POSTINGS[i].doc === docKey) return POSTINGS[i].corrAcc;
-    return '';
+    /* у документа без проводок счёт берём из самой карточки — полоса «Счёт:» остаётся как на других экранах */
+    var doc = DOCS[docKey];
+    return (doc && doc.account) || '';
   }
-  /* полоса над таблицей — Title actions table (molecules.base.table-toolbar): «Счёт: …» + «Добавить ▾» */
+  /* поиск по проводкам — Search ДС в molecules.documents.header-content (поле .hc-search шапки) */
+  function closePostingsSearch() {
+    view.postingsQuery = '';
+    var host = document.getElementById('postingsHeader');
+    if (!host) return;
+    var field = host.querySelector('.hc-search');
+    var btn = host.querySelector('.hc__search');
+    var input = host.querySelector('.hc-search__input');
+    var clear = host.querySelector('.hc-search__clear');
+    if (input) input.value = '';
+    if (clear) clear.hidden = true;
+    if (field) field.hidden = true;
+    if (btn) btn.hidden = false;
+  }
+  function resetPostingsSearch() {
+    view.postingsQuery = '';
+    var host = document.getElementById('postingsHeader');
+    if (!host) return;
+    var input = host.querySelector('.hc-search__input');
+    var clear = host.querySelector('.hc-search__clear');
+    if (input) input.value = '';
+    if (clear) clear.hidden = true;
+  }
+  /* поиск по счетам — Search ДС в molecules.documents.header-content (поле .hc-search шапки) */
+  function closeAccountsSearch() {
+    view.accountsQuery = '';
+    view.accountsSearchClosed = {};
+    var host = document.getElementById('accountsHeader');
+    if (!host) return;
+    var field = host.querySelector('.hc-search');
+    var btn = host.querySelector('.hc__search');
+    var input = host.querySelector('.hc-search__input');
+    var clear = host.querySelector('.hc-search__clear');
+    if (input) input.value = '';
+    if (clear) clear.hidden = true;
+    if (field) field.hidden = true;
+    if (btn) btn.hidden = false;
+  }
+  /* полоса над таблицей — molecules.documents.table-toolbar (Table action header, та же полоса,
+     что везде в «Документах»): «Счёт:» + выбор счёта в слоте filters — Select form XS (Select_DS:
+     ds-select-form--xs + Select container) с текущим счётом и списком счетов, как «Счет: [счёт ▾]»
+     в iikoWeb 9.9.7; и «+ Проводка» («Начальный баланс» / «Ручная проводка») */
+  /* косяк ДС: готового компонента «Select с поиском и тумблером в списке» нет — собрано из Select_DS
+     (ds-select-form--xs + ds-input--xs + ds-select-container + ds-select-item), Search_DS (ds-search),
+     Slide-Toggle_DS; классы .mp-acc-anchor/.mp-acc-pop — только обвязка позиционирования списка */
+  function postingsAccountSelect(bar, account) {
+    var slot = bar.querySelector('[data-tt-slot="filters"]');
+    if (!slot || !account) return;
+    var anchor = el('span', 'mp-acc-anchor');
+    var form = el('div', 'ds-select-form ds-select-form--xs ds-select-form--populated mp-acc-select');
+    form.setAttribute('role', 'combobox');
+    form.setAttribute('tabindex', '0');
+    form.setAttribute('aria-haspopup', 'listbox');
+    form.setAttribute('aria-expanded', 'false');
+    form.setAttribute('aria-label', 'Счёт');
+    var input = el('div', 'ds-input ds-input--xs ds-input--populated');
+    var frame = el('div', 'ds-input__frame');
+    var content = el('div', 'ds-input__content');
+    content.appendChild(el('span', 'ds-input__field', account));
+    var icon = el('span', 'ds-input__icon');
+    var sz = el('span', 'ds-icon-size ds-icon-size--5x');
+    var glyph = el('span', 'material-icons', 'arrow_drop_down');
+    glyph.setAttribute('aria-hidden', 'true');
+    sz.appendChild(glyph);
+    icon.appendChild(sz);
+    frame.appendChild(content);
+    frame.appendChild(icon);
+    input.appendChild(frame);
+    form.appendChild(input);
+    var pop = el('div', 'ds-select-container mp-acc-pop');
+    pop.setAttribute('role', 'listbox');
+    pop.setAttribute('aria-label', 'Счёт');
+    pop.hidden = true;
+    /* поиск по счетам — Search ДС */
+    var searchBox = el('div', 'ds-select-container__search');
+    var search = el('div', 'ds-search ds-search--s');
+    var sIcon = el('span', 'ds-search__icon');
+    var sIconSize = el('span', 'ds-icon-size ds-icon-size--5x');
+    var sGlyph = el('span', 'material-icons', 'search');
+    sGlyph.setAttribute('aria-hidden', 'true');
+    sIconSize.appendChild(sGlyph);
+    sIcon.appendChild(sIconSize);
+    search.appendChild(sIcon);
+    var q = document.createElement('input');
+    q.type = 'text';
+    q.className = 'ds-search__label mp-acc-q';
+    q.placeholder = 'Поиск';
+    q.setAttribute('aria-label', 'Поиск по счетам');
+    search.appendChild(q);
+    searchBox.appendChild(search);
+    pop.appendChild(searchBox);
+    /* «Показать удалённые» — Slide toggle ДС */
+    var delRow = el('div', 'ds-select-container__title mp-acc-deleted');
+    var delLabel = el('label', 'ds-slide-toggle');
+    var delInner = el('span', 'ds-slide-toggle__row');
+    var delCb = document.createElement('input');
+    delCb.type = 'checkbox';
+    delCb.className = 'ds-slide-toggle__input';
+    delCb.setAttribute('aria-label', 'Показать удалённые');
+    delInner.appendChild(delCb);
+    delInner.appendChild(el('span', 'ds-slide-toggle__track'));
+    delInner.appendChild(el('span', 'ds-slide-toggle__title', 'Показать удалённые'));
+    delLabel.appendChild(delInner);
+    delRow.appendChild(delLabel);
+    pop.appendChild(delRow);
+    pop.appendChild(el('div', 'ds-divider'));
+    var list = el('div', 'ds-select-container__content mp-acc-list');
+    pop.appendChild(list);
+    function fillAccountList() {
+      list.innerHTML = '';
+      var query = q.value.trim().toLowerCase();
+      accountMenuItems(delCb.checked).forEach(function (it) {
+        if (query && it.label.toLowerCase().indexOf(query) === -1) return;
+        /* удалённый счёт — пункт Select в состоянии Disable (ds-select-item--disabled): серый,
+           не выбирается; показывается только с включённым тумблером «Показать удалённые» */
+        var opt = el('div', 'ds-select-item ds-select-item--false' + (it.deleted ? ' ds-select-item--disabled' : ''));
+        opt.setAttribute('role', 'option');
+        opt.setAttribute('tabindex', '-1');
+        if (it.deleted) opt.setAttribute('aria-disabled', 'true');
+        opt.setAttribute('aria-selected', it.key === account ? 'true' : 'false');
+        var c = el('div', 'ds-select-item__content');
+        c.appendChild(el('span', 'ds-select-item__label', it.label));
+        if (it.type) c.appendChild(el('span', 'ds-select-item__label-down', it.type));
+        opt.appendChild(c);
+        if (!it.deleted) opt.addEventListener('click', function () { form.setAttribute('aria-expanded', 'false'); showPostingsAll(it.key); });
+        list.appendChild(opt);
+      });
+    }
+    fillAccountList();
+    q.addEventListener('input', fillAccountList);
+    delCb.addEventListener('change', fillAccountList);
+    form.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = pop.hidden;
+      pop.hidden = !open;
+      form.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    form.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        pop.hidden = false;
+        form.setAttribute('aria-expanded', 'true');
+      } else if (e.key === 'Escape') {
+        pop.hidden = true;
+        form.setAttribute('aria-expanded', 'false');
+      }
+    });
+    anchor.appendChild(form);
+    anchor.appendChild(pop);
+    slot.appendChild(anchor);
+  }
   function renderPostingsBar() {
     var bar = document.getElementById('postingsBar');
-    if (!bar || !window.TableToolbar) return;
+    if (!bar || !window.DocumentsTableToolbar) return;
     var account = postingsAccount();
-    var actions = view.canDeletePostings
-      ? [{ key: 'add', label: 'Добавить', icon: { source: 'material', name: 'arrow_drop_down' }, iconPosition: 'right', style: 'neutral-text' }]
-      : [];
-    window.TableToolbar.render(bar, {
-      title: account ? 'Счёт: ' + account : '',
-      mode: 'default',
-      parts: { title: !!account, after: false, filters: false, chips: false, selection: false, actions: true },
-      actions: actions
+    /* полоса одна на всех входах в «Проводки по счёту» (из раздела, из документа, из ОПиУ):
+       профиль postings из molecules.documents.table-toolbar — «Счёт:», слот фильтров (Select XS)
+       и действие «Добавить» (меню «Начальный баланс» / «Ручная проводка») */
+    window.DocumentsTableToolbar.apply(bar, {
+      profile: 'postings',
+      parts: { title: !!account, filters: !!account }
     });
+    if (account) postingsAccountSelect(bar, account);
+  }
+  /* раскрытие меню полосы проводок: aria-expanded на кнопке — true, пока меню открыто */
+  function syncPostingsBarAria() {
+    var bar = document.getElementById('postingsBar');
+    if (!bar) return;
+    [['add-posting', 'addPostingMenu']].forEach(function (pair) {
+      var btn = bar.querySelector('[data-tt-action="' + pair[0] + '"]');
+      var host = document.getElementById(pair[1]);
+      if (!btn || !host) return;
+      var open = !!(window.Menu && window.Menu.isOpen && window.Menu.isOpen(host));
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+  function openAddPostingMenu(anchor) {
+    var host = document.getElementById('addPostingMenu');
+    if (!host || !window.Menu || !anchor) return;
+    if (window.Menu.isOpen && window.Menu.isOpen(host)) { window.Menu.close(host, 'toggle'); return; }
+    window.Menu.open(host, anchor, {
+      ariaLabel: 'Добавить проводку', align: 'end', closeOnSelect: true,
+      items: [
+        { key: 'balance', label: 'Начальный баланс' },
+        { key: 'manual', label: 'Ручная проводка' }
+      ]
+    });
+    anchor.setAttribute('aria-expanded', 'true');
+  }
+  /* счета для списка выбора: имя + тип счёта (как в iikoWeb «Счет: [счёт ▾]»); удалённые — по тумблеру */
+  function accountMenuItems(includeDeleted) {
+    var items = [];
+    (function walk(list) {
+      (list || []).forEach(function (n) {
+        if (n.kind === 'account' && (includeDeleted || !n.deleted)) {
+          var dup = items.some(function (i) { return i.key === n.name && i.deleted === !!n.deleted; });
+          if (!dup) items.push({ key: n.name, label: n.name, type: n.type || '', deleted: !!n.deleted });
+        }
+        if (n.children && n.children.length) walk(n.children);
+      });
+    })(ACCOUNTS);
+    return items;
   }
   /* «Итого: Дебет · Кредит · Разница» — molecules.documents.totals (Figma «Table total fix_План счетов») */
   function renderPostingsTotals(rows) {
@@ -1599,24 +2091,252 @@
     var debit = 0, credit = 0;
     rows.forEach(function (p) { debit += Number(p.debit) || 0; credit += Number(p.credit) || 0; });
     debit = round2(debit); credit = round2(credit);
+    var diff = round2(debit - credit);
     if (window.DocumentsTotals) window.DocumentsTotals.setItems(host, [
       { kind: 'head', text: 'Итого:' },
-      { kind: 'cell', id: 'debit', label: 'Дебет', value: fmtMoney(debit) },
-      { kind: 'cell', id: 'credit', label: 'Кредит', value: fmtMoney(credit) },
-      { kind: 'cell', id: 'diff', label: 'Разница', value: fmtMoney(round2(debit - credit)) }
+      { kind: 'cell', id: 'debit', label: 'Дебет', value: fmtMoney(debit), hint: 'Оборот по дебету за период: сумма всех проводок в дебет' },
+      { kind: 'cell', id: 'credit', label: 'Кредит', value: fmtMoney(credit), hint: 'Оборот по кредиту за период: сумма всех проводок в кредит' },
+      { kind: 'cell', id: 'diff', label: 'Разница', value: fmtMoney(diff),
+        hint: diff === 0 ? 'Дебет минус Кредит. 0,00 ₽ — проводки сбалансированы' : 'Дебет минус Кредит. Есть расхождение — проверьте проводки' }
     ]);
     document.body.classList.toggle('mp-pf-on', true);
   }
-  function renderPostings() {
-    var title = document.getElementById('postingsTitle');
+  /* ── экран «Счета и проводки» — план счетов (вход в проводки по счёту из раздела «Финансы») ── */
+  /* стрелка дерева — как в гайде Table_DS #tree: Button icon XS ДС (24 × 24, иконка 20) */
+  function accCaretButton(icon, label, onClick) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ds-btn-icon ds-btn-icon--xs ds-btn-icon--neutral ds-btn-icon--text mp-acc-caret';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
+    btn.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x">' +
+      '<span class="material-icons" aria-hidden="true">' + icon + '</span></span></span>';
+    btn.addEventListener('click', function (e) { e.stopPropagation(); onClick(); });
+    return btn;
+  }
+  /* иконка «Развернуть / Свернуть все» слева от названия столбца в шапке; сортировка по «Названию»
+     остаётся на самом заголовке (вложенных кнопок в шапке быть не должно) */
+  function accHeadToggle(head) {
+    var th = head.querySelector('.c-accname');
+    if (!th) return;
+    var anyOpen = accountsRows().some(function (r) { return r.hasKids && r.open; });
+    var btn = accCaretButton(anyOpen ? 'unfold_less' : 'unfold_more',
+      anyOpen ? 'Свернуть все строки' : 'Развернуть все строки', toggleAllAccounts);
+    btn.id = 'btnAccountsToggleAll';
+    btn.setAttribute('data-acc-toggleall', '1');
+    th.insertBefore(btn, th.firstChild);
+  }
+  function accNameHeadSort(th, col) {
+    th.removeAttribute('role');
+    th.removeAttribute('tabindex');
+    th.removeAttribute('aria-label');
+    var ec = th.querySelector('.ds-element-cell');
+    if (!ec) return;
+    ec.setAttribute('role', 'button');
+    ec.setAttribute('tabindex', '0');
+    ec.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
+    var sort = th.getAttribute('aria-sort');
+    if (sort) ec.setAttribute('aria-sort', sort);
+    ec.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleAccountsSort(col.key); }
+    });
+  }
+  function accountCell(row, col) {
+    var n = row.node;
+    var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
+    td.setAttribute('data-acc-col', col.key);
+    var box = el('div', 'ds-table-content-cell__element');
+    if (col.key === 'name') {
+      /* ячейка дерева — стрелка и иконка в «Группе иконок» (ds-element-cell.ds-element-cell--icon-group,
+         зазор 8 как у компонента); шаг вложенности 32 = стрелка 24 + зазор 8 — иконка вложенной
+         строки встаёт ровно под иконкой папки родителя */
+      var ig = el('div', 'ds-element-cell ds-element-cell--icon-group');
+      ig.style.paddingLeft = (row.depth * 32) + 'px';
+      if (row.hasKids) {
+        var tg = accCaretButton(row.open ? 'keyboard_arrow_down' : 'keyboard_arrow_right',
+          (row.open ? 'Свернуть «' : 'Развернуть «') + n.name + '»',
+          function () { toggleAccountNode(n.id); });
+        tg.setAttribute('aria-expanded', row.open ? 'true' : 'false');
+        tg.setAttribute('data-acc-toggle', n.id);
+        ig.appendChild(tg);
+      } else if (n.kind === 'group') {
+        /* папка без вложенных: место стрелки сохраняется — иконка группы стоит там же, где у групп со стрелкой */
+        var sp = el('span', 'mp-acc-chevron-spacer');
+        sp.setAttribute('aria-hidden', 'true');
+        ig.appendChild(sp);
+      }
+      var ic = el('span', 'ds-icon-size ds-icon-size--5x mp-acc-ico');
+      var ico = el('span', 'material-icons', n.kind === 'group' ? 'folder' : 'article');
+      ico.setAttribute('aria-hidden', 'true');
+      ic.appendChild(ico);
+      ig.appendChild(ic);
+      box.appendChild(ig);
+      var txt = el('div', 'ds-element-cell ds-element-cell--text-ui');
+      var ui = el('div', 'ds-text-ui');
+      var content = el('div', 'ds-text-ui__content');
+      content.appendChild(el('span', 'ds-text-ui__list-item mp-acc-label', n.name));
+      ui.appendChild(content);
+      txt.appendChild(ui);
+      box.appendChild(txt);
+      if (n.kind === 'account' && !n.deleted) {
+        /* «Проводки по счету» — Button icon ДС (open_in_new, как в iikoWeb и Figma) */
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ds-btn-icon ds-btn-icon--s ds-btn-icon--accent ds-btn-icon--text mp-acc-open';
+        btn.setAttribute('data-acc-open', n.id);
+        btn.setAttribute('aria-label', 'Проводки по счету');
+        btn.setAttribute('title', 'Проводки по счету');
+        btn.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--4x">' +
+          '<span class="material-icons" aria-hidden="true">open_in_new</span></span></span>';
+        btn.addEventListener('click', function (e) { e.stopPropagation(); showPostingsAll(n.name); });
+        box.appendChild(btn);
+      }
+    } else if (col.key === 'balance') {
+      box.appendChild(el('span', 'ds-table-content-cell__label', fmtMoney(n.balance || 0)));
+    } else {
+      var v = n[col.key];
+      var text = (v === undefined || v === null || v === '') ? '' : String(v);
+      if (text) {
+        var cellLabel = el('span', 'ds-table-content-cell__label', text);
+        if (text.length > 14) cellLabel.setAttribute('title', text);
+        box.appendChild(cellLabel);
+      }
+    }
+    td.appendChild(box);
+    return td;
+  }
+  /* полоса над таблицей плана счетов — molecules.base.table-toolbar (Title actions table по Figma
+     4729:17439): заголовок «Счета и проводки» + слот «После заголовка»: Divider и Slide toggle
+     «Показывать удалённые» (как тумблеры в таблицах ДС) */
+  var accountsBarDivider = null, accountsBarToggle = null;
+  function renderAccountsBar() {
+    var bar = document.getElementById('accountsBar');
+    if (!bar || !window.TableToolbar) return;
+    if (!accountsBarToggle) {
+      accountsBarDivider = el('span', 'ds-divider tha__divider');
+      accountsBarToggle = el('label', 'ds-slide-toggle tha__toggle');
+      accountsBarToggle.innerHTML = '<span class="ds-slide-toggle__row">' +
+        '<input class="ds-slide-toggle__input" type="checkbox" id="accountsShowDeleted">' +
+        '<span class="ds-slide-toggle__track"></span>' +
+        '<span class="ds-slide-toggle__title">Показывать удалённые</span></span>';
+      var inp = accountsBarToggle.querySelector('#accountsShowDeleted');
+      inp.addEventListener('change', function () {
+        view.accountsShowDeleted = inp.checked;
+        if (view.accountsShowDeleted) view.accountsOpen.cap = true;
+        if (view.screen === 'accounts') renderAccounts();
+      });
+    }
+    var inpNow = accountsBarToggle.querySelector('#accountsShowDeleted');
+    if (inpNow) inpNow.checked = !!view.accountsShowDeleted;
+    if (window.DocumentsTableToolbar) {
+      window.DocumentsTableToolbar.apply(bar, {
+        profile: 'accounts',
+        title: 'Счета и проводки',
+        parts: { title: true, after: true, filters: false, chips: false, selection: false, actions: false }
+      });
+      /* тумблер «Показывать удалённые» — в слот «После заголовка» (узлы, не строки: слот принимает DOM) */
+      var afterSlot = bar.querySelector('[data-tt-slot="afterTitle"]');
+      if (afterSlot) {
+        afterSlot.innerHTML = '';
+        afterSlot.appendChild(accountsBarDivider);
+        afterSlot.appendChild(accountsBarToggle);
+      }
+    }
+  }
+  /* шапка экрана «Счета» — molecules.documents.header-content (та же шапка, что у журнала «Документы»
+     и проводок): режим mode: 'accounts' из config.js продукта — H1, поиск, «Скачать», «Настроить справочник» */
+  function renderAccountsHeader() {
+    var host = document.getElementById('accountsHeader');
+    if (!host || !window.DocumentsHeaderContent) return;
+    if (host.getAttribute('data-hc-rendered') === '1') return;
+    window.DocumentsHeaderContent.apply(host, { mode: 'accounts', title: 'Счета' });
+  }
+  function renderAccountsTable() {
+    var head = document.getElementById('ahead');
+    var body = document.getElementById('abody');
+    if (!head || !body) return;
+    head.innerHTML = '';
+    body.innerHTML = '';
+    ACC_COLS.forEach(function (col) { head.appendChild(sortHeaderCell(col, view.accountsSort, toggleAccountsSort)); });
+    var thName = head.querySelector('.c-accname');
+    if (thName) accNameHeadSort(thName, ACC_COLS[0]);
+    accHeadToggle(head);
+    var rows = accountsRows();
+    if (!rows.length) {
+      var qNow = String(view.accountsQuery || '').trim();
+      tableEmptyState(body, 'empty-search.svg',
+        qNow && !view.accountsShowDeleted && accDeletedMatches(qNow)
+          ? 'Подходящие счета есть среди удалённых — включите «Показывать удалённые»'
+          : 'Ничего не найдено — проверьте запрос: поиск идёт по названию, коду и типу счёта');
+      return;
+    }
+    rows.forEach(function (r, i) {
+      var row = el('div', 'ds-table-content-row mp-acc-row' + (i === rows.length - 1 ? ' is-last' : '') +
+        (r.node.deleted ? ' mp-acc-row--deleted' : ''));
+      row.setAttribute('data-acc-row', r.node.id);
+      row.setAttribute('data-acc-kind', r.node.kind);
+      row.setAttribute('data-acc-depth', String(r.depth));
+      ACC_COLS.forEach(function (col) { row.appendChild(accountCell(r, col)); });
+      body.appendChild(row);
+    });
+  }
+  function renderAccounts() {
+    renderAccountsHeader();
+    renderAccountsBar();
+    renderAccountsTable();
+  }
+
+  /* верхняя подпись шапки — тип и номер документа, проводки которого открыты (заказчик 27.12.2026:
+     «нужно выделить тип, что это за документ для полной ясности»); из ОПиУ документа нет — подписи нет */
+  function postingsDocLabel() {
+    var f = view.filter;
+    if (!f || f.mode === 'account' || f.mode === 'all') return '';
+    var doc = DOCS[f.docKey || view.docKey];
+    return doc ? (doc.typeLabel + ' № ' + doc.number) : '';
+  }
+  /* шапка «Проводок по счёту» — molecules.documents.header-content (та же шапка, что у журнала и
+     карточки): режим mode: 'postings' из config.js продукта; подпись-ссылка «Тип № документа» над
+     заголовком — из Label up шапки, клик возвращает в карточку документа */
+  function renderPostingsHeader() {
+    var host = document.getElementById('postingsHeader');
+    if (!host || !window.DocumentsHeaderContent) return;
     var account = postingsAccount();
-    if (title) title.textContent = account ? 'Проводки по счёту: ' + account : 'Проводки по счёту';
-    renderPostingsBar();
-    buildFilterChips();
+    var title = account ? 'Проводки по счёту: ' + account : 'Проводки по счёту';
+    var subtitle = postingsDocLabel();
+    window.DocumentsHeaderContent.apply(host, {
+      mode: 'postings', title: title, subtitle: subtitle,
+      disabledActions: draftCanSave() ? [] : ['postingsSave']
+    });
+    var sub = host.querySelector('.hc__subtitle');
+    if (sub && subtitle) {
+      sub.classList.add('is-link');
+      sub.setAttribute('role', 'link');
+      sub.setAttribute('tabindex', '0');
+      sub.setAttribute('aria-label', 'Открыть документ ' + subtitle);
+      sub.setAttribute('title', 'Открыть документ');
+      var openDoc = function () {
+        var f = view.filter;
+        if (f && f.mode !== 'account' && f.docKey) openCardFromPostings(f.docKey);
+      };
+      sub.addEventListener('click', openDoc);
+      sub.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDoc(); }
+      });
+    }
+  }
+  /* таблица проводок без перерисовки шапки — поиск и правка строк не сбрасывают поле поиска */
+  function renderPostingsTable() {
     buildPostingsHead();
     var rows = patSortRows('ptbl', computeRows());
     buildPostingsBody(rows);
     renderPostingsTotals(rows);
+    updatePostingsSaveState();
+  }
+  function renderPostings() {
+    renderPostingsHeader();
+    renderPostingsBar();
+    updatePostingsFilterBadge();
+    renderPostingsTable();
   }
 
   /* ── навигация между экранами ───────────────────────────────────────────── */
@@ -1624,21 +2344,53 @@
     var list = document.getElementById('pageList');
     var card = document.getElementById('pageCard');
     var post = document.getElementById('pagePostings');
+    var accs = document.getElementById('pageAccounts');
     var isList = view.screen === 'list';
     var isPost = view.screen === 'postings';
+    var isAccs = view.screen === 'accounts';
+    if (accs) accs.hidden = !isAccs;
     if (list) list.hidden = !isList;
-    if (card) card.hidden = isList || isPost;
+    if (card) card.hidden = isList || isPost || isAccs;
     if (post) post.hidden = !isPost;
     if (isList) renderList();
     else if (isPost) renderPostings();
+    else if (isAccs) renderAccounts();
     else renderCard();
     syncFooters();
     syncPanelTop();
+  }
+  /* главная раздела «Счета и проводки» — план счетов (раздел «Финансы») */
+  function showAccounts() {
+    closePostingDialog('state');
+    hideSnack();
+    view.screen = 'accounts';
+    view.draft = null;
+    view.docQuery = '';
+    closePostingsSearch();
+    closeFilters();
+    closeListFilters();
+    render();
+  }
+  /* «Проводки по счёту» из раздела: все проводки счёта без отбора по документу (WebE Account transactions);
+     это тот же экран проводок — удаление ручных проводок и проводок оплаты работает и здесь */
+  function showPostingsAll(account) {
+    closePostingDialog('state');
+    hideSnack();
+    view.screen = 'postings';
+    view.canDeletePostings = true;
+    view.draft = null;
+    view.filter = { mode: 'all', account: account };
+    postingFilter = {};
+    closePostingsSearch();
+    closeFilters();
+    closeListFilters();
+    render();
   }
   function showList() {
     closePostingDialog('state');
     hideSnack();
     view.screen = 'list';
+    view.draft = null;
     view.docQuery = '';
     closeFilters();
     closeListFilters();
@@ -1663,8 +2415,10 @@
     view.screen = 'postings';
     view.docKey = docKey;
     view.canDeletePostings = opts.canDelete !== false;
+    view.draft = null;
     view.filter = { docKey: docKey, type: true, number: true };
     postingFilter = {};
+    closePostingsSearch();
     closeFilters();
     closeListFilters();
     render();
@@ -1676,8 +2430,10 @@
     hideSnack();
     view.screen = 'postings';
     view.canDeletePostings = false;
+    view.draft = null;
     view.filter = { mode: 'account', account: true, period: true, restaurant: true };
     postingFilter = {};
+    closePostingsSearch();
     closeFilters();
     closeListFilters();
     render();
@@ -1712,9 +2468,18 @@
     { key: 'cancel', label: 'Отмена', style: 'neutral-outlined', elId: 'btnPostingDlgCancel', close: false },
     { key: 'delete', label: 'Удалить', style: 'negative-filled', primary: true, elId: 'btnPostingDlgConfirm', close: false }
   ];
+  /* окно подтверждения: у проводки оплаты — свой заголовок и текст про неоплаченный документ,
+     у ручной проводки и начального баланса — общий заголовок «Удалить проводку?» */
+  function postingDialogTitle(p) {
+    return p && canDeletePosting(p) && !isPaymentType(p.type) ? 'Удалить проводку?' : DIALOG_POSTING_TITLE;
+  }
   function postingDialogText(p) {
     var type = p && p.type ? p.type : 'Оплата накладной';
     var date = p && p.accDate ? p.accDate : '20.12.2026';
+    if (!isPaymentType(type)) {
+      return 'Проводка "' + type + '" от ' + date + ' будет удалена. Восстановить удалённую проводку нельзя — ' +
+        'её можно только создать заново.';
+    }
     return 'Проводка "' + type + '" от ' + date + ' будет удалена. Документ снова будет считаться неоплаченным, ' +
       'и его можно будет изменить или удалить. Восстановить удалённую проводку нельзя — её можно только создать заново.';
   }
@@ -1741,7 +2506,7 @@
     if (!host || !window.DocumentsAlertDialog) return;
     view.pendingPosting = p || null;
     window.DocumentsAlertDialog.apply(host, {
-      profile: 'delete-position', title: DIALOG_POSTING_TITLE,
+      profile: 'delete-position', title: postingDialogTitle(view.pendingPosting),
       description: postingDialogText(view.pendingPosting), actions: DIALOG_POSTING_ACTIONS
     });
     window.DocumentsAlertDialog.open(host);
@@ -1925,6 +2690,10 @@
     if (STORY[id] || id === 'story') { startStory(STORY[id] ? id : STORY_DEFAULT); return; }
     if (id === 'list') {
       showList();
+    } else if (id === 'accounts') {
+      showAccounts();
+    } else if (id === 'allpostings') {
+      showPostingsAll('Задолженность перед поставщиками');
     } else if (id === 'docmenu') {
       showCard('rn', true);
       openHeaderMenu();
@@ -1977,8 +2746,8 @@
           run: function () { storyClick('#ptbody [data-posting-del="pn|Оплата накладной|20.12.2026"]'); } },
         { ms: 3200, cue: '«Удалить» → проводка удалена, остаток пересчитан, снекбар',
           run: function () { storyClick('#btnPostingDlgConfirm'); } },
-        { ms: 3000, cue: 'Обратный мост: клик по «Номеру» → карточка документа',
-          run: function () { storyClick('#ptbody [data-postings-number="510108"]'); } }
+        { ms: 3000, cue: 'Обратный мост: клик по подписи «Приходная накладная № 510108» → карточка документа',
+          run: function () { storyClick('#postingsHeader .hc__subtitle'); } }
       ]
     },
     'story-rn': {
@@ -2005,7 +2774,7 @@
       goal: 'понять, почему большая сумма в статье ОПиУ',
       steps: [
         /* PB-8682: отчёт ОПиУ — чужой раздел (в прототипе не рисуется), экран начинается с проводок по счёту */
-        { ms: 3000, cue: 'Проводки по счёту из ОПиУ — чипсы счёта, периода, ресторана',
+        { ms: 3000, cue: 'Проводки по счёту из ОПиУ — счёт, период и ресторан из отчёта',
           run: function () { applyState('opiu', true); } },
         { ms: 3000, cue: 'Клик по «Номеру» проводки → карточка документа',
           run: function () { storyClick('#ptbody [data-postings-number="510108"]'); } }
@@ -2289,8 +3058,78 @@
       switchTab(e.detail && e.detail.id);
     });
   }
-  var btnFilters = document.getElementById('btnOpenFilters');
-  if (btnFilters) btnFilters.addEventListener('click', function () { openFilters(); });
+  /* шапка экрана «Проводки по счёту» — molecules.documents.header-content: стрелка «Назад»,
+     «Фильтры», «Сохранить» и поиск приходят событиями блока (documents-header-action / header-content-search) */
+  var postingsHeaderHost = document.getElementById('postingsHeader');
+  if (postingsHeaderHost) {
+    postingsHeaderHost.addEventListener('documents-header-action', function (e) {
+      var act = e.detail && e.detail.action;
+      if (act === 'back') {
+        var f = view.filter;
+        if (f && f.docKey) openCardFromPostings(f.docKey);
+        else showAccounts();
+      } else if (act === 'postingsFilters') {
+        openFilters();
+      } else if (act === 'postingsSave') {
+        saveDraft();
+      }
+    });
+    postingsHeaderHost.addEventListener('header-content-search', function (e) {
+      var d = e.detail || {};
+      if (d.state !== 'input' && d.state !== 'open') return;
+      var v = d.value || '';
+      if (v === view.postingsQuery) return;
+      view.postingsQuery = v;
+      if (view.screen === 'postings') renderPostingsTable();
+    });
+  }
+  /* «+ Проводка» и «Изменить счёт» в полосе проводок — события molecules.documents.table-toolbar */
+  var postingsBarHost = document.getElementById('postingsBar');
+  if (postingsBarHost) {
+    postingsBarHost.addEventListener('documents-toolbar-action', function (e) {
+      var act = e.detail && e.detail.action;
+      var anchor = postingsBarHost.querySelector('[data-tt-action="' + act + '"]');
+      if (act === 'add-posting') openAddPostingMenu(anchor);
+    });
+  }
+  var addPostingMenuHost = document.getElementById('addPostingMenu');
+  if (addPostingMenuHost) {
+    addPostingMenuHost.addEventListener('menu-select', function (e) {
+      var key = e.detail && e.detail.key;
+      if (key === 'balance' || key === 'manual') draftStart(key);
+    });
+  }
+  var postingCellMenuHost = document.getElementById('postingCellMenu');
+  if (postingCellMenuHost) {
+    postingCellMenuHost.addEventListener('menu-select', function (e) {
+      if (!view.draft || !draftCellTarget) return;
+      var v = (e.detail && e.detail.key) || '';
+      view.draft[draftCellTarget.key] = v;
+      if (draftCellTarget.lbl) draftCellTarget.lbl.textContent = v || '—';
+      if (draftCellTarget.td) draftCellTarget.td.setAttribute('aria-expanded', 'false');
+      draftCellTarget = null;
+    });
+  }
+
+  /* шапка экрана «Счета и проводки» (план счетов) — molecules.documents.header-content: поиск,
+     «Скачать» и «Настроить справочник» приходят событиями блока, как у журнала и проводок */
+  var accountsHeaderHost = document.getElementById('accountsHeader');
+  if (accountsHeaderHost) {
+    accountsHeaderHost.addEventListener('documents-header-action', function (e) {
+      var act = e.detail && e.detail.action;
+      if (act === 'accountsDownload') showSnack('Файл со справочником счетов сформирован', false);
+      else if (act === 'accountsSetup') showSnack('Справочник счетов настраивается в разделе «Настройки» — экран в прототипе не показан', false);
+    });
+    accountsHeaderHost.addEventListener('header-content-search', function (e) {
+      var d = e.detail || {};
+      if (d.state !== 'input' && d.state !== 'open') return;
+      var v = d.value || '';
+      if (v === view.accountsQuery) return;
+      view.accountsQuery = v;
+      view.accountsSearchClosed = {};
+      if (view.screen === 'accounts') renderAccountsTable();
+    });
+  }
 
   var listHeaderHost = document.getElementById('listHeader');
   if (listHeaderHost) {
@@ -2300,7 +3139,10 @@
       else if (a === 'filters') openListFilters();
     });
     listHeaderHost.addEventListener('header-content-search', function (e) {
-      view.listQuery = (e.detail && (e.detail.value || '')) || '';
+      var v = (e.detail && (e.detail.value || '')) || '';
+      /* событие приходит и на открытие поля с прежним значением — реагируем только на смену запроса */
+      if (v === view.listQuery) return;
+      view.listQuery = v;
       view.selected = {};
       renderListTable();
     });
@@ -2402,11 +3244,23 @@
 
   document.addEventListener('click', function (e) {
     if (e.target.closest && e.target.closest('.frame')) storyPauseOnUser(e);
+    if (!(e.target.closest && e.target.closest('.mp-acc-anchor'))) {
+      Array.prototype.forEach.call(document.querySelectorAll('.mp-acc-pop'), function (p) {
+        if (p.hidden) return;
+        p.hidden = true;
+        var f = p.parentNode && p.parentNode.querySelector('.mp-acc-select');
+        if (f) f.setAttribute('aria-expanded', 'false');
+      });
+    }
+    setTimeout(syncPostingsBarAria, 0);
   });
+  document.addEventListener('keydown', function () { setTimeout(syncPostingsBarAria, 0); });
   var postingsTbl = document.getElementById('ptbl');
   if (postingsTbl) postingsTbl.addEventListener('scroll', syncPostingsSticky);
   var listTbl = document.getElementById('ltbl');
   if (listTbl) listTbl.addEventListener('scroll', syncListSticky);
+  var goodsTblEl = document.getElementById('goodsTbl');
+  if (goodsTblEl) goodsTblEl.addEventListener('scroll', syncProductsSticky);
   document.addEventListener('keydown', function (e) {
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target && e.target.classList && e.target.classList.contains('mp-rail__item')) {
       var railItems = [].slice.call(document.querySelectorAll('.mp-rail__item'));
@@ -2434,6 +3288,7 @@
     window.addEventListener('resize', syncPanelTop);
     window.addEventListener('resize', syncPostingsSticky);
     window.addEventListener('resize', syncListSticky);
+    window.addEventListener('resize', syncProductsSticky);
     window.addEventListener('load', syncPanelTop);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncPanelTop);
   }

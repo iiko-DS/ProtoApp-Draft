@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -10,11 +10,12 @@
   Полный путь заказчика: список документов → полная карточка документа → проводки документа →
   удаление проводки оплаты → обратно в карточку по клику на «Номер» проводки; отдельно — проводки
   по счёту из ОПиУ.
-  Состояния (?state=): list (список, по умолчанию), doc (ПН 510108), docmenu (РН 510057, тип-исключение),
-  postings (проводки ПН, иконки удаления у проводок оплаты), delconfirm (диалог «Удалить проводку
-  оплаты?»), afterdelete (после удаления — остаток пересчитан, снекбар), nodel (нет права на удаление),
-  opiu (проводки по счёту из ОПиУ), empty (документ без проводок), norights (нет права на проводки),
-  story (прогон 10 сценариев).
+  Состояния (?state=): accounts (главная раздела «Счета и проводки» — план счетов), list (список, по умолчанию),
+  doc (ПН 510108), docmenu (РН 510057, тип-исключение),
+  postings (проводки ПН, иконки удаления у проводок оплаты), allpostings (все проводки счёта — вход из раздела),
+  delconfirm (диалог «Удалить проводку оплаты?»), afterdelete (после удаления — остаток пересчитан, снекбар),
+  nodel (нет права на удаление), opiu (проводки по счёту из ОПиУ), empty (документ без проводок),
+  norights (нет права на проводки), story (прогон 10 сценариев).
   Каркас (шапка приложения, левое меню, плашка ревью) — Design-System/connect.js.
   DSBlocks (data-blocks):
     molecules.base.page-grid — сетка страницы (поля документов 16/24, шаг 12, перед таблицей 8 (база page-grid: 20/30/24, шаг 16));
@@ -101,6 +102,9 @@
 
   /* ── таблица (Table ДС): журнал, «Продукты», проводки ──────────────────── */
   .mp-tbl { position: relative; overflow-x: auto; overflow-y: hidden; min-width: 0; }
+  /* зазор между таблицей и её полосой прокрутки — 8, как в остальных разделах ДС
+     (заказчик 16.12.2026: «скрол сильно прилеплен к таблице, такого не должно быть») */
+  .mp-tbl { padding-bottom: var(--ds-space-2x, 8px); }
   .mp-tbl .ds-table-header-row,
   .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
   .mp-tbl .ds-table-content-cell { align-items: flex-start; }
@@ -195,22 +199,106 @@
   .mp-filter-chips { flex-wrap: wrap; }
 
   /* колонки табличной части «Продукты» — состав из ТЗ v3 (6 колонок) */
-  #goodsTbl .c-gname { flex: 1 1 240px; width: 240px; min-width: 240px; }
-  #goodsTbl .c-gcode { flex: 0 0 126px; width: 126px; min-width: 126px; }
-  #goodsTbl .c-gqty { flex: 0 0 120px; width: 120px; min-width: 120px; }
-  #goodsTbl .c-gunit { flex: 0 0 92px; width: 92px; min-width: 92px; }
-  #goodsTbl .c-gprice { flex: 0 0 116px; width: 116px; min-width: 116px; }
-  #goodsTbl .c-gsum { flex: 0 0 148px; width: 148px; min-width: 148px; }
+  /* «Продукты» — 17 колонок по демке (как в «Расходной накладной»): ширины оттуда же */
+  #goodsTbl .c-gnum { flex: 0 0 48px; width: 48px; min-width: 48px; }
+  /* колонка «№» — номер строки всегда по центру: и в шапке, и в ячейках (остальные числовые — по правому краю) */
+  #goodsTbl .c-gnum { justify-content: center; }
+  #goodsTbl .ds-table-content-cell.c-gnum .ds-table-content-cell__element { justify-content: center; }
+  #goodsTbl .c-gname { flex: 1 1 220px; width: 220px; min-width: 220px; }
+  #goodsTbl .c-gcode { flex: 0 0 116px; width: 116px; min-width: 116px; }
+  #goodsTbl .c-gsize { flex: 0 0 108px; width: 108px; min-width: 108px; }
+  #goodsTbl .c-gpack { flex: 0 0 116px; width: 116px; min-width: 116px; }
+  #goodsTbl .c-gqty { flex: 0 0 208px; width: 208px; min-width: 208px; }
+  #goodsTbl .c-gbase { flex: 0 0 188px; width: 188px; min-width: 188px; }
+  #goodsTbl .c-gqtybase { flex: 0 0 212px; width: 212px; min-width: 212px; }
+  #goodsTbl .c-gwh { flex: 0 0 170px; width: 170px; min-width: 170px; }
+  #goodsTbl .c-gprice { flex: 0 0 208px; width: 208px; min-width: 208px; }
+  #goodsTbl .c-gvat { flex: 0 0 144px; width: 144px; min-width: 144px; }
+  #goodsTbl .c-gnet { flex: 0 0 168px; width: 168px; min-width: 168px; }
+  #goodsTbl .c-gvatsum { flex: 0 0 140px; width: 140px; min-width: 140px; }
+  #goodsTbl .c-gtotal { flex: 0 0 152px; width: 152px; min-width: 152px; }
+  #goodsTbl .c-gratio { flex: 0 0 228px; width: 228px; min-width: 228px; }
+  #goodsTbl .c-gcost { flex: 0 0 192px; width: 192px; min-width: 192px; }
+  #goodsTbl .c-gcosttotal { flex: 0 0 216px; width: 216px; min-width: 216px; }
+  /* колонка действий таблицы «Продукты» закреплена справа при горизонтальной прокрутке — как в журнале */
+  #goodsTbl.is-sticky-actions .ds-table-header-cell.c-actions,
+  #goodsTbl.is-sticky-actions .ds-table-content-cell.c-actions { position: sticky; right: 0; }
+  #goodsTbl.is-sticky-actions .ds-table-header-row { overflow: visible; }
+  #goodsTbl.is-sticky-actions .ds-table-header-cell.c-actions { z-index: 4; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); border-top-right-radius: var(--ds-table-row-header-border-radius-top-right, 8px); }
+  #goodsTbl.is-sticky-actions .ds-table-content-cell.c-actions { z-index: 2; background: var(--ds-color-table-row-content-default-background, #ffffff); }
+  #goodsTbl.is-sticky-actions .ds-table-content-row:hover .ds-table-content-cell.c-actions { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
+  #goodsTbl.is-sticky-actions.is-xr .ds-table-header-cell.c-actions,
+  #goodsTbl.is-sticky-actions.is-xr .ds-table-content-cell.c-actions { box-shadow: -2px 0 0 var(--ds-color-stroke-default, #e0e0e0); }
 
   /* ── экран «Проводки документа» ─────────────────────────────────────────── */
   .mp-ph { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-4x, 16px); min-height: 36px; }
-  .mp-ph__title { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
-  .mp-h1 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mp-ph__actions { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); flex: none; }
+  .mp-ph__title { display: flex; flex-direction: row; align-items: center; gap: var(--ds-space-2x, 8px); min-width: 0; }
+  .mp-ph__titles { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .mp-h1 { margin: 0; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* верхняя подпись — Text UI Label up ДС: тип и номер документа, проводки которого открыты;
+     в режиме документа это ссылка обратно в карточку (Text UI Link: Accent, без подчёркивания) */
+  .mp-ph__context { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mp-ph__context[hidden] { display: none; }
+  .mp-ph__context.is-link { color: var(--ds-color-text-accent, #448aff); cursor: pointer; }
+  .mp-ph__context.is-link:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 2px; }
 
-  /* отбор по документу: чипсы ДС (Chips S Filled) + «Сбросить» */
-  .mp-filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-space-2x, 8px); }
-  .mp-filter-row[hidden] { display: none !important; }
+  /* ── экран «Счета и проводки» (раздел «Финансы») — план счетов ───────────────
+     полоса над таблицей — molecules.base.table-toolbar (.tha): отступы до неё и до таблицы даёт
+     molecules.base.page-grid (шаг страницы и «полоса → таблица 8»), своих margin у полосы нет */
+  #atbl .c-accname { flex: 1 1 320px; width: 320px; min-width: 320px; }
+  /* дерево счетов — по гайду Table_DS (#tree): структура и отступы только из ДС
+     (ds-element-cell--text-ui > ds-text-ui > ds-text-ui__element-left + ds-text-ui__content),
+     отступ уровня — padding-left на ds-text-ui__element-left (28 px) */
+  #atbl .ds-table-header-cell.c-accname,
+  #atbl .ds-table-content-cell.c-accname { padding-left: var(--ds-space-3x, 12px); }
+  /* иконка «Развернуть/Свернуть все» — вплотную слева от «Название», зазор 8 */
+  #atbl .ds-table-header-cell.c-accname { gap: 0; }
+  #atbl .ds-table-header-cell.c-accname .ds-element-cell { margin-left: var(--ds-space-2x, 8px); }
+  #atbl .c-acccode { flex: 0 0 96px; width: 96px; min-width: 96px; }
+  #atbl .c-acctype { flex: 1 1 240px; width: 240px; min-width: 240px; }
+  #atbl .c-accbal { flex: 0 0 120px; width: 120px; min-width: 120px; }
+  #atbl .ds-table-content-cell__element { flex: 1 1 auto; min-width: 0; gap: var(--ds-space-2x, 8px); align-items: center; }
+  #atbl .ds-table-content-cell__label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* «Группа иконок» Table_DS: стрелка Button icon XS + иконка — в одном блоке с зазором 8;
+     сами иконки прежние — размер 20 и цвет Icon/Primary-light */
+  #atbl .ds-element-cell { min-width: 0; max-width: 100%; }
+  #atbl .ds-element-cell--icon-group { gap: var(--ds-space-2x, 8px); flex: none; align-items: center; }
+  #atbl .ds-icon-size { flex: none; }
+  .mp-acc-ico { color: var(--ds-color-icon-primary-light, #9e9e9e); flex: none; display: inline-flex; }
+  #atbl .ds-text-ui { min-height: 0; min-width: 0; max-width: 100%; }
+  #atbl .ds-text-ui__content { min-width: 0; overflow: hidden; }
+  #atbl .ds-text-ui__list-item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #atbl .mp-acc-caret { flex: none; }
+  #atbl .mp-acc-chevron-spacer { width: 24px; flex: none; }
+  #atbl .mp-acc-open { flex: none; }
+  /* удалённый счёт (переключатель «Показывать удалённые») — серый зачёркнутый, как в Figma */
+  .mp-acc-row--deleted .mp-acc-label,
+  .mp-acc-row--deleted .ds-table-content-cell__label { text-decoration: line-through; color: var(--ds-color-text-disabled, #9e9e9e); }
+  .mp-acc-row--deleted .mp-acc-ico,
+  .mp-acc-row--deleted .mp-acc-open { color: var(--ds-color-text-disabled, #9e9e9e); }
+  /* иконка «Проводки по счету» — акцентная (Figma: синяя open_in_new у строки счёта) */
+  .mp-acc-open { color: var(--ds-color-button-icon-accent-text-icon-color, #448aff); }
+  /* выбор счёта в полосе проводок — Select form XS (Select_DS) + Select container (список счетов);
+     зазор «Счёт:» → поле — 8 px (padding рамки XS): gap полосы 0, как в эталоне «Проводки по счёту» */
+  #postingsBar .tha__left { gap: 0; }
+  .mp-acc-anchor { position: relative; display: inline-flex; min-width: 0; }
+  .mp-acc-select { width: 100%; cursor: pointer; }
+  .mp-acc-select .ds-input { width: 100%; }
+  .mp-acc-select .ds-input__content { flex: 1 1 auto; }
+  .mp-acc-select .ds-input__field { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mp-acc-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 60; width: 320px; min-height: 0; max-height: 420px; }
+  .mp-acc-pop[hidden] { display: none; }
+  .mp-acc-q { width: 100%; min-width: 0; }
+  .mp-acc-pop .ds-select-container__search .ds-search { width: 100%; }
+  .mp-acc-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .mp-acc-pop .ds-select-item { width: 100%; cursor: pointer; }
+  .mp-acc-pop .ds-select-item__label { white-space: normal; }
+  .mp-acc-deleted .ds-slide-toggle { width: 100%; }
+  .mp-ph__actions { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); flex: none; }
+  /* Бейдж-счётчик на кнопке фильтра — Badge ДС в правом верхнем углу кнопки (как mat-badge в iikoWeb) */
+  #btnOpenFilters { position: relative; }
+  .filter-dot { position: absolute; top: -2px; right: -2px; }
+  .filter-dot[hidden] { display: none; }
 
   /* ширины колонок проводок — из Figma «Финансы» 1:1 (ТЗ v3: 14 колонок, сумма 2012 px →
      горизонтальный скролл внутри таблицы) */
@@ -241,11 +329,39 @@
   #ptbl.is-sticky-del.is-xr .ds-table-header-cell.c-pdel,
   #ptbl.is-sticky-del.is-xr .ds-table-content-cell.c-pdel { box-shadow: -2px 0 0 var(--ds-color-stroke-default, #e0e0e0); }
 
-  /* пустое состояние таблицы: одна ячейка на всю ширину полосы */
-  .mp-tbl .mp-empty-cell { flex: 1 1 auto; width: auto; min-width: 100%; }
-  .mp-empty-box { display: flex; flex-direction: column; gap: var(--ds-space-1x, 4px); align-items: flex-start; }
-  .mp-empty-title { font-weight: var(--ds-typography-font-weight-medium, 500); }
-  .mp-empty-text { color: var(--ds-color-text-secondary, #616161); white-space: normal; }
+  /* пустое состояние — вне таблицы (единый канон раздела): таблица показывает только шапку со своим
+     горизонтальным скроллом, ниже — иллюстрация 194×120 и один текст по центру видимой части,
+     поля 48/16/48 и шаг 24 (заказчик 28.12.2026: «иконка не является частью контента таблицы») */
+  .mp-empty-host { display: none; }
+  .mp-tbl:not(:has(.ds-table-content-row)) + .mp-empty-host { display: block; }
+  .mp-empty-state { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-6x, 24px);
+    padding: calc(var(--ds-space-6x, 24px) * 2) var(--ds-space-4x, 16px); box-sizing: border-box; }
+  .mp-empty-state__pic { width: 194px; height: 120px; display: block; }
+  .mp-empty-state__text { max-width: min(720px, 100%); text-align: center; font: var(--ds-font-body-m-16-normal-regular);
+    color: var(--ds-color-text-secondary, #616161); }
+
+  /* черновик проводки («Начальный баланс» / «Ручная проводка» по «Добавить ▾»): поля в ячейке —
+     атомы ДС Table_DS Input cell / Select cell, как в «Расходной накладной» */
+  .mp-tbl .mp-edit-cell { cursor: text; }
+  .mp-tbl .mp-edit-cell:focus { outline: none; }
+  .mp-tbl .mp-edit-cell .ds-input-cell { width: 100%; }
+  .mp-tbl .mp-edit-cell .ds-input-cell__frame { flex: 1 1 auto; min-width: 0; }
+  .mp-tbl .mp-edit-cell .ds-input-cell__label { overflow: hidden; text-overflow: ellipsis; }
+  .mp-tbl .mp-edit-cell:focus .ds-input-cell:not(.ds-input-cell--error),
+  .mp-tbl .mp-edit-cell.is-editing .ds-input-cell { box-shadow: inset 0 0 0 1px var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .mp-tbl .mp-cell-input { flex: 1 1 auto; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: none;
+    background: transparent; color: inherit; font-family: inherit; }
+  .mp-tbl .mp-cell-input::selection { background: var(--ds-color-form-field-filled-focus-border-color, #448aff); color: #ffffff; }
+  .mp-tbl .mp-edit-cell .mp-cell-input::placeholder { color: var(--ds-color-text-secondary, #9e9e9e); }
+  .mp-tbl .mp-edit-cell.is-num .ds-input-cell,
+  .mp-tbl .mp-edit-cell.is-num .ds-input-cell__frame { justify-content: flex-end; }
+  .mp-tbl .mp-edit-cell.is-num .mp-cell-input { text-align: right; }
+  .mp-tbl .mp-select-cell { cursor: pointer; }
+  .mp-tbl .mp-select-cell .ds-select-cell { width: 100%; }
+  .mp-tbl .mp-select-cell .ds-select-cell__input { flex: 1 1 auto; min-width: 0; }
+  .mp-tbl .mp-select-cell .ds-select-cell__input-frame { min-width: 0; }
+  .mp-tbl .mp-select-cell .ds-select-cell__label { overflow: hidden; text-overflow: ellipsis; }
+  .mp-tbl .mp-select-cell .ds-select-cell__icon { margin-left: auto; }
 
   /* ── диалог подтверждения удаления проводки: molecules.documents.alert-dialog по центру макета ──
      каркас/Backdrop/Dialog — у блока; страница только якорит оверлей в кадре, а не во вьюпорте */
@@ -293,11 +409,32 @@
 </head>
 <body>
 
+<!-- ЭКРАН 0: главная раздела «Счета и проводки» (раздел «Финансы») — план счетов:
+     Figma «Финансы», фрейм «Счета и проводки» (4729:17434) и WebE «Accounts & Transactions» -->
+<div class="page" id="pageAccounts" data-page-scroll hidden>
+
+  <!-- Шапка — molecules.documents.header-content (та же шапка, что у журнала «Документы» и проводок —
+       один компонент на весь раздел): H1 «Счета», поиск, «Скачать», «Настроить справочник» -->
+  <header id="accountsHeader" data-ds-block="molecules.documents.header-content" data-doc-mode="accounts"
+          data-hc-search-keep></header>
+
+  <!-- Полоса над таблицей — molecules.base.table-toolbar (Title actions table по Figma 4729:17439):
+       заголовок «Счета и проводки» + слот «После заголовка»: Divider и тумблер «Показывать удалённые» -->
+  <div id="accountsBar" class="mp-accounts-bar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="accounts"></div>
+
+  <!-- Таблица плана счетов: Название (дерево групп и счетов), Код, Тип, Баланс -->
+  <div class="mp-tbl" id="atbl">
+    <div class="ds-table-header-row" id="ahead"></div>
+    <div id="abody"></div>
+  </div>
+
+</div>
+
 <!-- ЭКРАН 1: список документов — журнал «Документы» -->
 <div class="page" id="pageList" data-page-scroll hidden>
 
   <!-- Шапка журнала — molecules.documents.header-content (журнал: поиск, Обновить, Создать) -->
-  <header id="listHeader" data-ds-block="molecules.documents.header-content" data-doc-mode="journal"></header>
+  <header id="listHeader" data-ds-block="molecules.documents.header-content" data-doc-mode="journal" data-hc-search-keep></header>
 
   <!-- Вкладки журнала — molecules.documents.tabs-bar: «Активные (26)» / «Удалённые (2)» -->
   <div id="listTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="journal"></div>
@@ -322,8 +459,8 @@
 <div class="page" id="pageCard" data-page-scroll hidden>
 
   <!-- Шапка карточки — molecules.documents.header-content (просмотр проведённого документа:
-       H1 + статус «Проведён» + «История» / меню ⋮ с пунктом «Проводки») -->
-  <header id="docHeader" data-ds-block="molecules.documents.header-content"></header>
+       H1 + статус «Проведён» + поиск / меню ⋮ с пунктом «Проводки») -->
+  <header id="docHeader" data-ds-block="molecules.documents.header-content" data-hc-search-keep></header>
 
   <!-- Вкладки карточки — molecules.documents.tabs-bar, профиль card: 4 вкладки ТЗ v3 -->
   <div id="docTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="card"></div>
@@ -337,7 +474,6 @@
   <!-- Вкладка «Продукты» — molecules.documents.table-toolbar (профиль table) + табличная часть
        (6 колонок ТЗ v3); итоги — фиксированный подвал #goodsTotals (molecules.documents.totals, профиль card) -->
   <div class="mp-pane" id="paneProducts" role="tabpanel" aria-labelledby="tabProducts" hidden>
-    <div id="ptblBar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="table" data-doc-title="Продукты"></div>
     <div class="mp-tbl" id="goodsTbl">
       <div class="ds-table-header-row" id="gtHead"></div>
       <div id="gtBody"></div>
@@ -356,31 +492,14 @@
      вид по Figma «Финансы» (фрейм 4536:9031) и WebE «Account transactions» -->
 <div class="page" id="pagePostings" data-page-scroll hidden>
 
-  <!-- Шапка (Title+Search+Button по Figma): H1 «Проводки по счёту: …», поиск, фильтр, «Сохранить» -->
-  <div class="mp-ph">
-    <div class="mp-ph__title">
-      <h1 class="ds-text-header-m-24-normal-medium mp-h1" id="postingsTitle">Проводки по счёту</h1>
-    </div>
-    <div class="mp-ph__actions">
-      <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--text" id="btnPostingsSearch" aria-label="Поиск" title="Поиск">
-        <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">search</span></span></span>
-      </button>
-      <!-- «Все фильтры» — иконка-кнопка ДС (Button icon M outlined), как в шапке журнала
-           (btnHeaderFilters): правая панель organisms.documents.filter-panel — Тип, Корр. счёт,
-           Шеф-контрагент, Корр.-контрагент, Концепции, Статья ДДС -->
-      <button type="button" class="ds-btn-icon ds-btn-icon--m ds-btn-icon--neutral ds-btn-icon--outlined" id="btnOpenFilters" aria-haspopup="dialog" aria-label="Все фильтры" title="Все фильтры">
-        <span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">filter_list</span></span></span>
-      </button>
-      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnPostingsSave"><span class="ds-btn__label">Сохранить</span></button>
-    </div>
-  </div>
+  <!-- Шапка — molecules.documents.header-content (та же шапка, что у журнала и карточки):
+       стрелка «Назад», подпись-ссылка «Тип № документа» (Label up), заголовок «Проводки по счёту: …»,
+       «Поиск» (поле Search ДС), «Фильтры» с Бейджем-счётчиком, «Сохранить» -->
+  <header id="postingsHeader" data-ds-block="molecules.documents.header-content" data-doc-mode="postings"
+          data-hc-search-keep></header>
 
-  <!-- Полоса над таблицей — Title actions table (molecules.base.table-toolbar): «Счёт: …» + «Добавить ▾» -->
-  <div id="postingsBar" class="mp-postings-bar"></div>
-
-  <!-- предустановленный отбор (документ / счёт ОПиУ): чипсы ДС; полоса идёт вплотную к таблице
-       (data-page-strip → molecules.base.page-grid: 8 px до таблицы) -->
-  <div class="mp-filter-row" id="postingsFilter" data-page-strip hidden></div>
+  <!-- Полоса над таблицей — Title actions table (molecules.base.table-toolbar): «Счёт: …» + «+ Проводка» -->
+  <div id="postingsBar" class="mp-postings-bar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="postings"></div>
 
   <!-- таблица проводок — 14 колонок Figma «Финансы» 1:1 и ширины из ТЗ v3; «Номер» — ссылка
        обратного моста в карточку документа -->
@@ -400,6 +519,9 @@
 <!-- меню «Создать» (13 типов документов) и «Столбцы» — molecules.base.menu -->
 <div id="createMenu" data-ds-block="molecules.base.menu"></div>
 <div id="colsMenu" data-ds-block="molecules.base.menu"></div>
+<!-- «Добавить ▾» (Начальный баланс / Ручная проводка), «Изменить счёт» и выбор значения в ячейке черновика -->
+<div id="addPostingMenu" data-ds-block="molecules.base.menu"></div>
+<div id="postingCellMenu" data-ds-block="molecules.base.menu"></div>
 
 <!-- Диалог подтверждения удаления проводки оплаты — molecules.documents.alert-dialog (профиль delete-position) -->
 <div id="delPostingDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="delete-position"></div>
@@ -419,7 +541,7 @@
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="documents-accounts-postings.js?v=18"></script>
+<script src="documents-accounts-postings.js?v=76"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-accounts-postings.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>

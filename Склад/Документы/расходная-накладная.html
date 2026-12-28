@@ -8,14 +8,14 @@
 <!--
   «Расходная накладная: отгрузка» (PB-8433 · PB-8434 · PB-8747). ТЗ: TZ-documents-shipment-price.md.
   Модель: полный путь расходной накладной — журнал «Документы» → «Создать» → «Расходная накладная» →
-  «Добавить» (выбор номенклатуры) → в табличной части «Продукты» появляются строки с
+  «+ Продукт» (выбор номенклатуры) → в табличной части «Продукты» появляются строки с
   «Себестоимость ед.» и пустой «Ценой фасовки с НДС» → «Заполнить цены» (диалог ДС
   molecules.documents.alert-dialog 500 px: радиокнопки ДС (ds-radio) с подписью-пояснением второй строкой «По себестоимости» с полем «Наценка, %» и
   «По прейскуранту ресторана» с селектом «Ценовая категория», строка «Цены в N позициях будут заменены.»,
   «Отмена» / «Заполнить»; способ «по последнему приходу» не описан в PB-8433/8434 и не выводится) →
-  цены всех строк заполнены, снекбар → «Провести». Таблица «Продукты» — 16 колонок по демке (расходная накладная № 510058,
+  цены всех строк заполнены, снекбар → «Провести». Таблица «Продукты» — 17 колонок по демке (расходная накладная № 510058,
   вкладка Products) и спеке 126256757: №, Название, Артикул, Размер, Фасовка, Количество фасовок,
-  Баз. ед. в фасовке, Количество в баз. ед., Цена фасовки с НДС, Ставка НДС, Сумма без НДС, Сумма НДС,
+  Баз. ед. в фасовке, Количество в баз. ед., Склад, Цена фасовки с НДС, Ставка НДС, Сумма без НДС, Сумма НДС,
   Сумма с НДС, Коэффициент списания, Себестоимость ед., Сумма себестоимости.
   Редактируемые поля строк (как в демке, на атомах ДС Table_DS): «Размер» и «Фасовка» — Select cell
   (.ds-select-cell, выбор из меню ДС), «Количество фасовок», «Цена фасовки с НДС», «Ставка НДС» —
@@ -28,22 +28,22 @@
   2 заполненных черновика РН — «Провести: 2» активна), create-menu, new (пустая РН — пустое состояние
   с иллюстрацией), details (вкладка «Детали» — форма реквизитов как в админке), picker (выбор номенклатуры),
   default (продукты добавлены, цены пустые), selected (отмечены 3 строки «Продукты» — «Выбрано: 3» и
-  «Удалить: 3»), delete-confirm (диалог «Удалить 3 позиции?»), deleted (3 позиции удалены, снекбар),
+  «Удалить»), delete-confirm (диалог «Удалить 3 позиции?»), deleted (3 позиции удалены, снекбар),
   menu, confirm, confirm-price, after, after-markup, after-price,
   link (вариант «ссылка в шапке колонки „Цена“»), link-menu (панель от ссылки),
   prod-filter (меню фильтра по виду номенклатуры), posted, norights, story, story-viewer, whats-done
   (итоговый экран «Что сделано» собирает оболочка ревью по реестру layouts.js).
   Журнал: чекбоксы строк и «Все» — для массовых действий со всеми документами (Провести, Удалить и др.),
   они не относятся к изменению цен; полоса «Продукты», слева направо: кнопка-иконка фильтра,
-  «Заполнить цены», «Добавить».
+  «Заполнить цены», «+ Продукт».
   Строки «Продукты» отмечаются чекбоксами — массовое удаление позиций (как в documents-mass-delete: при выборе
-  «Выбрано: N» + «Удалить: N», диалог, снекбар, пересчёт итогов). «Провести» недоступна, пока в накладной
+  «Выбрано: N» + «Удалить», диалог, снекбар, пересчёт итогов). «Провести» недоступна, пока в накладной
   нет продуктов или не заполнены цены (спека 129648958).
   Каркас (шапка приложения, левое меню, плашка ревью) — Design-System/connect.js.
   DSBlocks (data-blocks): molecules.base.page-grid — сетка страницы; molecules.documents.header-content —
   шапка журнала (кнопка «Создать») и карточки (Н1 + статус + «Сохранить» / «Провести»);
   molecules.documents.tabs-bar — вкладки журнала и карточки (Детали, Продукты, ЭДО, Маркировка);
-  molecules.documents.table-toolbar — полоса табличной части «Продукты» («Добавить» + «Заполнить
+  molecules.documents.table-toolbar — полоса табличной части «Продукты» («+ Продукт» + «Заполнить
   цены»); molecules.documents.totals — итоги; molecules.documents.alert-dialog — диалог «Добавить
   продукты», подтверждение удаления строк и диалог «Заполнить цены»; molecules.base.snackbar — результат;
   molecules.base.menu — меню «Ценовая категория» (диалог «Заполнить цены»), выбора значения в ячейках,
@@ -204,6 +204,9 @@
 
   /* ── таблица (Table ДС): журнал, «Продукты», проводки ──────────────────── */
   .mp-tbl { position: relative; overflow-x: auto; overflow-y: hidden; min-width: 0; }
+  /* зазор между таблицей и её полосой прокрутки — 8, как в остальных разделах ДС
+     (заказчик 16.12.2026: «скрол сильно прилеплен к таблице, такого не должно быть») */
+  .mp-tbl { padding-bottom: var(--ds-space-2x, 8px); }
   .mp-tbl .ds-table-header-row,
   .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
   .mp-tbl .ds-table-content-cell { align-items: flex-start; }
@@ -309,7 +312,7 @@
   /* применённые фильтры списка — чипсы в полосе molecules.documents.table-toolbar */
   .mp-filter-chips { flex-wrap: wrap; }
 
-  /* колонки табличной части «Продукты» — 16 колонок по демке (расходная накладная, вкладка Products)
+  /* колонки табличной части «Продукты» — 17 колонок по демке (расходная накладная, вкладка Products)
      и спеке 126256757: не скрываемые Название, Фасовка, Количество фасовок, Цена фасовки с НДС, Сумма с НДС;
      скрываемые включаются в «Столбцы» */
   /* колонка «№» — узкая, только номер строки: 48px (было 64px — выглядела слишком широкой) */
@@ -321,6 +324,7 @@
   #goodsTbl .c-gqty { flex: 0 0 208px; width: 208px; min-width: 208px; }
   #goodsTbl .c-gbase { flex: 0 0 188px; width: 188px; min-width: 188px; }
   #goodsTbl .c-gqtybase { flex: 0 0 212px; width: 212px; min-width: 212px; }
+  #goodsTbl .c-gwh { flex: 0 0 170px; width: 170px; min-width: 170px; }
   #goodsTbl .c-gprice { flex: 0 0 208px; width: 208px; min-width: 208px; }
   #goodsTbl .c-gvat { flex: 0 0 144px; width: 144px; min-width: 144px; }
   #goodsTbl .c-gnet { flex: 0 0 168px; width: 168px; min-width: 168px; }
@@ -410,16 +414,11 @@
   #ptbl.is-sticky-del.is-xr .ds-table-header-cell.c-pdel,
   #ptbl.is-sticky-del.is-xr .ds-table-content-cell.c-pdel { box-shadow: -2px 0 0 var(--ds-color-stroke-default, #e0e0e0); }
 
-  /* пустое состояние таблицы: одна ячейка на всю ширину полосы */
-  .mp-tbl .mp-empty-cell { flex: 1 1 auto; width: auto; min-width: 100%; }
-  .mp-empty-box { display: flex; flex-direction: column; gap: var(--ds-space-1x, 4px); align-items: flex-start; }
-  .mp-empty-title { font-weight: var(--ds-typography-font-weight-medium, 500); }
-  .mp-empty-text { color: var(--ds-color-text-secondary, #616161); white-space: normal; }
-  /* пустое состояние таблицы «Продукты» — как в documents-search / documents-mass-delete:
-     иллюстрация 194×120 + текст по центру, поля 48/16/48 и шаг 24 */
-  .mp-tbl .mp-empty-row:hover { background: var(--ds-color-table-row-content-default-background, #ffffff); }
-  .mp-tbl .ds-table-content-row.mp-empty-row { border-bottom: 0; }
-  .mp-empty-state { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-6x, 24px);
+  /* пустое состояние — вне таблицы: таблица показывает только шапку со своим горизонтальным скроллом,
+     ниже — иллюстрация 194×120 + один текст по центру видимой части, поля 48/16/48 и шаг 24 */
+  .mp-empty-host { display: none; }
+  .mp-tbl:not(:has(.ds-table-content-row)) + .mp-empty-host { display: block; }
+  .mp-empty-state { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-6x, 24px);
     padding: calc(var(--ds-space-6x, 24px) * 2) var(--ds-space-4x, 16px); box-sizing: border-box; }
   .mp-empty-state__pic { width: 194px; height: 120px; display: block; }
   .mp-empty-state__text { max-width: 720px; text-align: center; font: var(--ds-font-body-m-16-normal-regular);
@@ -481,7 +480,7 @@
 <body>
 <!-- ЭКРАН «Журнал «Документы»» — откуда создаётся расходная накладная -->
 <div class="page" id="pageList" data-page-scroll hidden>
-  <header id="listHeader" data-ds-block="molecules.documents.header-content" data-doc-mode="journal"></header>
+  <header id="listHeader" data-ds-block="molecules.documents.header-content" data-doc-mode="journal" data-hc-search-keep></header>
   <div id="listTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="journal"></div>
   <div id="listBar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="journal" data-doc-mode="default" data-doc-count="0" hidden>
     <div class="ds-chips-group mp-filter-chips" id="activeFilterChips" data-tt-slot="chips" aria-label="Применённые фильтры" hidden></div>
@@ -494,7 +493,7 @@
 
 <!-- ЭКРАН «Карточка расходной накладной» -->
 <div class="page" id="pageCard" data-page-scroll hidden>
-  <header id="docHeader" data-ds-block="molecules.documents.header-content"></header>
+  <header id="docHeader" data-ds-block="molecules.documents.header-content" data-hc-search-keep></header>
   <div id="docTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="card"></div>
   <!-- Нет права на изменение цен: почему отгрузить нельзя (Banners Warning ДС) -->
   <div id="noRightsBannerCard" class="ds-banner ds-banner--warning ds-banner--vertical" role="alert" hidden>
@@ -523,7 +522,7 @@
 
 <!-- Нижняя консоль выбранных строк «Продуктов» — тот же блок molecules.documents.table-toolbar
      (Table action header) в режиме selection, вынесенный вниз экрана: «Выбрано: N» ✕ и действие выделения
-     «Удалить: N» — то же самое и тех же размеров, что было бы в полосе над таблицей; отличается только
+     «Удалить» — то же самое и тех же размеров, что было бы в полосе над таблицей; отличается только
      оформление контейнера (макет «Title actions table», Figma 17807:168567) -->
 <div id="prodConsole" class="tha" role="region" aria-label="Действия с выбранными позициями" hidden></div>
 <!-- Нижняя консоль выбранных документов журнала — тот же блок molecules.documents.table-toolbar
@@ -561,7 +560,8 @@
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="расходная-накладная.js?v=43"></script>
+<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=2"></script>
+<script src="расходная-накладная.js?v=48"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/расходная-накладная.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>

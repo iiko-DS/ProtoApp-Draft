@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -14,7 +14,7 @@
   molecules.documents.table-toolbar (полоса фильтров/выделения), molecules.documents.totals
   (подвал с итогами), molecules.documents.alert-dialog (сводка проведения), molecules.base.snackbar
   (ход и итог прогона), molecules.base.linear-progress (полоса прогресса), molecules.base.menu
-  («Создать», «Столбцы», фильтр столбца), organisms.base.right-panel (панель фильтров).
+  («Создать», «Столбцы», фильтр столбца), organisms.documents.filter-panel (панель фильтров).
   Компоненты ДС: Select form, Table, Checkbox (выбор документов для проведения, колонка 44 px + чекбокс
   в шапке), Button, Button group, Search, Status, Dialog view, Backdrop, Divider, Text UI, Icon size.
   Данные строк — вымышленные, но по реальным типам и статусам документов.
@@ -23,7 +23,7 @@
   Menu item--title (Menu_DS), выбранный пункт — токены Sidenav L3; «1. Дефолт» (state=plus) — журнал как был.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.base.right-panel,organisms.base.range-filter,organisms.documents.requisites" defer></script>
+<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.documents.filter-panel,organisms.base.range-filter,organisms.documents.requisites" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -50,6 +50,7 @@
   .mp-tbl .ds-table-content-row:not(.is-last) { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
   /* адаптивные колонки: длинный текст обрезается многоточием, а не вылезает в соседнюю */
   .mp-tbl .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-content-cell__label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .mp-tbl .ds-table-content-cell .ds-text-ui { min-width: 0; max-width: 100%; }
   .mp-tbl .ds-table-content-cell .ds-text-ui__content { min-width: 0; max-width: 100%; }
   .mp-tbl .ds-table-content-cell .ds-text-ui__list-item { display: block; white-space: normal; overflow-wrap: break-word; }
@@ -230,34 +231,10 @@
   #ovSummary .ds-dialog-view.is-scroll .ds-dialog-header { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
   #ovSummary .ds-dialog-view.is-scroll .ds-dialog-view__footer { border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
 
-  /* ── правая панель «Фильтры» ──────────────────────────────────────────────
-     каркас и поведение — organism organisms.base.right-panel (.rp): Card shadow, затемнение Backdrop,
-     крестик/Esc/клик по затемнению, слоты body/footer; страница только наполняет слоты.
-     Проверки перед проведением нет совсем (заказчик 20.12.2026: «Не будет проверки перед проведением
-     вообще») — «Провести» сразу запускает проведение; слайдер остался только у «Фильтров».
+  /* ── правая панель «Фильтры» — organisms.documents.filter-panel (блок ДС, профиль journal-extended):
+     каркас .rp, поля, «Сбросить фильтры», «Отмена» / «Применить», состояния полей — из блока;
+     страница только открывает панель и применяет значения (CSS панели на странице не держим).
      Панель выпадает из правого края макета: JS переносит хост .rp внутрь #panel (position: relative). */
-  #filtersPanel .ds-card__content { display: flex; flex-direction: column; }
-  /* правая панель «Фильтры» (макет 15:2758): поля Select form M на всю ширину панели,
-     ссылка «Сбросить фильтры» справа, подвал «Отмена» / «Применить» */
-  .fp { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
-  .fp__fields { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
-  .fp .filter-anchor { display: flex; width: 100%; }
-  .fp .ds-select-form { width: 100%; }
-  .fp .ds-input__field { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* крестик сброса значения в Select панели «Фильтры» — слот ds-icon-group__icon слева от стрелки */
-  .fp-field .ds-icon-group__icon[role="button"] { cursor: pointer; }
-  .fp-field .ds-icon-group__icon[role="button"]:focus-visible { outline: 2px solid var(--ds-color-stroke-accent, #448aff); outline-offset: 2px; border-radius: 50%; }
-  /* Select form M в панели «Фильтры»: состояния Focus/Open по ДС (Select_DS preview):
-     фокус/открытый список — акцентная рамка и подпись; пустое открытое поле — подпись поднята, значение скрыто */
-  .fp-field { cursor: pointer; }
-  .fp-field:focus, .fp-field:focus-visible { outline: none; }
-  .fp-field.is-focused .ds-input__frame,
-  .fp-field[aria-expanded="true"] .ds-input__frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
-  .fp-field.is-focused .ds-input__label,
-  .fp-field[aria-expanded="true"] .ds-input__label { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
-  .fp-field[aria-expanded="true"] .ds-input--m.ds-input--empty .ds-input__field { visibility: hidden; }
-  .fp__reset { align-self: flex-end; }
-  .fp__reset .ds-btn__icon { color: var(--ds-color-status-negative-text-text-color, #ff5252); }
   /* ── каркас приложения: кадр ровно в видимую область окна ─────────────────
      высоту и правый перелив кадра считает JS (--app-rp-top / --app-rp-right; см. syncPanelTop),
      левое меню тянется на всю высоту кадра, контент скроллится внутри кадра —
@@ -683,24 +660,10 @@
   <div id="goodsTotals" data-ds-block="molecules.documents.totals" data-doc-totals="card" hidden></div>
   <div id="postingsTotals" data-ds-block="molecules.documents.totals" data-doc-totals="journal" hidden></div>
 
-  <!-- Фильтры — organisms.base.right-panel: все фильтры «Тип документа», «Статус документа»,
-       «Поставщик», «Получатель»; открывается кнопкой «Все фильтры» в полосе над таблицей (макет 15:2758). -->
-  <aside id="filtersPanel" data-ds-block="organisms.base.right-panel"
-    data-rp-title="Фильтры" data-rp-aria-label="Фильтры" data-rp-width="500px" hidden>
-    <div class="fp" data-rp-slot="body">
-      <div class="fp__fields" id="panelFilters"></div>
-      <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text fp__reset" id="btnResetFilters">
-        <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">close</span></span></span>
-        <span class="ds-btn__label">Сбросить фильтры</span>
-      </button>
-    </div>
-    <div class="ds-card__footer__action" data-rp-slot="footer">
-      <div class="ds-btn-group ds-btn-group--horizontal">
-        <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnFiltersCancel"><span class="ds-btn__label">Отмена</span></button>
-        <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnFiltersApply"><span class="ds-btn__label">Применить</span></button>
-      </div>
-    </div>
-  </aside>
+  <!-- Фильтры — organisms.documents.filter-panel (профиль journal-extended): «Тип документа», «Статус»,
+       «Поставщик», «Получатель» с чекбоксами, пунктом «Все» и крестиком сброса в поле; открывается
+       кнопкой «Все фильтры» в полосе над таблицей и иконкой фильтра в шапке (макет 15:2758). -->
+  <div id="filtersPanel" data-ds-block="organisms.documents.filter-panel" data-doc-filters="journal-extended"></div>
 
 <!-- Итоговая сводка — molecules.documents.alert-dialog (профиль result): заголовок, описание (setDescription),
      слот content (таблица «Не проведено») и кнопка «Закрыть» -->
@@ -720,12 +683,14 @@
 <div id="sumMenu" data-ds-block="organisms.base.range-filter"></div>
 <!-- Срез 4: меню «Отгрузить» (3 способа) и диалог подтверждения -->
 <div id="shipMenu" data-ds-block="molecules.base.menu"></div>
+<div id="cdCellMenu" data-ds-block="molecules.base.menu"></div>
 <div id="shipDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
 
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="documents-mass-post.js?v=151"></script>
+<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=2"></script>
+<script src="documents-mass-post.js?v=155"></script>
 <script>
 /* Горизонтальное меню под шапкой — только для экрана «2. Горизонтальное меню» (state=hmenu):
    в состоянии hmenu тело получает mp-hmenu-on — левое меню скрыто, под шапкой приложения полоса

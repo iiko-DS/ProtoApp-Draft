@@ -1,4 +1,4 @@
-/* Документы · Расходная накладная: отгрузка — поведение прототипа (PB-8433 · PB-8434 · PB-8747).
+﻿/* Документы · Расходная накладная: отгрузка — поведение прототипа (PB-8433 · PB-8434 · PB-8747).
    Группа «Расходная накладная: отгрузка» = один прототип: массовое изменение цен в табличной части
    «Продукты» карточки расходной накладной — по себестоимости и по прейскуранту (способ «по последнему приходу» не описан — не выводится).
    Строки продуктов не отмечаются: действие применяется ко всем продуктам накладной.
@@ -75,8 +75,8 @@
     'Инвентаризация'];
 
   /* Табличная часть «Продукты» расходной накладной — по демке (расходная накладная № 510058,
-     вкладка Products) и спеке 126256757 (колонки РН): 16 колонок + действия.
-     Не скрываемые: Название, Фасовка, Количество фасовок, Цена фасовки с НДС, Сумма с НДС;
+     вкладка Products) и спеке 126256757 (колонки РН): 17 колонок + действия (админка добавила колонку «Склад»).
+     Не скрываемые: Название, Фасовка, Количество фасовок, Склад, Цена фасовки с НДС, Сумма с НДС;
      скрываемые: Артикул, Размер, Баз. ед. в фасовке, Количество в баз. ед., Ставка НДС, Сумма без НДС,
      Сумма НДС, Коэффициент списания, Себестоимость ед., Сумма себестоимости (включаются в «Столбцы»). */
   var PRODUCT_COLS = [
@@ -89,6 +89,7 @@
     { key: 'qty', title: 'Количество фасовок', cls: 'c-gqty', num: true },
     { key: 'basePack', title: 'Баз. ед. в фасовке', cls: 'c-gbase', num: true },
     { key: 'qtyBase', title: 'Количество в баз. ед.', cls: 'c-gqtybase', num: true },
+    { key: 'wh', title: 'Склад', cls: 'c-gwh' },
     { key: 'price', title: 'Цена фасовки с НДС', cls: 'c-gprice', num: true },
     { key: 'vat', title: 'Ставка НДС', cls: 'c-gvat', num: true },
     { key: 'net', title: 'Сумма без НДС', cls: 'c-gnet', num: true },
@@ -207,6 +208,28 @@
     if (text != null) n.textContent = text;
     return n;
   }
+  /* пустое состояние таблицы — под таблицей, вне её полосы прокрутки: таблица остаётся с одной
+     шапкой (под ней её горизонтальный скролл), а иллюстрация и текст стоят ниже и по центру */
+  function tableEmptyState(body, pic, text) {
+    var tbl = body.closest ? body.closest('.mp-tbl') : null;
+    if (!tbl) return;
+    var host = tbl.nextElementSibling;
+    if (!host || !host.classList.contains('mp-empty-host')) {
+      host = el('div', 'mp-empty-host');
+      tbl.parentNode.insertBefore(host, tbl.nextSibling);
+    }
+    host.innerHTML = '';
+    var state = el('div', 'mp-empty-state');
+    var img = document.createElement('img');
+    img.className = 'mp-empty-state__pic';
+    img.src = 'assets/' + pic;
+    img.alt = '';
+    img.width = 194;
+    img.height = 120;
+    state.appendChild(img);
+    state.appendChild(el('span', 'mp-empty-state__text', text));
+    host.appendChild(state);
+  }
   function esc(v) {
     return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -296,14 +319,6 @@
     if (listFilter.rec.length && listFilter.rec.indexOf(r.rec) === -1) return false;
     return true;
   }
-  function listFilterValueLabels(kind, list) {
-    var opts = listFilterOptions(kind);
-    return list.map(function (v) {
-      var hit = null;
-      opts.forEach(function (o) { if (String(o.value) === String(v)) hit = o; });
-      return hit ? hit.label : String(v);
-    }).join(', ');
-  }
   function filterChip(label, aria, onClear) {
     var chip = el('span', 'ds-chips ds-chips--filled ds-chips--s');
     var box = el('span', 'ds-chips__chip-container');
@@ -335,7 +350,7 @@
     LIST_FILTER_KINDS.forEach(function (q) {
       var list = listFilter[q.kind] || [];
       if (!list.length) return;
-      var text = q.label + ': ' + listFilterValueLabels(q.kind, list);
+      var text = q.label + ': ' + list.length;
       host.appendChild(filterChip(text, 'Снять фильтр «' + q.label + '»', function () {
         listFilter[q.kind] = [];
         view.selected = {};
@@ -745,15 +760,12 @@
     });
     head.appendChild(patGearCell('ltbl'));
     if (!rows.length) {
-      var emptyRow = el('div', 'ds-table-content-row is-last');
-      var ec = el('div', 'ds-table-content-cell mp-empty-cell');
-      var ebox = el('div', 'ds-table-content-cell__element mp-empty-box');
-      ebox.appendChild(el('span', 'ds-table-content-cell__label mp-empty-title', 'Документов нет'));
-      ebox.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text',
-        view.listTab === 'deleted' ? 'Удалённых документов нет' : 'По запросу документы не найдены'));
-      ec.appendChild(ebox);
-      emptyRow.appendChild(ec);
-      body.appendChild(emptyRow);
+      /* пустое состояние — под таблицей (вне её полосы прокрутки), иллюстрация + текст по центру */
+      var lq = norm(view.query).trim();
+      tableEmptyState(body, 'empty-search.svg',
+        view.listTab === 'deleted'
+          ? (lq ? 'Удалённых документов по запросу не найдено' : 'Удалённых документов нет')
+          : (lq ? 'По запросу документы не найдены' : 'Документов нет'));
       updateSelectionBar();
       syncListSticky();
       return;
@@ -1027,7 +1039,7 @@
 
   /* ── изменение цен в табличной части «Продукты» ───────────────────────────
      Строки продуктов не отмечаются: в полосе molecules.documents.table-toolbar у черновика с правом
-     «Добавить продукты», а когда строки есть — «Заполнить цены» (правая панель способов). Действие
+     «+ Продукт», а когда строки есть — «Заполнить цены» (правая панель способов). Действие
      применяется ко всем продуктам накладной. У проведённой РН и без права кнопок нет. */
   /* ── табличная часть «Продукты»: блок molecules.documents.table-toolbar (Table action header) в двух местах —
      сверху над таблицей (#ptblBar) и как нижняя консоль (#prodConsole) — состав, размеры и кнопки одни и те же.
@@ -1055,13 +1067,14 @@
       ids: {}
     };
     if (mode === 'selection') {
-      /* «Заполнить цены» (заказчик 25.12.2026) — только в режиме выбора строк: кнопка рядом с «Удалить: N» */
+      /* «Заполнить цены» (заказчик 25.12.2026) — только в режиме выбора строк: кнопка рядом с «Удалить» */
       cfg.actions = (can && hasItems) ? [{
         key: 'price', action: 'price', label: 'Заполнить цены', style: filled ? 'neutral-filled' : 'neutral-outlined', size: 's', elId: ids.price,
         attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': isShipDialogOpen() ? 'true' : 'false' }
       }] : [];
+      /* надпись «Удалить» без числа: сколько выбрано — уже написано слева («Выбрано: N») */
       cfg.primaryAction = {
-        key: 'delete', label: 'Удалить: ' + sel, countTemplate: 'Удалить: {n}',
+        key: 'delete', label: 'Удалить',
         style: filled ? 'negative-filled' : 'negative-outlined', size: 's',
         elId: ids.delete, attrs: { 'aria-haspopup': 'dialog' }
       };
@@ -1069,7 +1082,7 @@
       return cfg;
     }
     /* обычный режим (заказчик 25.12.2026): «Заполнить цены» здесь нет — она появляется только при выборе
-       чекбоксов (режим selection, рядом с «Удалить: N»); в полосе — кнопка-иконка фильтра и «Добавить»
+       чекбоксов (режим selection, рядом с «Удалить»); в полосе — кнопка-иконка фильтра и «+ Продукт»
        (primaryAction, самая правая) */
     cfg.actions = [{
       key: 'filter', action: 'filter', label: 'Фильтр по виду номенклатуры', style: 'neutral-outlined', iconOnly: true, size: 's',
@@ -1079,7 +1092,7 @@
     }];
     if (can) {
       cfg.primaryAction = {
-        key: 'add-products', label: 'Добавить', style: 'neutral-outlined', size: 's',
+        key: 'add-products', label: 'Продукт', style: 'neutral-outlined', size: 's',
         icon: { source: 'material', name: 'add' }, iconPosition: 'left',
         showInDefault: true, allowEmpty: true, elId: ids.add
       };
@@ -1162,9 +1175,13 @@
   /* ── редактируемые ячейки «Продуктов» — атомы ДС, как в «Массовом удалении» (documents-mass-delete):
         Input cell (.ds-input-cell) у «Количество фасовок», «Цена фасовки с НДС», «Ставка НДС» — по клику/Enter
         значение правится в самой ячейке; Select cell (.ds-select-cell) у «Размер» и «Фасовка» — выбор из меню ДС ── */
-  var PROD_EDIT_COLS = { size: 'select', pack: 'select', qty: 'input', price: 'input', vat: 'input' };
-  var PROD_SIZES = ['500 г', '1 кг', '2 кг', '10 кг', '1 л'];
-  var PROD_PACKS = ['шт', 'кг', 'л'];
+  /* Профиль редактируемых ячеек — molecules/documents/table-cells (expense-products): какие колонки
+     и чем правятся (Input cell / Select cell) и варианты селектов — из профиля раздела; локальная
+     копия — только запасной вариант, если модуль не подключён. */
+  var CELLS = window.DocumentsTableCells;
+  var PROD_EDIT_COLS = CELLS ? CELLS.editable('expense-products') : { size: 'select', pack: 'select', qty: 'input', price: 'input', vat: 'input' };
+  var PROD_SIZES = CELLS ? CELLS.options('expense-products', 'size') : ['500 г', '1 кг', '2 кг', '10 кг', '1 л'];
+  var PROD_PACKS = CELLS ? CELLS.options('expense-products', 'pack') : ['шт', 'кг', 'л'];
   var prodEdit = null;
   function canEditProdFields() { return currentDoc().status === 'draft' && view.rights !== false; }
   function prodEditValue(colKey, p) {
@@ -1315,7 +1332,8 @@
     var costTotal = it.cost === undefined || it.cost === null ? null : round2(it.cost * qtyBase);
     return {
       src: it,
-      num: idx + 1, name: it.name, code: it.code, size: it.size || '—', pack: it.pack || it.unit, qty: it.qty, kind: it.kind || 'product',
+      num: idx + 1, name: it.name, code: it.code, size: it.size || '—', pack: it.pack || it.unit, qty: it.qty,
+      wh: (currentDoc() && currentDoc().warehouse) || '—', kind: it.kind || 'product',
       basePack: basePack, qtyBase: qtyBase, price: price, vat: vatRate, net: net, vatSum: vatSum, total: total,
       ratio: it.ratio === undefined ? 1 : it.ratio, cost: it.cost, costTotal: costTotal
     };
@@ -1438,20 +1456,9 @@
     cols.forEach(function (col) { head.appendChild(patHeadCell('goodsTbl', col)); });
     head.appendChild(patGearCell('goodsTbl'));
     if (!rows.length) {
-      /* пустое состояние — как в documents-search / documents-mass-delete: иллюстрация 194×120 и текст по центру */
-      var emptyRow = el('div', 'ds-table-content-row is-last mp-empty-row');
-      var box = el('div', 'mp-empty-state');
-      var pic = document.createElement('img');
-      pic.className = 'mp-empty-state__pic';
-      pic.src = 'assets/empty-products.svg';
-      pic.alt = '';
-      pic.width = 194;
-      pic.height = 120;
-      box.appendChild(pic);
-      box.appendChild(el('span', 'mp-empty-state__text',
-        emptySearch ? 'По запросу ничего не найдено' : 'В накладной пока нет продуктов — добавьте их кнопкой «Добавить»'));
-      emptyRow.appendChild(box);
-      body.appendChild(emptyRow);
+      /* пустое состояние — под таблицей (вне её полосы прокрутки), иллюстрация + текст по центру */
+      tableEmptyState(body, 'empty-products.svg',
+        emptySearch ? 'По запросу ничего не найдено' : 'В накладной пока нет продуктов — добавьте их кнопкой «+ Продукт»');
       renderProductsBar();
       return;
     }
@@ -2072,7 +2079,7 @@
     }
     render();
     if (id === 'link' || id === 'link-menu') {
-      /* таблица «Продукты» везде одна и та же (16 колонок); колонку «Цена фасовки с НДС» со ссылкой
+      /* таблица «Продукты» везде одна и та же (17 колонок, как в админке); колонку «Цена фасовки с НДС» со ссылкой
          прокручиваем в видимую область, чтобы ссылка была видна */
       var linkTbl = document.getElementById('goodsTbl');
       var linkTh = document.querySelector('#gtHead [data-col="price"]');
@@ -2455,6 +2462,10 @@
   function applyListHeader() {
     var host = document.getElementById('listHeader');
     if (!host || !window.DocumentsHeaderContent) return;
+    /* шапка журнала статична (режим journal + стили кнопок): применяем один раз — повторный apply
+       пересобирает разметку и закрывает открытое поле поиска (зависимость: поиск живёт, пока его не закроют) */
+    if (host.__listHeaderApplied) return;
+    host.__listHeaderApplied = true;
     window.DocumentsHeaderContent.apply(host, {
       mode: 'journal',
       actionOverrides: {
@@ -2571,7 +2582,13 @@
         else if (a === 'refresh') { renderList(); syncFooters(); }
       });
       listHeader.addEventListener('header-content-search', function (e) {
-        view.query = (e.detail && (e.detail.value || '')) || '';
+        var v = (e.detail && (e.detail.value || '')) || '';
+        /* событие приходит и на открытие поля с прежним значением — реагируем только на смену запроса */
+        if (v === view.query) return;
+        view.query = v;
+        /* зависимость поиск -> отметки: запрос меняет набор видимых строк — отметки сбрасываются
+           (как в «Массовом удалении»), чтобы под действие не попали строки, которых не видно */
+        view.selected = {};
         renderList();
         syncFooters();
       });
@@ -2581,6 +2598,8 @@
     if (listTabs) {
       listTabs.addEventListener('documents-tabs-change', function (e) {
         view.listTab = (e.detail && e.detail.id) || 'active';
+        /* зависимость вкладки -> отметки: смена вкладки сбрасывает выбор (как в журналах разделa) */
+        view.selected = {};
         renderList();
         syncFooters();
       });
@@ -2642,7 +2661,12 @@
         else if (a === 'post') postDocFromCard();
       });
       docHeader.addEventListener('header-content-search', function (e) {
-        view.docQuery = (e.detail && (e.detail.value || '')) || '';
+        var v = (e.detail && (e.detail.value || '')) || '';
+        /* событие приходит и на открытие поля с прежним значением — реагируем только на смену запроса */
+        if (v === view.docQuery) return;
+        view.docQuery = v;
+        /* зависимость поиск -> отметки: смена запроса сбрасывает отметки строк «Продукты» */
+        view.prodSelected = {};
         if (view.page === 'card') {
           renderProductsTable();
           syncFooters();
@@ -2672,7 +2696,7 @@
     }
 
     /* нижняя консоль выбранных строк «Продукты» — блок molecules.documents.table-toolbar:
-       действие «Удалить: N» и очистка выбора крестиком (как у полосы над таблицей) */
+       действие «Удалить» и очистка выбора крестиком (как у полосы над таблицей) */
     var pcon = document.getElementById('prodConsole');
     if (pcon) {
       pcon.addEventListener('documents-toolbar-action', function (e) {
@@ -2707,6 +2731,8 @@
         var id = e.detail && e.detail.id;
         if (!id || view.tab === id) return;
         view.tab = id;
+        /* зависимость вкладки -> отметки: смена вкладки карточки сбрасывает выбор строк «Продукты» */
+        view.prodSelected = {};
         var host = document.getElementById('docTabs');
         if (host && window.DocumentsTabsBar && window.DocumentsTabsBar.setActive) window.DocumentsTabsBar.setActive(host, view.tab);
         renderPanes();
