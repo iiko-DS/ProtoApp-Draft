@@ -1,6 +1,6 @@
 ﻿/* Документы · Счета и проводки — переходы-мосты документ ↔ проводки, удаление проводки оплаты,
    мост из ОПиУ (PB-4641 · PB-8725 · PB-8682 · PB-4671). ТЗ: TZ-documents-accounts-postings.md.
-   Состояния (?state=): accounts | list | doc | docmenu | postings | allpostings | delconfirm |
+   Состояния (?state=): accounts | list | doc | docmenu | draft | postings | allpostings | delconfirm |
    afterdelete | nodel | opiu | empty | norights | story.
    Каркас — Design-System/connect.js; блоки ДС (data-blocks): molecules.base.page-grid,
    molecules.documents.header-content, molecules.documents.tabs-bar, molecules.documents.table-toolbar,
@@ -180,9 +180,13 @@
         ]
       }
     },
+    /* черновик (ПН № 510090, в журнале — «Черновик»): карточка та же, разница только в статусе —
+       правило черновика draft-standard («Сохранить» / «Провести», меню «Копировать» / «Удалить»);
+       после «Провести» документ становится проведённым и в меню ⋮ появляется «Проводки» */
     pnEmpty: {
       headerType: 'purchase-invoice',
       typeLabel: 'Приходная накладная',
+      status: 'draft',
       number: '510090',
       account: 'Задолженность перед поставщиками',
       date: '09.02.2026',
@@ -191,8 +195,8 @@
       reqValues: {
         date: '09.02.2026',
         number: '510090',
-        supplier: 'ООО «Молочный дом»',
-        warehouse: 'Основной',
+        supplier: 'Demka-victory-3: Склад НКБШ_Победы_37',
+        warehouse: 'Склад Авроры_211',
         address: 'Россия, Москва, ул. Орджоникидзе, д. 14, оф. 12',
         orderLink: '002-012',
         orderNumber: '002-012',
@@ -206,8 +210,12 @@
         comment: '',
         vatRate: '20 %'
       },
-      products: [],
-      totals: { sumVat: 0, vat: 0, noVat: 0 },
+      products: [
+        { name: 'Молоко 3,2 % 1 л',   code: '20101-001', qty: 20, unit: 'шт', price: 89,  sum: 1780 },
+        { name: 'Сметана 20 % 0,5 кг', code: '20102-004', qty: 10, unit: 'шт', price: 149, sum: 1490 },
+        { name: 'Творог 9 % 0,2 кг',  code: '20103-002', qty: 10, unit: 'шт', price: 173, sum: 1730 }
+      ],
+      totals: { sumVat: 5000, vat: 833.33, noVat: 4166.67 },
       edo: {
         title: 'УПД по документу не формировался',
         status: 'Не сформирован', tone: '',
@@ -1208,16 +1216,41 @@
   }
 
   /* ── карточка документа ─────────────────────────────────────────────────── */
+  /* Статус документа: черновик и проведённый — одна карточка и один путь, разница только в правилах
+     шапки (molecules.documents.header-content): черновик — режим правки + статус «Черновик»
+     (правило draft-standard: «Сохранить», «Провести», меню «Копировать» / «Удалить»),
+     проведённый — просмотр + «Проведён» (правило view-posted, в меню ⋮ есть «Проводки») */
+  function docStatus(doc) { return (doc && doc.status === 'draft') ? 'draft' : 'posted'; }
+  function setDocStatus(docKey, st) {
+    var doc = DOCS[docKey];
+    if (!doc) return null;
+    doc.status = st;
+    var src = LIST_ACTIVE.concat(LIST_DELETED);
+    for (var i = 0; i < src.length; i++) {
+      if (String(src[i].n) === String(doc.number) && src[i].t === doc.typeLabel) src[i].st = st;
+    }
+    return doc;
+  }
   function applyHeader() {
     var host = document.getElementById('docHeader');
     if (!host || !window.DocumentsHeaderContent) return;
     var doc = DOCS[view.docKey];
+    var st = docStatus(doc);
     /* «Проводки» (пункт меню ⋮) — действие шапки из продуктовых правил
-       molecules.documents.header-content; postings: false — права на проводки нет */
+       molecules.documents.header-content; postings: false — права на проводки нет;
+       у черновика проводок ещё нет — пункт появляется после «Провести» */
     window.DocumentsHeaderContent.apply(host, {
-      mode: 'view', type: doc.headerType, status: 'posted', number: doc.number,
-      title: doc.headerTitle, postings: !!view.rights
+      mode: st === 'draft' ? 'edit' : 'view', type: doc.headerType, status: st, number: doc.number,
+      title: doc.headerTitle, postings: !!view.rights && st === 'posted'
     });
+  }
+  /* «Провести» в карточке черновика: дальше путь тот же, что у проведённого документа */
+  function postDocFromCard() {
+    var doc = DOCS[view.docKey];
+    if (!doc || docStatus(doc) === 'posted') return;
+    setDocStatus(view.docKey, 'posted');
+    render();
+    showSnack('Документ № ' + doc.number + ' проведён', false);
   }
   function openHeaderMenu() {
     setTimeout(function () {
@@ -2710,7 +2743,13 @@
       showPostings('pn', { canDelete: false });
     } else if (id === 'opiu') {
       showOpiu();
+    } else if (id === 'draft') {
+      /* карточка черновика ПН № 510090 — тот же путь, что у проведённого, до «Провести» */
+      setDocStatus('pnEmpty', 'draft');
+      showCard('pnEmpty', true);
     } else if (id === 'empty') {
+      /* 510090 проведён и проводок в нём ещё нет — состояние «после Провести → Проводки» */
+      setDocStatus('pnEmpty', 'posted');
       showPostings(pendingDoc || 'pnEmpty');
     } else if (id === 'norights') {
       showCard('pn', false);
@@ -2767,6 +2806,24 @@
           run: function () { storyClick('#ptbody [data-posting-del="rn|Оплата накладной|14.12.2026"]'); } },
         { ms: 3200, cue: '«Удалить» → проводка удалена, остаток пересчитан, снекбар',
           run: function () { storyClick('#btnPostingDlgConfirm'); } }
+      ]
+    },
+    /* черновик идёт тем же путём, что проведённый документ: список → карточка → «Провести» →
+       «Проводки» в меню ⋮ → проводки по счёту (у проведённого без проводок — пустое состояние) */
+    'story-draft': {
+      role: 'Бухгалтер', title: 'Черновик приходной накладной — провести и открыть проводки',
+      goal: 'провести черновик и посмотреть проводки по документу',
+      steps: [
+        { ms: 2600, cue: 'Список документов — строка ПН № 510090, статус «Черновик»',
+          run: function () { applyState('list', true); } },
+        { ms: 3000, cue: 'Клик по номеру → та же карточка документа: «Детали», «Продукты», «ЭДО», «Маркировка», статус «Черновик»',
+          run: function () { storyClick('#lbody [data-list-row="510090|Приходная накладная"] .mp-num-link'); } },
+        { ms: 3400, cue: '«Провести» в шапке карточки → статус «Проведён», в меню ⋮ появился пункт «Проводки»',
+          run: function () { storyClick('#docHeader [data-hc-action="post"]'); } },
+        { ms: 3000, cue: 'Меню ⋮ карточки — пункт «Проводки»',
+          run: function () { openHeaderMenu(); } },
+        { ms: 3200, cue: 'Клик по «Проводки» → проводки по счёту: «По этому документу проводок ещё не было»',
+          run: function () { setTimeout(function () { if (story.on && story.id === 'story-draft' && story.i === 4) storyClick('#miPostings'); }, 120); } }
       ]
     },
     'story-opiu': {
@@ -3046,6 +3103,8 @@
       var a = e.detail && e.detail.action;
       if (a === 'postings') openPostingsTab(view.docKey);
       else if (a === 'back') showList();
+      else if (a === 'save') showSnack('Документ сохранён', false);
+      else if (a === 'post') postDocFromCard();
     });
     headerHost.addEventListener('header-content-search', function (e) {
       view.docQuery = (e.detail && (e.detail.value || '')) || '';
@@ -3177,6 +3236,7 @@
       if (!row) return;
       if (row.getAttribute('data-list-row') === '510108|Приходная накладная') showCard('pn', true);
       else if (row.getAttribute('data-list-row') === '510057|Расходная накладная') showCard('rn', true);
+      else if (row.getAttribute('data-list-row') === '510090|Приходная накладная') showCard('pnEmpty', true);
     });
     listBody.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
