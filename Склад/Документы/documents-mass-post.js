@@ -1,5 +1,5 @@
 /* Документы · массовое проведение документов — поведение прототипа.
-   Состояния: ?state=plus|default|colfilter|progress|progressbar|summary|partrights|summary-many|empty|norights|story
+   Состояния: ?state=plus|default|colfilter|progress|progressbar|summary|partrights|summary-many|empty|norights|postedonly|story
    и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 (function () {
   'use strict';
@@ -10,9 +10,11 @@
      тип, номер, дата, сумма, статус — из API; колонки Поставщик, Получатель (rec),
      Концепция (conc) и признак комментария (cmt) — как отрисовано в таблице демо.
      o — приоритет проведения: 1 складские движения, 2 акты услуг (правило постановки);
-     st: draft | posted; flags: edo — заблокирован в ЭДО (в массовое проведение не входит, уведомление
+     st: draft | approval | posted; flags: edo — заблокирован в ЭДО (в массовое проведение не входит, уведомление
      об этом не показывается), inv — инвентаризация (черновик проводится как обычный черновик),
      noright — нет права проведения, block — блокирующая проверка (строка или массив: ограничений у документа может быть больше одного),
+     failRun — документ уже проведён другим пользователем (не проводится повторно и в поп-апе не показывается — критерий 16),
+     failError — ошибка при проведении на сервере (показывается в «Не проведено» с указанием ошибки — критерий 11),
      priceWarn — отклонение цены от прайс-листа (предупреждение, не блокирует) —
      сценарные условия постановки (критерии 16–17) */
   var ORIGINAL = [
@@ -22,7 +24,7 @@
     { t: 'Акт реализации', o: 1, n: '510108', sup: 'Склад Авроры_211', rec: '—', d: '08.09.2026 23:00', conc: 'Без концепции', s: 908, st: 'posted', auto: 'АО', noVat: 891.89, vat: 16.11, discount: 132, cost: 0, surplus: null, shortage: null, cash: 1, session: 74, from: "Склад Авроры_211", to: "", account: "", rev: "Торговая выручка", dataS: 908.0, cmt: true, items: ["Яблочный кекс", "Coca-cola"] },
     { t: 'Инвентаризация', o: 1, n: '510055', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '12.08.2026 23:59', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: 0, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, inv: true, items: ["Кальмар с/м", "ЗаготовкаТунца", "Камбала х/о"] },
     { t: 'Возврат от покупателя', o: 1, n: '510017', sup: '—', rec: 'Склад Авроры_211', d: '28.07.2026 13:17', conc: 'Без концепции', s: 240, st: 'posted', auto: 'Р', noVat: 240.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 240.0, cmt: true, items: ["Coca-cola"] },
-    { t: 'Акт списания', o: 1, n: '510113', sup: 'Склад кухни', rec: '—', d: '06.07.2026 23:00', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 0.0, edo: true, items: ["1 Котлета Гамбургер п/ф"] },
+    { t: 'Акт списания', o: 1, n: '510113', sup: 'Склад кухни', rec: '—', d: '06.07.2026 23:00', conc: 'Без концепции', s: 0, st: 'approval', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 0.0, items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Приходная накладная', o: 1, n: '510287', sup: 'ИП Агеев Денис Александрович', rec: 'Склад Авроры_211', d: '06.07.2026 09:57', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, block: ['не пройдена проверка: не заполнено количество в строке «1 Котлета Гамбургер п/ф»', 'не пройдена проверка: не выбран товар поставщика'], items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Акт списания', o: 1, n: '510112', sup: 'Склад Авроры_211', rec: '—', d: '26.06.2026 23:00', conc: 'Без концепции', s: 2078.89, st: 'posted', auto: 'АО', noVat: 0.0, vat: 2078.89, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 2078.89, items: ["Баклажаны х/о", "Булгур с овощами (ММ)", "Сыр Белеб тертый Т п/ф", "В Камбала гп", "Баклажаны по тайски", "Азу", "Пирожок капуста/грибы печ", "Курица по-португальски", "Пресервы из филе сельди 350г пф", "Помадка п/ф", "Американо", "Майонез.", "Торт Бенто-торт Красный бархат", "Кейк-попс (масса) п/ф", "Котлета куриная", "Гель горячего приготовления кларо (для ТТ) п/ф", "Азу п/ф (кафе)", "Багет пшеничный", "Coca-cola", "Посыпка п/ф"] },
     { t: 'Расходная накладная', o: 1, n: '510057', sup: 'Склад Авроры_211', rec: 'vp26', d: '01.06.2026 18:07', conc: 'Без концепции', s: 5, st: 'posted', auto: 'Р', noVat: 4.95, vat: 0.05, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 5.0, cmt: true, items: ["Американо"] },
@@ -38,11 +40,11 @@
     { t: 'Расходная накладная', o: 1, n: '510044', sup: 'Склад Авроры_211', rec: 'Demka-revolution-2: Революционная_133', d: '04.05.2026 09:42', conc: 'Без концепции', s: 651, st: 'draft', auto: 'Р', noVat: 534.0, vat: 117.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 651.0, items: ["Goods_NoSize_145216", "Американо", "Буженина куриная п/ф", "Яблочный пирог 17", "Лосось"] },
     { t: 'Расходная накладная', o: 1, n: '510061', sup: 'Склад Авроры_211', rec: 'Точка «Пушкина»', d: '15.12.2026 10:20', conc: 'Без концепции', s: 2297, st: 'draft', auto: 'Р', noVat: 1914.17, vat: 382.83, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 2297.0, items: ["Томаты сладкие 500 г", "Моцарелла 2 кг", "Мука пшеничная 10 кг"] },
     { t: 'Акт переработки', o: 1, n: '510023', sup: 'Склад кухни', rec: 'Склад кухни', d: '22.04.2026 08:00', conc: 'Без концепции', s: 95, st: 'posted', auto: 'Р', noVat: 0.0, vat: 95.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "Склад кухни", account: "", rev: "", dataS: 95.0, items: ["Т_Сахар_тросниковый"] },
-    { t: 'Приходная накладная', o: 1, n: '510206', sup: 'Еда Века, ООО', rec: 'Новый склад Мишаня', d: '08.04.2026 08:00', conc: 'Без концепции', s: 950, st: 'draft', auto: 'Р', noVat: 950.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Новый склад Мишаня", account: "", rev: "", dataS: 950.0, items: ["Сахар", "Мука 2 сорт."] },
+    { t: 'Приходная накладная', o: 1, n: '510206', sup: 'Еда Века, ООО', rec: 'Новый склад Мишаня', d: '08.04.2026 08:00', conc: 'Без концепции', s: 950, st: 'draft', failError: true, auto: 'Р', noVat: 950.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Новый склад Мишаня", account: "", rev: "", dataS: 950.0, items: ["Сахар", "Мука 2 сорт."] },
     { t: 'Приходная накладная', o: 1, n: '510154', sup: 'Магнит', rec: 'Склад Авроры_211', d: '16.03.2026 14:16', conc: 'Без концепции', s: 500, st: 'draft', auto: 'Р', noVat: 485.44, vat: 14.56, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 500.0, priceWarn: { item: 'Товар 5', doc: 500, list: 420, tol: 5 }, items: ["Товар 5", "Лосось"] },
     { t: 'Акт оказания услуг', o: 2, n: '510004', sup: '—', rec: 'Mikki', d: '02.03.2026 23:00', conc: 'Без концепции', s: 0, st: 'posted', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "", account: "", rev: "", dataS: 0.0, items: ["mod1"] },
     { t: 'Возврат поставщику', o: 1, n: '510004', sup: 'Склад Авроры_211', rec: 'Test test 1', d: '20.02.2026 17:44', conc: 'Без концепции', s: 2, st: 'draft', auto: 'Р', noVat: 1.64, vat: 0.36, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 2.0, items: ["1 Котлета Гамбургер п/ф"] },
-    { t: 'Приходная накладная', o: 1, n: '510090', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '09.02.2026 09:00', conc: 'Без концепции', s: 5000, st: 'draft', auto: 'Р', noVat: 5000.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 5000.0, cmt: true, items: ["Кость говядина"] },
+    { t: 'Приходная накладная', o: 1, n: '510090', sup: 'Demka-victory-3: Склад НКБШ_Победы_37', rec: 'Склад Авроры_211', d: '09.02.2026 09:00', conc: 'Без концепции', s: 5000, st: 'draft', auto: 'Р', noVat: 5000.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 5000.0, block: 'расхождение фактического количества', cmt: true, items: ["Кость говядина"] },
     { t: 'Приходная накладная', o: 1, n: '510301', sup: 'Магнит', rec: 'Склад Авроры_211', d: '15.12.2026 10:20', conc: 'Без концепции', s: 1840, st: 'posted', auto: 'Р', noVat: 1592.8, vat: 247.2, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 1840.0, deleted: true, items: ["Сахар", "Мука 2 сорт."] },
     { t: 'Акт списания', o: 1, n: '510302', sup: 'Склад кухни', rec: '—', d: '10.12.2026 18:05', conc: 'Без концепции', s: 0, st: 'posted', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 0.0, deleted: true, items: ["Американо"] }
   ];
@@ -69,7 +71,7 @@
     { kind: 'sup', label: 'Поставщик', placeholder: 'Выберите поставщика' },
     { kind: 'rec', label: 'Получатель', placeholder: 'Выберите получателя' }
   ];
-  var STATUS_LABEL = { draft: 'Черновик', posted: 'Проведён' };
+  var STATUS_LABEL = { draft: 'Черновик', approval: 'На согласовании', posted: 'Проведён' };
   /* текст статуса для столбца «Статус» и поиска по нему: у удалённого документа — «Удалён» (как в админке) */
   function statusText(d) { return d.deleted ? 'Удалён' : (STATUS_LABEL[d.st] || 'Черновик'); }
 
@@ -134,7 +136,6 @@
   var quick = {};
   var quickPop = null;
   var quickKind = null;
-  var noRights = false;
   var screenState = 'default';
   var willPost = [];
   var cannot = [];
@@ -272,7 +273,7 @@
   /* документ, участвующий в массовом проведении: любой не проведённый, кроме заблокированных в ЭДО
      (v37: любые типы и статусы; уже проведённые выбираются, но повторно не проводятся; про ЭДО)
      уведомления нет — такие документы просто не проводятся) */
-  function postCandidate(d) { return !d.deleted && d.st !== 'posted' && !d.edo; }
+  function postCandidate(d) { return !d.deleted && d.st === 'draft' && !d.edo; }
   /* у недоступного чекбокса удалённого документа подсказки нет (ревью спеки 25.12.2026: «Давай уберем подсказку») */
   function selectableDocs() { return visible().filter(checkable); }
   /* выбранные чекбоксами документы текущего видимого списка (ключ — уникальный _uid строки) */
@@ -307,9 +308,25 @@
   function selectedPostable() {
     return selectedDocs().filter(function (d) { return postCandidate(d) && !d.noright && !d.block; }).sort(byOrder);
   }
-  /* выбранные документы, которые не будут проведены до запуска: нет права, блокирующая проверка */
+  /* выбранные документы, которые не будут проведены до запуска: нет права, блокирующая проверка,
+     статус «На согласовании» (в выборке любые статусы — спека 192811002) */
   function selectedBlocked() {
-    return selectedDocs().filter(function (d) { return postCandidate(d) && (d.noright || d.block); });
+    return selectedDocs().filter(function (d) {
+      if (d.deleted || d.st === 'posted' || d.edo) return false;
+      return d.st === 'approval' || !!d.noright || !!d.block;
+    });
+  }
+  /* в выборке нечего проводить: все отмеченные уже проведены или заблокированы в ЭДО — кнопка «Провести» неактивна
+     (критерий 18 спеки 192811002) */
+  function nothingToPost() {
+    var sel = selectedDocs();
+    return sel.length > 0 && !sel.some(postCandidate);
+  }
+  /* нет права проведения ни на один из выбранных документов — кнопка «Провести» задизейблена
+     и показывает подпись «Нет права для проведения» (спека 192811002) */
+  function noRightSelected() {
+    var cand = selectedDocs().filter(postCandidate);
+    return cand.length > 0 && cand.every(function (d) { return !!d.noright; });
   }
   /* counter() (v37, сценарий 5) — сколько выбранных документов будет проведено сейчас (сама кнопка с 25.12.2026 без счётчика — «Провести»):
      за вычетом уже проведённых, ЭДО и заблокированных до запуска. Это НЕ «Выбрано: N».
@@ -338,10 +355,13 @@
     return Array.isArray(d.block) ? d.block.join('; ') : String(d.block);
   }
   function cannotWhy(d) {
+    if (d && d.st === 'approval') return 'документ на согласовании';
     var bt = blockText(d);
     if (bt) return bt;
     return 'нет права на проведение';
   }
+  /* ошибка сервера при проведении — документ попадает в «Не проведено» с указанием ошибки (критерий 11) */
+  var FAIL_ERROR_WHY = 'ошибка при проведении: внутренняя ошибка сервера';
   /* предупреждение об отклонении цены от прайс-листа (не блокирует проведение) */
   function priceWarnText(d) {
     var w = d && d.priceWarn;
@@ -353,7 +373,7 @@
 
   function filterOptions(kind) {
     if (kind === 'status') {
-      return [{ v: 'draft', l: STATUS_LABEL.draft }, { v: 'posted', l: STATUS_LABEL.posted }];
+      return [{ v: 'draft', l: STATUS_LABEL.draft }, { v: 'approval', l: STATUS_LABEL.approval }, { v: 'posted', l: STATUS_LABEL.posted }];
     }
     var src = kind === 'type' ? 't' : kind === 'sup' ? 'sup' : kind === 'rec' ? 'rec' : kind === 'conc' ? 'conc' : 'st';
     return unique(docs.map(function (d) { return d[src]; })).map(function (v) { return { v: v, l: v }; });
@@ -819,8 +839,9 @@
   function statusBadge(d) {
     var del = !!d.deleted;
     var posted = d.st === 'posted';
+    var approval = d.st === 'approval';
     var badge = el('span', 'ds-status ds-status--text ' +
-      (del ? 'ds-status--neutral' : (posted ? 'ds-status--positive' : 'ds-status--warning')));
+      (del || approval ? 'ds-status--neutral' : (posted ? 'ds-status--positive' : 'ds-status--warning')));
     if (!del) {
       var bt = blockText(d);
       if (bt) badge.setAttribute('title', bt);
@@ -1216,8 +1237,16 @@ function buildFilterRow() {
   /* причина, по которой кнопка «Провести» недоступна: различаем «ничего не отмечено» и «документов нет» */
   function postDisabledReason() {
     if (runActive) return 'Идёт проведение документов';
-    if (noRights) return 'Нет права проведения';
-    if (selectedCount() > 0) return '';
+    if (noRightSelected()) return 'Нет права для проведения';
+    if (selectedCount() > 0) {
+      if (nothingToPost()) {
+        var sel = selectedDocs();
+        return sel.every(function (d) { return d.st === 'posted'; })
+          ? 'Выбраны только проведённые документы — проводить нечего'
+          : 'Нет документов для проведения';
+      }
+      return '';
+    }
     if (visible().some(postCandidate)) return 'Отметьте документы для проведения';
     return 'Нет документов для проведения';
   }
@@ -1227,7 +1256,7 @@ function buildFilterRow() {
     var btnLabel = btn.querySelector('.ds-btn__label');
     /* кнопка без счётчика — просто «Провести» (ревью спеки 25.12.2026: «Давай оставим кнопку провести без счетчика, просто "Провести"») */
     if (btnLabel) btnLabel.textContent = 'Провести';
-    btn.disabled = sel === 0 || noRights || runActive;
+    btn.disabled = sel === 0 || noRightSelected() || runActive || nothingToPost();
     btn.title = postDisabledReason();
     /* полоса table-header-actions — два варианта, как в организме: вариант 2 показывается ВМЕСТО варианта 1.
        N = 0 — подпись «Фильтры:» и фильтры; кнопки действия нет.
@@ -1806,7 +1835,7 @@ function buildFilterRow() {
   function syncRunButtons() {
     var btnPost = document.getElementById('btnPost');
     if (btnPost) {
-      btnPost.disabled = runActive || noRights || selectedCount() === 0;
+      btnPost.disabled = runActive || noRightSelected() || selectedCount() === 0 || nothingToPost();
       btnPost.title = postDisabledReason();
     }
   }
@@ -1836,12 +1865,15 @@ function buildFilterRow() {
 
     if (runTimer) clearInterval(runTimer);
     if (runFinishTimer) { clearTimeout(runFinishTimer); runFinishTimer = null; }
-    var processed = 0, posted = 0, failed = [];
+    var processed = 0, posted = 0, failed = [], skipped = [];
     runTimer = setInterval(function () {
       var d = batch[processed];
       processed++;
       if (d && d.failRun) {
-        failed.push({ d: d, why: 'документ уже проведён другим пользователем' });
+        /* документ уже проведён другим пользователем — не проводится повторно и в поп-апе не показывается (критерий 16) */
+        skipped.push(d);
+      } else if (d && d.failError) {
+        failed.push({ d: d, why: FAIL_ERROR_WHY });
       } else if (d) {
         d.st = 'posted';
         posted++;
@@ -1852,21 +1884,22 @@ function buildFilterRow() {
       if (d) updateCounters(visible());
       if (processed >= total) {
         clearInterval(runTimer); runTimer = null;
-        runFinishTimer = setTimeout(function () { runFinishTimer = null; finish(failed, undefined, batch, batchCannot); }, 400);
+        runFinishTimer = setTimeout(function () { runFinishTimer = null; finish(failed, undefined, batch, batchCannot, skipped); }, 400);
       }
     }, 240);
   }
 
-  function finish(failed, persist, batch, batchCannot) {
+  function finish(failed, persist, batch, batchCannot, skipped) {
     runActive = false;
     runBatch = null;
     unlockRunUi();
     batch = batch || willPost;
     batchCannot = batchCannot || cannot;
+    skipped = skipped || [];
     /* после прогона выбор пустой: непроведённые повторно не отмечаются (заказчик 21.12.2026) */
     clearSelection();
     render();
-    var posted = batch.length - failed.length;
+    var posted = batch.length - failed.length - skipped.length;
     var notDone = batchCannot.length + failed.length;
     /* итоговая сводка — molecules.documents.alert-dialog (профиль result): описание и слот content */
     var sumHostEl = summaryHost();
@@ -1876,10 +1909,10 @@ function buildFilterRow() {
       if (body) {
         body.innerHTML = '';
         if (failed.length || batchCannot.length) {
-          /* 18.12.2026: все непроведённые — в один блок «Не проведено» (без отдельных блоков
-             «при выполнении» и «до запуска»): заголовок раздела + одна таблица с шапкой колонок */
+          /* 18.12.2026: все непроведённые — в одну таблицу (без отдельных блоков «при выполнении» и «до запуска»).
+             28.12.2026: заголовок «Не проведено — N» убран — количество непроведённых уже есть в сводке
+             «Проведено N, не проведено M» (заказчик: «у нас два раза написано не проведено» — вторая надпись лишняя) */
           var sect = el('div', 'mp-dlg-sect');
-          sect.appendChild(el('div', 'mp-dlg-cap ds-text-body-s-14-normal-medium', 'Не проведено — ' + notDone));
           var tbl = el('div', 'mp-dlg-tbl');
           tbl.appendChild(tableHead());
           failed.forEach(function (f) {
@@ -2024,6 +2057,16 @@ function buildFilterRow() {
     }
   }
 
+  /* «нет права ни на один из выбранных»: отмечен черновик, на тип которого права нет (510271) */
+  function selectNoRightDocs() {
+    docs.forEach(function (d) { if (checkable(d) && !d.deleted && d.st === 'draft' && d.noright) selectedIds[d._uid] = true; });
+  }
+  /* «выбраны только проведённые»: два проведённых документа (510291, 510108) — кнопка «Провести» неактивна */
+  function selectPostedDocs() {
+    ['510291', '510108'].forEach(function (num) {
+      docs.forEach(function (d) { if (checkable(d) && !d.deleted && d.st === 'posted' && d.n === num) selectedIds[d._uid] = true; });
+    });
+  }
   /* демо-состояние «часть выбранных без права» (ревью спеки 25.12.2026): два черновика с правом (510265, 510259)
      и один без права (510271) */
   function selectPartRightsDocs() {
@@ -2045,7 +2088,7 @@ function buildFilterRow() {
         s: Math.round((120 + i * 37.5) * 100) / 100
       };
       if (i <= 25) {
-        failed.push({ d: doc, why: 'документ уже проведён другим пользователем' });
+        failed.push({ d: doc, why: FAIL_ERROR_WHY });
         batch.push(doc);
       } else if (i <= 40) {
         doc.block = ['не заполнено количество в строке «' + (i % 2 ? '1 Котлета Гамбургер п/ф' : 'Сахар') + '»', 'не выбран товар поставщика'];
@@ -2079,7 +2122,6 @@ function buildFilterRow() {
     syncTabs();
     searchQuery = '';
     if (searchUi) searchUi.reset();
-    noRights = id === 'norights';
     willPost = [];
     cannot = [];
     clearFilters();
@@ -2090,7 +2132,11 @@ function buildFilterRow() {
     clearSelection();
     /* демо-состояния прогона, сводки и «без права» показывают пачку из всех документов списка:
        для них отмечаем все строки программно (обычный список открывается без отметок) */
-    if (id === 'progress' || id === 'progressbar' || id === 'summary' || id === 'norights') selectAllDocs();
+    if (id === 'progress' || id === 'progressbar' || id === 'summary') selectAllDocs();
+    /* «нет права проведения»: отмечен документ, на тип которого права нет (510271) — кнопка недоступна, подсказка «Нет права для проведения» */
+    if (id === 'norights') selectNoRightDocs();
+    /* «выбраны только проведённые»: кнопка «Провести» неактивна — проводить нечего (критерий 18) */
+    if (id === 'postedonly') selectPostedDocs();
     closeColMenu();
     closeCreateMenu();
     closeColFilterMenu();
@@ -2121,13 +2167,14 @@ function buildFilterRow() {
       showSnackLoading(shown, willPost.length, shown);
     } else if (id === 'summary' && selectedCount()) {
       prepareRun();
-      var failed = [];
+      var failed = [], skipped = [];
       willPost.forEach(function (d) {
-        if (d.failRun) failed.push({ d: d, why: 'документ уже проведён другим пользователем' });
+        if (d.failRun) skipped.push(d);
+        else if (d.failError) failed.push({ d: d, why: FAIL_ERROR_WHY });
         else d.st = 'posted';
       });
       render();
-      finish(failed, false);
+      finish(failed, false, willPost, cannot, skipped);
     } else if (id === 'partrights') {
       /* ревью спеки 25.12.2026: право есть только на часть выбранных — документ без права не проводится
          и попадает в «Не проведено» с причиной «нет права на проведение» */
@@ -2490,7 +2537,7 @@ function openStateFilterMenu(id) {
       steps: [
         { ms: 2400, cue: 'Документы: в списке любые типы и статусы',
           run: function () { storyReset(); } },
-        { ms: 3000, cue: 'Отметить все документы чекбоксом шапки — «Выбрано: 26», кнопка «Провести»',
+        { ms: 3000, cue: 'Отметить все документы чекбоксом шапки — «Выбрано: 27», кнопка «Провести»',
           run: function () { storySelectAll(); } },
         { ms: 3600, cue: 'Запуск проведения сразу по кнопке «Провести» — прогресс по документам',
           run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnPost'); } },
@@ -2617,12 +2664,11 @@ function storyCombined() {
   function storyReset() { storyCancelRun(); applyState('plus', true); }
   /* сценарий поиска идёт в раскладке «фильтры в шапке таблицы» (colfilter), а не в полосе быстрых фильтров */
   function storySearchReset() { storyCancelRun(); applyState('colfilter', true); }
-  /* конечное состояние реального прогона — та же сводка «Проведено 9, не проведено 3» */
+  /* конечное состояние реального прогона — та же сводка «Проведено 7, не проведено 5» */
   function storySummary() { storyCancelRun(); applyState('summary', true); }
   /* отметить все документы списка — как клик по чекбоксу в шапке (сценарии 2 и 9) */
   function storySelectAll() { clearSelection(); selectAllDocs(); render(); }
-  /* выбор нескольких документов: 5 проводимых черновиков (510007, 510265, 510044, 510004, 510090) —
-     в шапке «минус», «Выбрано: 5», кнопка «Провести» */
+  /* выбор нескольких документов: 5 черновиков — в шапке «минус», «Выбрано: 5», кнопка «Провести» */
   function storySelectSome() {
     storyReset();
     clearSelection();
@@ -3002,7 +3048,7 @@ function storyCombined() {
        (заказчик 20.12.2026: «Не будет проверки перед проведением вообще»): прогресс → итоговая сводка */
     var btnPost = document.getElementById('btnPost');
     if (btnPost) btnPost.addEventListener('click', function () {
-      if (runActive || !selectedCount() || noRights) return;
+      if (runActive || !selectedCount() || noRightSelected()) return;
       prepareRun();
       if (!willPost.length && !cannot.length) {
         /* выбраны только проведённые (или заблокированные в ЭДО) — повторно они не проводятся, это не ошибка */
@@ -3708,11 +3754,18 @@ function storyCombined() {
     var name = typeof TC.forRequisites === 'function' ? TC.forRequisites(m.profile) : (CD_REQ_TO_CELLS[m.profile] || null);
     return name && TC.profile(name) ? name : null;
   }
+  /* единицы у количеств и фасовок — molecules.documents.table-cells: «1 шт», «1 кг»;
+     деньги — «₽» (cdMoney), ставка НДС — «%» */
+  function cdQtyUnit(text, p) {
+    var tc = window.DocumentsTableCells;
+    return tc && tc.qtyUnit ? tc.qtyUnit(text, tc.unitOf(p)) : text;
+  }
   function cdGoodsCellText(col, p) {
     if (col.money) return p[col.key] == null ? '—' : cdMoney(p[col.key]);
-    if (col.key === 'qty') return String(p.qty);
+    if (col.key === 'qty') return cdQtyUnit(String(p.qty), p);
     if (col.key === 'vat') return p.vat + ' %';
     if (col.key === 'ratio') return Number(p.ratio).toLocaleString('ru-RU', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    if (col.key === 'basePack' || col.key === 'qtyBase') return cdQtyUnit(String(p[col.key] == null ? '—' : p[col.key]), p);
     return String(p[col.key] == null ? '—' : p[col.key]);
   }
   var cdCellEdit = null;

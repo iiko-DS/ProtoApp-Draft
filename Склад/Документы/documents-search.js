@@ -49,10 +49,13 @@
 
   /* вариант с фильтрами в шапке таблицы: иконка фильтра у столбца → меню значений */
   function colVariant() { return !!(document.body && document.body.classList.contains('mp-colfilter')); }
-  /* все экраны прототипа поиска — раскладка «фильтры в шапке таблицы» (body.mp-colfilter),
-     поэтому фильтр в шапке страницы и чипсы не показываются */
-  function isHeaderFilter() { return isScreen1() || (!colVariant() && screenState !== 'default'); }
-  function isScreen1() { return screenState === 'plus'; }
+  /* иконки фильтра в шапке таблицы — только на экранах, где они реально используются (заказчик
+     28.12.2026: «Фильтры нужно оставить на тех экранах, где они реально используются… в шапке
+     таблицы, где они не используются — их оттуда убрать»): меню фильтра «Поставщик» и «Сумма»,
+     применённые фильтры столбцов, поиск по столбцу в строке; в «Сценарии» шаги открывают меню
+     фильтров столбцов. На остальных экранах — фильтр в шапке страницы (воронка → панель «Фильтры») */
+  var COL_FILTER_SCREENS = { colfilter: 1, sumfilter: 1, sumzero: 1, sumrange: 1, combined: 1, rowfilter: 1, 'story-search': 1 };
+  function isHeaderFilter() { return !colVariant(); }
   var CF_COLS = { type: ['type'], status: ['status'], sup: ['sup'], rec: ['rec'], conc: ['conc'] };
   var KINDS = ['type', 'status', 'sup', 'rec', 'conc'];
   var QUICK = [
@@ -2637,9 +2640,11 @@ function bindDialogs() {
     runProgressMode = false;
     screenState = id;
     stateAutoMenu = null;
-    /* все экраны прототипа поиска — раскладка «фильтры в шапке таблицы» (иконки у столбцов) */
-    document.body.classList.add('mp-colfilter');
-    document.body.classList.remove('mp-hdr-filters');
+    /* раскладка экрана: «фильтры в шапке таблицы» — только там, где иконки фильтра реально
+       используются; на остальных — фильтр в шапке страницы (воронка «Все фильтры» → панель) */
+    var colLayout = !!(COL_FILTER_SCREENS[id] || fromStory);
+    document.body.classList.toggle('mp-colfilter', colLayout);
+    document.body.classList.toggle('mp-hdr-filters', !colLayout);
     syncPostButton();
     if (!fromStory) stopStory();
     if (STORY[id] || id === 'story') { startStory(STORY[id] ? id : STORY_DEFAULT); return; }

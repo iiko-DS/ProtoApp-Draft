@@ -133,6 +133,12 @@
   function fmtMoney(v) { return fmtNum(v, 2, 2) + ' ₽'; }
   function fmtPct(v) { return fmtNum(v, 2, 2) + ' %'; }
   function money2(v) { return fmtNum(v, 2, 2); }
+  /* единицы у количеств и фасовок — molecules.documents.table-cells: «1,000 кг», «1 шт»;
+     у денег — «₽» (fmtMoney), у ставки НДС — «%» (fmtPct) */
+  function qtyUnitText(text, r) {
+    var tc = window.DocumentsTableCells;
+    return tc && tc.qtyUnit ? tc.qtyUnit(text, tc.unitOf(r)) : text;
+  }
   function round2(v) { return Math.round((v + Number.EPSILON) * 100) / 100; }
   function calcRow(r) {
     var total = round2((r.fact || 0) * (r.price || 0));
@@ -157,12 +163,12 @@
       case 'art': return r.art || '—';
       case 'supname': return r.sup || '—';
       case 'unit': return r.unit;
-      case 'pack': return String(r.pack);
-      case 'qty': return fmtQty(r.qty);
-      case 'qty2': return fmtQty(c.base);
-      case 'fact': return fmtQty(r.fact);
+      case 'pack': return qtyUnitText(String(r.pack), r);
+      case 'qty': return qtyUnitText(fmtQty(r.qty), r);
+      case 'qty2': return qtyUnitText(fmtQty(c.base), r);
+      case 'fact': return qtyUnitText(fmtQty(r.fact), r);
       case 'wh': return r.wh || WH_NAME;
-      case 'price': return money2(r.price);
+      case 'price': return fmtMoney(r.price);
       case 'vat': return fmtPct(r.vat);
       case 'net': return fmtMoney(c.net);
       case 'vatsum': return fmtMoney(c.vatSum);

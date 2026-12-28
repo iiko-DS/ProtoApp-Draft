@@ -36,9 +36,10 @@
   /* группы в шапке: поиск | иконки | кнопки — 24 между группами (гайд Button и макет), 8 внутри; всё по центру строки 36.
      Пробел ДС: в .hc__right базовой молекулы зазор зашит числом 29 (без переменной), в макете раздела — 24 → перекрываем (см. fixes.md 14.12.2026) */
   .hc__right { gap: var(--ds-space-6x, 24px); }
-    /* точка Badge на кнопке «Все фильтры», когда активен любой фильтр (в полосе или в правой панели) */
+    /* точка Badge на кнопке «Все фильтры», когда активен любой фильтр (в полосе или в правой панели);
+     на кнопке-иконке точка стоит половиной габарита за верхним правым углом: −4 / −4 (гайд Badge ДС) */
   #btnAllFilters { position: relative; }
-  .filter-dot { position: absolute; top: -2px; right: -2px; }
+  .filter-dot { position: absolute; top: -4px; right: -4px; }
 
   /* таблица: полосы ДС — на всю ширину, горизонтальный скролл при нехватке места */
   .mp-tbl { overflow-x: auto; }
@@ -334,9 +335,9 @@
     transition: max-height .2s ease, margin-bottom .2s ease, opacity .16s ease, visibility 0s linear 0s;
   }
   /* overflow: hidden нужен для анимации сворачивания, но он же обрезал точку-бейдж фильтра
-     (Badge point на кнопке «Все фильтры»: absolute top -2 px от кнопки). Сверху 2 px padding +
-     margin -2 px: место под бейдж внутри clip-бокса, геометрия строки 36 не меняется (заказчик 17.12.2026) */
-  .page > .hc { flex: 0 0 auto; max-height: 36px; overflow: hidden; padding-top: 2px; margin-top: -2px; }
+     (Badge point на кнопке-иконке: половина габарита за верхним правым углом — top -4 px от кнопки,
+     гайд Badge ДС). Сверху 4 px padding + margin -4 px: место под бейдж внутри clip-бокса, строка 36 не меняется */
+  .page > .hc { flex: 0 0 auto; max-height: 36px; overflow: hidden; padding-top: 4px; margin-top: -4px; }
   .page > .ds-tabs { flex: 0 0 auto; max-height: 33px; overflow: hidden; }
   body.mp-tbl-scrolled .page > .hc,
   body.mp-tbl-scrolled .page > .ds-tabs {
@@ -344,6 +345,7 @@
     visibility: hidden; transition: max-height .2s ease, margin-bottom .2s ease, opacity .12s ease, visibility 0s linear .2s;
   }
   body.mp-tbl-scrolled .page > .ds-tabs { border-bottom-width: 0; }   /* линия табов не остаётся волоском 1 px */
+  body.mp-tbl-scrolled .page > .hc { padding-top: 0; }   /* сворачивается полностью — без 4-px полоски под бейдж */
   .mp-tbl .ds-table-header-row { position: sticky; top: 0; z-index: 3; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); }
   /* подвал страницы — фиксированная полоса во всю ширину рабочей области (от правого края левого
      меню до правого края кадра), прижата к низу: при прокрутке списка итоги всегда видны */
@@ -395,7 +397,9 @@
   .mp-colfilter .ds-table-header-cell .ds-text-ui__element-right .th-filter { position: relative; cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
   .th-filter:hover { color: var(--ds-color-icon-primary, #616161); }
   .th-filter:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; border-radius: 50%; }
-  .th-filter-dot { position: absolute; top: -2px; right: -2px; }
+  /* одиночная иконка в полосе действий: точка — в правом верхнем углу габарита иконки и не выходит за него
+     (гайд Badge ДС) */
+  .th-filter-dot { position: absolute; top: 0; right: 0; }
   .th-filter-dot[hidden] { display: none; }
 
   /* ── экран 11: поиск по столбцу прямо в таблице — двойная шапка (гайд Table, «Двухуровневый заголовок») ──
@@ -565,7 +569,7 @@
       <div class="ds-card__content">
         <div class="mp-summary__block">
           <h3 class="ds-text-body-m-16-normal-medium mp-summary__h"><span class="material-icons mp-summary__h-ico" aria-hidden="true">check</span>В списке пропало общее поле поиска, а фильтры работают только по одному столбцу — документы приходится искать перебором</h3>
-          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Вернули поиск в шапку: иконка раскрывает общее поле. В шапке таблицы у столбцов — иконки фильтра. Один запрос ищет сразу по всем полям строки: тип, номер, дата, поставщик, получатель/склад, «Со склада», «На склад», расходный счёт, счёт выручки, концепция, статус, признак ЭДО, сумма и состав документа.</p>
+          <p class="ds-text-body-s-14-normal-regular mp-summary__p">Вернули поиск в шапку: иконка раскрывает общее поле. Фильтр — иконка в шапке страницы: кнопка «Все фильтры» открывает панель «Тип документа», «Статус документа», «Поставщик», «Получатель», применённые фильтры видны чипсами над таблицей. Иконки фильтра в шапке столбцов — только на экранах фильтров столбцов и суммы (экраны 4–8). Один запрос ищет сразу по всем полям строки: тип, номер, дата, поставщик, получатель/склад, «Со склада», «На склад», расходный счёт, счёт выручки, концепция, статус, признак ЭДО, сумма и состав документа.</p>
           <p class="ds-text-body-s-14-normal-regular mp-summary__p"><a class="mp-summary__link" href="?state=default" data-go-state="default">Экран 1 — список документов, поиск свёрнут</a></p>
         </div>
         <div class="mp-summary__block">
@@ -747,7 +751,7 @@
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="documents-search.js?v=35"></script>
+<script src="documents-search.js?v=36"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-search.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>

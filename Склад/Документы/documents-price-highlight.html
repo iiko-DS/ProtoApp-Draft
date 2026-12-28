@@ -189,16 +189,10 @@
   #deleteDialog .ad__dialog { width: min(500px, calc(100% - 32px)); max-height: calc(100% - 96px); }
   #deleteDialog .ad__dialog .ds-dialog-header__description { display: block; white-space: normal; }
   /* окно предупреждения при проведении (профиль post-invoice): то же центрирование в кадре макета;
-     при длинном списке позиций прокручивается контент, шапка и кнопки остаются на месте (Dialog ДС) */
+     само окно — Dialog ДС как есть (500), без своей таблицы и прокрутки — только текст со счётчиком позиций */
   #postDialog.ad { position: absolute; inset: 0; z-index: 200; }
   #postDialog .ad__positioner { padding: 0; width: 100%; max-height: 100%; }
-  #postDialog .ad__dialog { width: min(640px, calc(var(--app-panel-w, 100vw) - 32px)); max-height: calc(var(--app-panel-h, 100vh) - 64px); }
-  #postDialog .ds-dialog-header,
-  #postDialog .ds-dialog-content { width: auto; min-width: 0; }
-  /* список не помещается в окно: контент прокручивается, шапка и футер с кнопками остаются на месте и отделены линией */
-  #postDialog .ds-dialog-view.is-scroll .ds-dialog-header { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
-  #postDialog .ds-dialog-view.is-scroll .ds-dialog-view__footer { border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
-  #postDialog .ds-dialog-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+  #postDialog .ad__dialog .ds-dialog-header__description { display: block; white-space: pre-line; }
 
   /* ── снекбар — molecules.base.snackbar: разметка и стили в блоке ДС ─────── */
 
@@ -254,25 +248,22 @@
   .mp-tbl .ds-table-content-row.mp-hl-row:not(.ds-table-content-row--selected) .ds-table-content-cell.c-actions { background: var(--ds-color-banners-warning-background, #fff9f0); }
   /* пометка у названия — Status ДС (Warning — отклонение, Neutral — нет в прайс-листе) */
   .mp-hl { flex: 0 0 auto; white-space: nowrap; margin-left: var(--ds-space-2x, 8px); }
-  /* список позиций в окне проведения — Table ДС (.mp-dlg-tbl, как в documents-mass-post): одна строка
-     на позицию, без переносов; колонки «Позиция» / «Цена в накладной» / «Прайс-лист» / «Отклонение» */
-  .mp-dlg-tbl .ds-table-header-row,
-  .mp-dlg-tbl .ds-table-content-row { width: 100%; }
-  .mp-dlg-tbl .ds-table-content-row { background: var(--ds-color-table-row-content-default-background);
-    border-width: 0 0 var(--ds-table-row-content-border-bottom-size) 0;
-    border-color: var(--ds-color-table-row-content-border-color); }
-  .mp-dlg-tbl .ds-table-content-row:last-child { border-bottom: 0; }
-  .mp-dlg-tbl .c-doc { flex: 1 1 auto; min-width: 0; }
-  .mp-dlg-tbl .c-doc .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
-  .mp-dlg-tbl .c-doc .ds-table-content-cell__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mp-dlg-tbl .c-price, .mp-dlg-tbl .c-pl, .mp-dlg-tbl .c-dev { flex: 0 0 auto; }
-  .mp-dlg-tbl .is-num { justify-content: flex-end; }
-  .mp-dlg-tbl .c-price { min-width: 130px; }
-  .mp-dlg-tbl .c-pl { min-width: 120px; }
-  .mp-dlg-tbl .c-dev { min-width: 170px; }
+  .mp-hl[role="button"] { cursor: pointer; }
+  /* точка «фильтр применён» на кнопке-иконке фильтра в полосе «Продукты» — Badge ДС (точка) половиной
+     габарита за верхним правым углом кнопки: −4 / −4 (гайд Badge ДС: «на кнопке и кнопке-иконке бейдж
+     стоит половиной габарита за верхним правым углом»), а не внутри габарита иконки */
+  #btnProdFilter { position: relative; }
+  #btnProdFilter .filter-dot { position: absolute; top: -4px; right: -4px; }
+  #btnProdFilter .filter-dot[hidden] { display: none; }
   /* подсказка к позиции — Hint ДС (ds-hint-container + ds-hint-content): только позиционирование слоя,
      размеры, отступы и цвета — из ДС */
   .mp-pop { position: fixed; z-index: 1200 !important; }
+  /* подсказка Hint ДС по содержимому: ширина — по самой длинной строке, текст в одну строку
+     (заказчик 28.12.2026: «расширить тултип, он должен подстраиваться под контент… в одну строчку»;
+     у Hint ДС ширина фиксированная 250 px, строка «Допустимое отклонение: 5 %, ±7,45 ₽» в неё не влезала) */
+  .mp-pop.ds-hint-container { width: max-content; max-width: calc(100vw - 16px); }
+  .mp-pop .ds-hint-content { width: auto; }
+  .mp-pop .ds-hint-content__text { white-space: nowrap; }
   .mp-pop[hidden] { display: none !important; }
   /* PB-8424: меню действий по позиции «⋮» — всегда у правого края ячейки «Название»; показывается
      только при наведении на строку (и при фокусе с клавиатуры / открытом меню) */
@@ -405,8 +396,8 @@
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=3"></script>
-<script src="documents-price-highlight.js?v=3"></script>
+<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=4"></script>
+<script src="documents-price-highlight.js?v=9"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-price-highlight.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>

@@ -206,7 +206,7 @@
       return r;
     });
   }
-  /* 30 позиций (18 + 12), 24 из них с отклонением — окно проведения не вмещает список целиком */
+  /* 30 позиций (18 + 12), 24 из них с отклонением — экран «много отклонений»: окно проведения со счётчиком */
   function manyMoreRows() {
     return manyRows().concat(MANY_MORE.map(function (p) {
       var r = copy(p);
@@ -237,6 +237,12 @@
   function fmtMoney(v) { return fmtNum(v, 2, 2) + ' ₽'; }
   function fmtPct(v) { return fmtNum(v, 2, 2) + ' %'; }
   function money2(v) { return fmtNum(v, 2, 2); }
+  /* единицы у количеств и фасовок — molecules.documents.table-cells: «2,000 шт», «1 кг»;
+     у денег — «₽» (fmtMoney), у ставки НДС — «%» (fmtPct) */
+  function qtyUnitText(text, r) {
+    var tc = window.DocumentsTableCells;
+    return tc && tc.qtyUnit ? tc.qtyUnit(text, tc.unitOf(r)) : text;
+  }
   function round2(v) { return Math.round((v + Number.EPSILON) * 100) / 100; }
   function calcRow(r) {
     var total = round2((r.fact || 0) * (r.price || 0));
@@ -261,12 +267,12 @@
       case 'art': return r.art || '—';
       case 'supname': return r.sup || '—';
       case 'unit': return r.unit;
-      case 'pack': return String(r.pack);
-      case 'qty': return fmtQty(r.qty);
-      case 'qty2': return fmtQty(c.base);
-      case 'fact': return fmtQty(r.fact);
+      case 'pack': return qtyUnitText(String(r.pack), r);
+      case 'qty': return qtyUnitText(fmtQty(r.qty), r);
+      case 'qty2': return qtyUnitText(fmtQty(c.base), r);
+      case 'fact': return qtyUnitText(fmtQty(r.fact), r);
       case 'wh': return r.wh || WH_NAME;
-      case 'price': return money2(r.price);
+      case 'price': return fmtMoney(r.price);
       case 'vat': return fmtPct(r.vat);
       case 'net': return fmtMoney(c.net);
       case 'vatsum': return fmtMoney(c.vatSum);
@@ -346,9 +352,10 @@
     return false;
   }
   function fmtDiff(d) {
+    /* процент, потом рубли — как у строки «Допуск: 5 %, ±7,45 ₽» (заказчик 28.12.2026) */
     var sign = d.diff > 0 ? '+' : '';
     var ps = d.pct > 0 ? '+' : '';
-    return sign + fmtNum(d.diff, 2, 2) + ' ₽ (' + ps + fmtNum(d.pct, 1, 1) + ' %)';
+    return ps + fmtNum(d.pct, 1, 1) + ' % (' + sign + fmtNum(d.diff, 2, 2) + ' ₽)';
   }
   /* пометка у названия (элемент же якорь подсказки Hint ДС): цена вне прайс-листа — Status ДС
      Filled (Warning) «+6,7 %»; позиции нет в прайс-листе — иконка «i» Button icon ДС (S, Neutral, Text)
@@ -368,6 +375,10 @@
     }
     var s = el('span', 'mp-hl ds-status ds-status--filled ds-status--warning');
     s.setAttribute('data-mark-id', String(r.uid));
+    /* статус отклонения — кнопка перехода к цене; подсказка открывается наведением и фокусом */
+    s.setAttribute('role', 'button');
+    s.setAttribute('tabindex', '0');
+    s.setAttribute('aria-label', 'Отклонение ' + (d.pct > 0 ? '+' : '') + fmtNum(d.pct, 1, 1) + ' % — перейти к цене');
     s.appendChild(el('span', 'ds-status__label', (d.pct > 0 ? '+' : '') + fmtNum(d.pct, 1, 1) + ' %'));
     return s;
   }
@@ -382,10 +393,14 @@
         'Отклонение цены по этой позиции не проверяется.'
       ];
     }
+    /* три строки (заказчик 28.12.2026: «слишком много информации… сложно считывать»):
+       с чем сравниваем → допуск в процентах и рублях → отклонение в процентах и рублях;
+       границы допуска в рублях убраны (заказчик 28.12.2026: «оставь только то, что в процентах
+       и дельта в рублях в скобках») */
+    var tolRub = round2(d.pl * d.tol / 100);
     return [
       'Цена по прайс-листу: ' + fmtMoney(d.pl),
-      'Цена в накладной: ' + fmtMoney(r.price),
-      'Допустимое отклонение: ' + fmtNum(d.tol, 0, 2) + ' %',
+      'Допуск: ' + fmtNum(d.tol, 0, 2) + ' % (±' + fmtMoney(tolRub) + ')',
       'Отклонение: ' + fmtDiff(d)
     ];
   }
@@ -1057,41 +1072,11 @@
       description: POST_WARN
     });
   }
-  /* список позиций в окне проведения — таблица ДС (тот же паттерн, что .mp-dlg-tbl в
-     documents-mass-post): строка ds-table-content-row + Text UI (название и отклонение под ним) */
-  /* список позиций в окне проведения — таблица ДС, одна строка на позицию:
-     Позиция · Цена в накладной · Прайс-лист · Отклонение (без переносов, окно шире) */
-  function fillPostList(host) {
-    var slot = host.querySelector('[data-ad-slot="content"]');
-    if (!slot) return;
-    slot.innerHTML = '';
-    var list = badRows();
-    if (!list.length) return;
-    var tbl = el('div', 'mp-dlg-tbl');
-    var head = el('div', 'ds-table-header-row');
-    [['c-doc', 'Позиция'], ['c-price', 'Цена в накладной'], ['c-pl', 'Прайс-лист'], ['c-dev', 'Отклонение']].forEach(function (c) {
-      var th = el('div', 'ds-table-header-cell ' + c[0] + (c[0] === 'c-doc' ? '' : ' is-num'));
-      th.appendChild(el('span', 'ds-table-header-cell__label', c[1]));
-      head.appendChild(th);
-    });
-    tbl.appendChild(head);
-    function cell(cls, text) {
-      var td = el('div', 'ds-table-content-cell ' + cls + (cls === 'c-doc' ? '' : ' is-num'));
-      var box = el('div', 'ds-table-content-cell__element');
-      box.appendChild(el('span', 'ds-table-content-cell__label', text));
-      td.appendChild(box);
-      return td;
-    }
-    list.forEach(function (r) {
-      var d = dev(r);
-      var row = el('div', 'ds-table-content-row');
-      row.appendChild(cell('c-doc', r.name));
-      row.appendChild(cell('c-price', fmtMoney(r.price)));
-      row.appendChild(cell('c-pl', fmtMoney(d.pl)));
-      row.appendChild(cell('c-dev', fmtDiff(d)));
-      tbl.appendChild(row);
-    });
-    slot.appendChild(tbl);
+  /* счётчик позиций для предупреждения при проведении: таблицу в окне не дублируем (она уже есть
+     на экране «Продукты»); отклонение считается в обе стороны, поэтому направление не выделяем —
+     только сколько позиций с отклонением из всех позиций документа */
+  function postSummary() {
+    return 'Позиций с отклонением цены: ' + badRows().length + ' из\u00A0' + state.rows.length + '.';
   }
   function doPost() {
     if (state.readonly) return;
@@ -1099,26 +1084,10 @@
     if (state.docType !== 'service' && anyBad()) {
       var host = document.getElementById('postDialog');
       if (host && window.DocumentsAlertDialog) {
-        window.DocumentsAlertDialog.setDescription(host, POST_WARN);
+        window.DocumentsAlertDialog.setDescription(host, POST_WARN + '\n' + postSummary());
         window.DocumentsAlertDialog.open(host);
-        fillPostList(host);
-        /* длинный список позиций: область содержимого прокручивается — делаем её фокусируемой с клавиатуры (a11y) */
-        var content = host.querySelector('[data-ad-slot="content"]');
-        if (content) {
-          content.removeAttribute('tabindex');
-          if (content.scrollHeight > content.clientHeight + 1) content.setAttribute('tabindex', '0');
-          requestAnimationFrame(function () {
-            if (content.scrollHeight > content.clientHeight + 1) content.setAttribute('tabindex', '0');
-          });
-        }
         var dlg = host.querySelector('.ds-dialog-view');
-        if (dlg) {
-          try { dlg.focus(); } catch (e) {}
-          if (content) dlg.classList.toggle('is-scroll', content.scrollHeight > content.clientHeight + 1);
-          requestAnimationFrame(function () {
-            if (content) dlg.classList.toggle('is-scroll', content.scrollHeight > content.clientHeight + 1);
-          });
-        }
+        if (dlg) { try { dlg.focus(); } catch (e) {} }
       }
       return;
     }
@@ -1267,10 +1236,26 @@
       }
     });
     if (plf.show) fillPlAfterTitle(host, plf.n);
+    syncProdFilterDot();
   }
   /* слот «После заголовка» полосы таблицы: Divider и Slide toggle ДС «Только отклонения»
      (как «Показывать удалённые» в «Счетах»); слот принимает узлы DOM, поэтому кладём их после
      отрисовки полосы */
+  /* фильтр по виду номенклатуры применён — на кнопке-иконке фильтра точка Badge ДС (ds-badge--point,
+     accent — как у фильтра в шапке столбца в других прототипах раздела) */
+  function syncProdFilterDot() {
+    var btn = document.getElementById('btnProdFilter');
+    if (!btn) return;
+    var on = (state.prodKinds || []).length > 0;
+    var dot = btn.querySelector('.filter-dot');
+    if (!dot) {
+      dot = el('span', 'ds-badge ds-badge--point ds-badge--accent filter-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      btn.appendChild(dot);
+    }
+    dot.hidden = !on;
+    btn.title = on ? 'Фильтр по виду номенклатуры — применён' : 'Фильтр по виду номенклатуры';
+  }
   function fillPlAfterTitle(host, nBad) {
     var afterSlot = host.querySelector('[data-tt-slot="afterTitle"]');
     if (!afterSlot) return;
@@ -1541,6 +1526,27 @@
     if (key === 'vat') return String(r.vat == null ? '' : r.vat);
     return String(r[key] == null ? '' : r[key]);
   }
+  /* клик по статусу отклонения — к ячейке «Цена»: колонок много, «Цена» (12-я) уходит за горизонтальный
+     скролл, поэтому статус у названия доводит до нужной ячейки — таблица прокручивается к «Цене» и ячейка
+     открывается на правку (колонка остаётся на своём 12-м месте; заказчик 28.12.2026: «мне идея понравилась,
+     реально кажется удобно») */
+  function goToPriceEdit(r) {
+    if (!r || state.readonly) return;
+    var rowEl = document.querySelector('#tbody .ds-table-content-row[data-row-id="' + r.uid + '"]');
+    if (!rowEl) return;
+    var td = rowEl.querySelector('.c-price');
+    if (!td) return;
+    var sc = document.getElementById('tbl');
+    if (sc) {
+      var scRect = sc.getBoundingClientRect();
+      var tdRect = td.getBoundingClientRect();
+      var shift = (tdRect.left - scRect.left) + tdRect.width / 2 - scRect.width / 2;
+      sc.scrollLeft = Math.max(0, Math.round(sc.scrollLeft + shift));
+      syncTableSticky();
+    }
+    hideTip();
+    startEdit(td, null);
+  }
   function startEdit(cell, ch) {
     if (state.readonly || edit) return;
     var key = cell.getAttribute('data-col');
@@ -1581,7 +1587,7 @@
     var out = (neg ? '-' : '') + raw;
     if (inp.value !== out) inp.value = out;
   }
-  function tryCommitEdit() {
+  function tryCommitEdit(keepPriceTip) {
     if (!edit) return true;
     var cur = edit;
     if (!commitValue(cur.uid, cur.key, cur.input.value)) {
@@ -1590,13 +1596,28 @@
       return false;
     }
     edit = null;
+    var done = cur;
     render();
+    if (done.key === 'price' && keepPriceTip) {
+      /* после правки цены подсказка у ячейки «Цена» — с новыми цифрами (или закрывается, если в допуске);
+         следующий кадр — после переноса фокуса (он закрывает подсказку) */
+      requestAnimationFrame(function () {
+        var rowF = rowById(done.uid);
+        var dF = rowF ? dev(rowF) : null;
+        var tdF = document.querySelector('#tbody .ds-table-content-row[data-row-id="' + done.uid + '"] .c-price');
+        if (tdF && dF && dF.kind === 'ok' && dF.bad) showTip(rowF, tdF);
+        else hideTip();
+      });
+    } else {
+      hideTip();
+    }
     return true;
   }
   function cancelEdit() {
     if (!edit) return;
     var cur = edit;
     edit = null;
+    hideTip();
     render();
     focusCell(cur.uid, cur.key);
   }
@@ -1607,13 +1628,13 @@
     if (key === 'Tab') {
       e.preventDefault();
       e.stopPropagation();
-      if (tryCommitEdit()) focusTabFrom(cur.uid, cur.key, e.shiftKey ? -1 : 1);
+      if (tryCommitEdit(true)) focusTabFrom(cur.uid, cur.key, e.shiftKey ? -1 : 1);
       return;
     }
     if (key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();
-      if (tryCommitEdit()) focusSignificantFrom(cur.uid, cur.key, 1);
+      if (tryCommitEdit(true)) focusSignificantFrom(cur.uid, cur.key, 1);
       return;
     }
     if (key === 'Escape' || key === 'Esc') {
@@ -1625,7 +1646,7 @@
     if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown') {
       e.preventDefault();
       e.stopPropagation();
-      if (tryCommitEdit()) moveFromCoords(cur.uid, cur.key, key);
+      if (tryCommitEdit(true)) moveFromCoords(cur.uid, cur.key, key);
     }
   }
   function onEditBlur(e) {
@@ -1678,7 +1699,10 @@
     if (mkKey) {
       if (key === 'Enter' || key === ' ' || key === 'Spacebar') {
         e.preventDefault();
-        showTip(rowById(+mkKey.getAttribute('data-mark-id')), mkKey);
+        var mkRow = rowById(+mkKey.getAttribute('data-mark-id'));
+        var mkDev = mkRow ? dev(mkRow) : null;
+        if (mkDev && mkDev.kind === 'ok' && mkDev.bad) goToPriceEdit(mkRow);
+        else showTip(mkRow, mkKey);
       }
       return;
     }
@@ -1907,7 +1931,7 @@
       var row = el('div', 'ds-table-content-row is-last');
       var data = {
         date: DOC_DATE, doc: 'Приходная накладная № ' + PN_NUM, op: 'Приход',
-        'in': fmtQty(r.qty), 'out': '—', rest: fmtQty(r.qty)
+        'in': qtyUnitText(fmtQty(r.qty), r), 'out': '—', rest: qtyUnitText(fmtQty(r.qty), r)
       };
       MV_COLS.forEach(function (c) { row.appendChild(mvCell(data, c)); });
       body.appendChild(row);
@@ -1933,7 +1957,7 @@
       { id: 'art', type: 'static', label: 'Артикул поставщика', value: r.art || '—' },
       { id: 'sup', type: 'static', label: 'Название позиции поставщика', value: r.sup || '—' },
       { id: 'unit', type: 'static', label: 'Базовая единица', value: r.unit || '—' },
-      { id: 'pack', type: 'static', label: 'Фасовка', value: r.pack != null ? String(r.pack) : '—' }
+      { id: 'pack', type: 'static', label: 'Фасовка', value: r.pack != null ? qtyUnitText(String(r.pack), r) : '—' }
     ]);
     var d = document.getElementById('pageDoc');
     if (d) d.hidden = true;
@@ -2025,7 +2049,7 @@
       /* пустая накладная — 0 позиций: в таблице пустое состояние, тумблера и итогов нет */
       state.rows = [];
     } else if (id === 'onedev-post') {
-      /* одно отклонение — окно проведения с одной позицией (мало контента в попапе) */
+      /* одно отклонение — окно проведения со счётчиком «1 из 4» (мало контента) */
       state.rows = devRows();
     } else if (id === 'nopricelist') {
       state.rows = devRows();
@@ -2078,7 +2102,7 @@
       goal: 'увидеть позиции с ценой вне прайс-листа, исправить цену и провести документ',
       steps: [
         { ms: 2400, cue: 'Накладная без отклонений', run: function () { storyReset(); } },
-        { ms: 3000, cue: 'Цены вне прайс-листа — статус «+6,7 %» у названия и сводка над таблицей', run: function () { storyHighlight(); } },
+        { ms: 3000, cue: 'Цены вне прайс-листа — статус «+6,7 %» у названия и тумблер «Только отклонения»', run: function () { storyHighlight(); } },
         { ms: 3000, cue: 'Наведение на статус — подсказка с прайс-листом', run: function () { storyTip(); } },
         { ms: 2800, cue: 'Цену исправили — статус и жёлтый фон у позиции исчезли', run: function () { storyFixed(); } },
         { ms: 2800, cue: 'Тумблер «Только отклонения» — в таблице только отклонения', run: function () { storyFilter(); } },
@@ -2087,7 +2111,7 @@
         { ms: 2800, cue: 'Позиции нет в прайс-листе — иконка «i» без фона', run: function () { storyOutOfPl(); } },
         { ms: 2600, cue: 'У поставщика нет прайс-листа — индикации нет', run: function () { storyNoPriceList(); } },
         { ms: 2600, cue: 'Документ проведён — индикации нет', run: function () { storyPosted(); } },
-        { ms: 2800, cue: 'Одно отклонение — окно проведения с одной позицией', run: function () { storyOneDev(); } },
+        { ms: 2800, cue: 'Одно отклонение — окно проведения: «Позиций с отклонением цены: 1 из 4.»', run: function () { storyOneDev(); } },
         { ms: 2600, cue: 'В накладной нет позиций — пустое состояние', run: function () { storyEmpty(); } }
       ]
     },
@@ -2107,7 +2131,7 @@
         { ms: 3000, cue: 'Накладная: цены вне прайс-листа — статусы и жёлтые строки', run: function () { storyHighlight(); } },
         { ms: 2800, cue: 'Тумблер «Только отклонения» — в таблице только проблемные', run: function () { storyFilter(); } },
         { ms: 2800, cue: 'Меню «⋮» строки — «Элемент номенклатуры» и «Движение товара»', run: function () { storyMenu(); } },
-        { ms: 3000, cue: 'Много отклонений — окно проведения со списком позиций', run: function () { storyManyPost(); } },
+        { ms: 3000, cue: 'Много отклонений — окно проведения: «Позиций с отклонением цены: 24 из 30.»', run: function () { storyManyPost(); } },
         { ms: 2600, cue: 'Документ проведён — индикаций нет', run: function () { storyPosted(); } }
       ]
     },
@@ -2431,23 +2455,38 @@
     tbodyEl.addEventListener('mouseover', function (e) {
       var mk = e.target && e.target.closest ? e.target.closest('.mp-hl') : null;
       if (mk) { showTip(rowById(+mk.getAttribute('data-mark-id')), mk); return; }
+      /* ячейка «Цена» строки с отклонением — та же подсказка Hint ДС (наведение) */
+      var pc = e.target && e.target.closest ? e.target.closest('.c-price') : null;
+      var pr = pc ? rowById(pc.getAttribute('data-row')) : null;
+      var pd = pr ? dev(pr) : null;
+      if (pc && pd && pd.kind === 'ok' && pd.bad) { showTip(pr, pc); return; }
       /* курсор ушёл с пометки на другое место таблицы — подсказка закрывается */
       scheduleTipHide();
     });
     tbodyEl.addEventListener('mouseleave', function () { scheduleTipHide(); });
     tbodyEl.addEventListener('mouseout', function (e) {
       var mk = e.target && e.target.closest ? e.target.closest('.mp-hl') : null;
-      if (!mk) return;
-      if (e.relatedTarget && (mk.contains(e.relatedTarget) || (tipEl && tipEl.contains(e.relatedTarget)))) return;
+      var anchor = mk || (e.target && e.target.closest ? e.target.closest('.c-price') : null);
+      if (!anchor) return;
+      if (e.relatedTarget && (anchor.contains(e.relatedTarget) || (tipEl && tipEl.contains(e.relatedTarget)))) return;
       scheduleTipHide();
     });
     tbodyEl.addEventListener('focusin', function (e) {
       var mk = e.target && e.target.closest ? e.target.closest('.mp-hl') : null;
-      if (mk) showTip(rowById(+mk.getAttribute('data-mark-id')), mk);
+      if (mk) { showTip(rowById(+mk.getAttribute('data-mark-id')), mk); return; }
+      /* фокус на ячейке «Цена» строки с отклонением (Tab/стрелки/клик) — та же подсказка */
+      var pc = e.target && e.target.closest ? e.target.closest('.c-price') : null;
+      if (pc) {
+        var pr = rowById(pc.getAttribute('data-row'));
+        var pd = pr ? dev(pr) : null;
+        if (pd && pd.kind === 'ok' && pd.bad) { showTip(pr, pc); return; }
+      }
+      hideTip();
     });
     tbodyEl.addEventListener('focusout', function (e) {
       var mk = e.target && e.target.closest ? e.target.closest('.mp-hl') : null;
-      if (!mk) return;
+      var anchor = mk || (e.target && e.target.closest ? e.target.closest('.c-price') : null);
+      if (!anchor) return;
       if (e.relatedTarget && tipEl && tipEl.contains(e.relatedTarget)) return;
       scheduleTipHide();
     });
@@ -2455,7 +2494,11 @@
       var mk = e.target && e.target.closest ? e.target.closest('.mp-hl') : null;
       if (mk) {
         e.preventDefault();
-        showTip(rowById(+mk.getAttribute('data-mark-id')), mk);
+        var mr = rowById(+mk.getAttribute('data-mark-id'));
+        var md = mr ? dev(mr) : null;
+        /* статус отклонения — переход к ячейке «Цена» и правка; иконка «i» — подсказка */
+        if (md && md.kind === 'ok' && md.bad) { goToPriceEdit(mr); return; }
+        showTip(mr, mk);
         return;
       }
       var rm = e.target && e.target.closest ? e.target.closest('.mp-rowmenu') : null;

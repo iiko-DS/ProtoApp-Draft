@@ -1340,9 +1340,14 @@
   }
   var PRODUCT_MONEY = { price: 1, net: 1, vatSum: 1, total: 1, cost: 1, costTotal: 1 };
   var PRODUCT_QTY = { qty: 1, basePack: 1, qtyBase: 1 };
+  /* единицы у количеств и фасовок — molecules.documents.table-cells: «1 шт», «1,5 кг» */
+  function qtyUnitText(text, p) {
+    var tc = window.DocumentsTableCells;
+    return tc && tc.qtyUnit ? tc.qtyUnit(text, tc.unitOf(p)) : text;
+  }
   function productCellValue(col, p) {
     if (PRODUCT_MONEY[col.key]) return p[col.key] === null || p[col.key] === undefined ? '—' : fmtMoney(p[col.key]);
-    if (PRODUCT_QTY[col.key]) return fmtQty(p[col.key]);
+    if (PRODUCT_QTY[col.key]) return qtyUnitText(fmtQty(p[col.key]), p);
     if (col.key === 'vat') return fmtQty(p.vat) + ' %';
     if (col.key === 'ratio') return Number(p.ratio).toLocaleString('ru-RU', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     return String(p[col.key] === undefined || p[col.key] === null ? '—' : p[col.key]);
@@ -1661,11 +1666,13 @@
       PICK_COLS.forEach(function (c) {
         var td = el('div', 'ds-table-content-cell ' + c.cls);
         var box;
+        /* единица измерения позиции: у каталога поле pack («шт», «кг»), своего unit может не быть */
+        var tv = c.key === 'unit' ? (p.unit || p.pack || '—') : p[c.key];
         if (c.key === 'name' && window.DocumentsTableCells && window.DocumentsTableCells.nameCell) {
-          box = window.DocumentsTableCells.nameCell(p.kind || 'product', String(p[c.key]));
+          box = window.DocumentsTableCells.nameCell(p.kind || 'product', String(tv));
         } else {
           box = el('div', 'ds-table-content-cell__element');
-          box.appendChild(el('span', 'ds-table-content-cell__label', String(p[c.key])));
+          box.appendChild(el('span', 'ds-table-content-cell__label', String(tv)));
         }
         td.appendChild(box);
         row.appendChild(td);

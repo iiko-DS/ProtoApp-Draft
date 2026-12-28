@@ -1351,10 +1351,18 @@
       costTotal: p.cost === undefined || p.cost === null ? null : Math.round(p.cost * qty * (p.basePack === undefined ? 1 : p.basePack) * 100) / 100
     };
   }
+  /* единицы у количеств и фасовок — molecules.documents.table-cells: «2 шт», «1 кг» */
+  function qtyUnitText(text, r) {
+    var tc = window.DocumentsTableCells;
+    return tc && tc.qtyUnit ? tc.qtyUnit(text, tc.unitOf(r)) : text;
+  }
   function prodCellText(col, r) {
     if (col.money) return r[col.key] === null || r[col.key] === undefined ? '—' : fmtMoney(r[col.key]);
     if (col.key === 'vat') return String(r[col.key]) + ' %';
     if (col.key === 'ratio') return Number(r[col.key]).toLocaleString('ru-RU', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    if (col.key === 'qty' || col.key === 'basePack' || col.key === 'qtyBase') {
+      return qtyUnitText(r[col.key] === undefined || r[col.key] === null ? '—' : String(r[col.key]), r);
+    }
     return r[col.key] === undefined || r[col.key] === null ? '—' : String(r[col.key]);
   }
   /* «Продукты» — полоса molecules.documents.table-toolbar + таблица ДС (17 колонок, как в «Расходной накладной») +
