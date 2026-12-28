@@ -67,6 +67,7 @@
   var dialogOpener = null;
   var rowSeq = 6;
   var edit = null;   // текущее редактирование ячейки: { uid, key, cell, input }
+  var lastCheckedUid = null;   // опора Shift-диапазона: последняя отмеченная строка (как в documents-mass-post)
 
   function $(sel) { return document.querySelector(sel); }
   function el(tag, cls, text) {
@@ -179,7 +180,23 @@
   }
   function selectUids(ids) {
     state.selected = {};
+    lastCheckedUid = null;
     ids.forEach(function (id) { state.selected[String(id)] = true; });
+  }
+  /* Shift-клик: диапазон по видимому порядку строк — от последней отмеченной строки до нажатой включительно
+     (как в массовом проведении, documents-mass-post). Опоры нет (отметок не было или их сбросили) — отмечается
+     только нажатая строка. Диапазон строки только отмечает, отметки не снимает. */
+  function selectRangeByUids(anchorUid, targetUid) {
+    var rows = document.querySelectorAll('#tbody .ds-table-content-row[data-row-id]');
+    var uids = [];
+    for (var i = 0; i < rows.length; i++) uids.push(rows[i].getAttribute('data-row-id'));
+    var b = uids.indexOf(String(targetUid));
+    if (b < 0) return false;
+    var a = anchorUid == null ? -1 : uids.indexOf(String(anchorUid));
+    if (a < 0) a = b;
+    if (a > b) { var t = a; a = b; b = t; }
+    for (var j = a; j <= b; j++) state.selected[uids[j]] = true;
+    return true;
   }
 
   /* ── чекбоксы выбора (гайд Table: первая колонка, 44 px, служебная) ────── */
@@ -209,6 +226,7 @@
         if (inp.checked) state.selected[String(r.uid)] = true;
         else delete state.selected[String(r.uid)];
       });
+      lastCheckedUid = null;   /* после «выбрать все» опоры диапазона нет */
       render();
       var again = document.getElementById('checkAll');
       if (again && !again.disabled) again.focus();
@@ -242,6 +260,7 @@
       flushEdit();
       if (inp.checked) state.selected[String(r.uid)] = true;
       else delete state.selected[String(r.uid)];
+      lastCheckedUid = String(r.uid);   /* опора Shift-диапазона — последняя отмеченная строка */
       render();
       var again = document.querySelector('#tbody input[data-check-id="' + r.uid + '"]');
       if (again) again.focus();
@@ -396,6 +415,7 @@
       if (v === state.query) return;
       state.query = v;
       state.selected = {};
+      lastCheckedUid = null;
       flushEdit();
       render();
     }
@@ -813,6 +833,7 @@
     flushEdit();
     state.tab = key;
     state.selected = {};
+    lastCheckedUid = null;
     resetSearch();
     if (state.dialogOpen) closeDialog(false);
     render();
@@ -850,6 +871,7 @@
     if (!n) { closeDialog(false); return; }
     state.rows = state.rows.filter(function (r) { return !state.selected[String(r.uid)]; });
     state.selected = {};
+    lastCheckedUid = null;
     state.dialogOpen = false;
     var host = document.getElementById('deleteDialog');
     if (host && window.DocumentsAlertDialog) window.DocumentsAlertDialog.close(host, 'confirm');
@@ -1179,6 +1201,7 @@
     if (dialogHost && window.DocumentsAlertDialog) window.DocumentsAlertDialog.close(dialogHost, 'state');
     state.rows = baseRows();
     state.selected = {};
+    lastCheckedUid = null;
     state.readonly = false;
     state.tab = 'products';
     state.dialogOpen = false;
@@ -1246,11 +1269,13 @@
   function storyReset() { applyState('default', true); }
   function storySelectThree() {
     state.selected = {};
+    lastCheckedUid = null;
     state.rows.forEach(function (r) { if (r.uid <= 3) state.selected[String(r.uid)] = true; });
     render();
   }
   function storySelectRest() {
     state.selected = {};
+    lastCheckedUid = null;
     state.rows.forEach(function (r) { state.selected[String(r.uid)] = true; });
     hideSnack();
     render();
@@ -1516,6 +1541,25 @@
   if (tbodyEl) {
     tbodyEl.addEventListener('keydown', onTableKeyDown);
     tbodyEl.addEventListener('click', onTableClick);
+    /* Shift-клик по чекбоксу строки — диапазон от последней отмеченной строки до нажатой (как в массовом
+       проведении). Перехват в capture-фазе гасит обычный toggle одиночного чекбокса. */
+    tbodyEl.addEventListener('click', function (e) {
+      if (!e.shiftKey || state.readonly) return;
+      var lab = e.target && e.target.closest ? e.target.closest('.c-check .ds-checkbox') : null;
+      if (!lab || !tbodyEl.contains(lab)) return;
+      var inp = lab.querySelector('input[data-check-id]');
+      if (!inp || inp.disabled) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var id = inp.getAttribute('data-check-id');
+      flushEdit();
+      if (selectRangeByUids(lastCheckedUid, id)) {
+        lastCheckedUid = id;
+        render();
+        var again = document.querySelector('#tbody input[data-check-id="' + id + '"]');
+        if (again) again.focus({ preventScroll: true });
+      }
+    }, true);
   }
   var tblEl = document.getElementById('tbl');
   if (tblEl) tblEl.addEventListener('scroll', syncTableSticky);
@@ -1627,6 +1671,7 @@
       barHost.addEventListener('documents-toolbar-clear-selection', function () {
         if (state.readonly) return;
         state.selected = {};
+        lastCheckedUid = null;
         render();
         var ca = document.getElementById('checkAll');
         if (ca && !ca.disabled) ca.focus();
