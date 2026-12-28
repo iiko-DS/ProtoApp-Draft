@@ -36,10 +36,10 @@
         vatRate: '20 %'
       },
       products: [
-        { name: 'Томаты сладкие 500 г', code: '20210-003', qty: 2, unit: 'шт', price: 149,  sum: 298 },
-        { name: 'Моцарелла 2 кг',       code: '20211-001', qty: 1, unit: 'шт', price: 1249, sum: 1249 },
-        { name: 'Мука пшеничная 10 кг', code: '20300-007', qty: 3, unit: 'шт', price: 899,  sum: 2697 },
-        { name: 'Пеперони 1 кг',        code: '20215-004', qty: 2, unit: 'шт', price: 1199, sum: 2398 }
+        { name: 'Томаты сладкие 500 г', code: '20210-003', qty: 2, unit: 'шт', price: 149,  sum: 298,  kind: 'product' },
+        { name: 'Моцарелла 2 кг',       code: '20211-001', qty: 1, unit: 'шт', price: 1249, sum: 1249, kind: 'product' },
+        { name: 'Мука пшеничная 10 кг', code: '20300-007', qty: 3, unit: 'шт', price: 899,  sum: 2697, kind: 'product' },
+        { name: 'Пеперони 1 кг',        code: '20215-004', qty: 2, unit: 'шт', price: 1199, sum: 2398, kind: 'semi' }
       ],
       totals: { sumVat: 6642, vat: 1107, noVat: 5535 },
       edo: {
@@ -78,8 +78,8 @@
         vatRate: '20 %'
       },
       products: [
-        { name: 'Американо', code: '00101', qty: 1, unit: 'шт', price: 250, sum: 250 },
-        { name: 'Капучино',  code: '00102', qty: 1, unit: 'шт', price: 250, sum: 250 }
+        { name: 'Американо', code: '00101', qty: 1, unit: 'шт', price: 250, sum: 250, kind: 'item' },
+        { name: 'Капучино',  code: '00102', qty: 1, unit: 'шт', price: 250, sum: 250, kind: 'item' }
       ],
       totals: { sumVat: 500, vat: 83.33, noVat: 416.67 },
       edo: {
@@ -122,8 +122,8 @@
         vatRate: '20 %'
       },
       products: [
-        { name: 'Молоко 3,2% 1 л', code: '20101-004', qty: 10, unit: 'шт', price: 85,  sum: 850 },
-        { name: 'Сливки 33% 1 л',  code: '20104-002', qty: 5,  unit: 'шт', price: 450, sum: 2250 }
+        { name: 'Молоко 3,2% 1 л', code: '20101-004', qty: 10, unit: 'шт', price: 85,  sum: 850,  kind: 'product' },
+        { name: 'Сливки 33% 1 л',  code: '20104-002', qty: 5,  unit: 'шт', price: 450, sum: 2250, kind: 'product' }
       ],
       totals: { sumVat: 3100, vat: 516.67, noVat: 2583.33 },
       edo: {
@@ -165,7 +165,7 @@
         vatRate: '20 %'
       },
       products: [
-        { name: 'Томаты сладкие 500 г', code: '20210-003', qty: 8, unit: 'шт', price: 160, sum: 1280 }
+        { name: 'Томаты сладкие 500 г', code: '20210-003', qty: 8, unit: 'шт', price: 160, sum: 1280, kind: 'product' }
       ],
       totals: { sumVat: 1280, vat: 213.33, noVat: 1066.67 },
       edo: {
@@ -211,9 +211,9 @@
         vatRate: '20 %'
       },
       products: [
-        { name: 'Молоко 3,2 % 1 л',   code: '20101-001', qty: 20, unit: 'шт', price: 89,  sum: 1780 },
-        { name: 'Сметана 20 % 0,5 кг', code: '20102-004', qty: 10, unit: 'шт', price: 149, sum: 1490 },
-        { name: 'Творог 9 % 0,2 кг',  code: '20103-002', qty: 10, unit: 'шт', price: 173, sum: 1730 }
+        { name: 'Молоко 3,2 % 1 л',   code: '20101-001', qty: 20, unit: 'шт', price: 89,  sum: 1780, kind: 'product' },
+        { name: 'Сметана 20 % 0,5 кг', code: '20102-004', qty: 10, unit: 'шт', price: 149, sum: 1490, kind: 'product' },
+        { name: 'Творог 9 % 0,2 кг',  code: '20103-002', qty: 10, unit: 'шт', price: 173, sum: 1730, kind: 'product' }
       ],
       totals: { sumVat: 5000, vat: 833.33, noVat: 4166.67 },
       edo: {
@@ -1341,7 +1341,7 @@
     var vat = p.vat === undefined || p.vat === null ? 20 : Number(p.vat);
     var vatSum = Math.round(total * vat / (100 + vat) * 100) / 100;
     return {
-      num: i + 1, name: p.name, code: p.code || '—', size: p.size || '—', pack: p.pack || p.unit || '—',
+      num: i + 1, name: p.name, kind: p.kind || 'product', code: p.code || '—', size: p.size || '—', pack: p.pack || p.unit || '—',
       wh: p.wh || wh || '—',
       qty: qty, basePack: p.basePack === undefined ? 1 : p.basePack,
       qtyBase: qty * (p.basePack === undefined ? 1 : p.basePack),
@@ -1386,9 +1386,15 @@
         cols.forEach(function (col) {
           var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
           td.setAttribute('data-col', col.key);
-          var box = el('div', 'ds-table-content-cell__element');
           var text = prodCellText(col, p);
-          box.appendChild(el('span', 'ds-table-content-cell__label', text));
+          var box;
+          if (col.key === 'name' && window.DocumentsTableCells && window.DocumentsTableCells.nameCell) {
+            /* вид номенклатуры: иконка перед названием — molecules.documents.table-cells */
+            box = window.DocumentsTableCells.nameCell(p.kind || 'product', text);
+          } else {
+            box = el('div', 'ds-table-content-cell__element');
+            box.appendChild(el('span', 'ds-table-content-cell__label', text));
+          }
           td.appendChild(box);
           row.appendChild(td);
         });

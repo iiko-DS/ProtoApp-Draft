@@ -1474,8 +1474,14 @@
         }
         var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
         td.setAttribute('data-col', col.key);
-        var box = el('div', 'ds-table-content-cell__element');
-        box.appendChild(el('span', 'ds-table-content-cell__label', productCellValue(col, p)));
+        var box;
+        if (col.key === 'name' && window.DocumentsTableCells && window.DocumentsTableCells.nameCell) {
+          /* вид номенклатуры: иконка перед названием — molecules.documents.table-cells */
+          box = window.DocumentsTableCells.nameCell(p.kind || 'product', productCellValue(col, p));
+        } else {
+          box = el('div', 'ds-table-content-cell__element');
+          box.appendChild(el('span', 'ds-table-content-cell__label', productCellValue(col, p)));
+        }
         td.appendChild(box);
         row.appendChild(td);
       });
@@ -1654,8 +1660,13 @@
       row.appendChild(cell);
       PICK_COLS.forEach(function (c) {
         var td = el('div', 'ds-table-content-cell ' + c.cls);
-        var box = el('div', 'ds-table-content-cell__element');
-        box.appendChild(el('span', 'ds-table-content-cell__label', String(p[c.key])));
+        var box;
+        if (c.key === 'name' && window.DocumentsTableCells && window.DocumentsTableCells.nameCell) {
+          box = window.DocumentsTableCells.nameCell(p.kind || 'product', String(p[c.key]));
+        } else {
+          box = el('div', 'ds-table-content-cell__element');
+          box.appendChild(el('span', 'ds-table-content-cell__label', String(p[c.key])));
+        }
         td.appendChild(box);
         row.appendChild(td);
       });
@@ -1887,8 +1898,13 @@
     var h = document.getElementById('prodFilterMenu');
     return !!(h && window.Menu && window.Menu.isOpen && window.Menu.isOpen(h));
   }
+  /* Виды номенклатуры для фильтра — только те, что реально есть в строках «Продуктов» этого
+     документа (заказчик 28.12.2026: «фильтр должен отображать реальное состояние строчек и типов,
+     которые есть в продуктах»), в порядке PRODUCT_KINDS. */
   function prodFilterItems() {
-    return PRODUCT_KINDS.map(function (k) {
+    var seen = {};
+    ((currentDoc() && currentDoc().items) || []).forEach(function (it) { seen[it.kind || 'product'] = true; });
+    return PRODUCT_KINDS.filter(function (k) { return !!seen[k.key]; }).map(function (k) {
       return { key: k.key, label: k.label, checked: (view.prodKinds || []).indexOf(k.key) !== -1 };
     });
   }
