@@ -795,7 +795,7 @@
     if (!host || !window.DocumentsTableToolbar) return;
     if (!host.__ttApplied) {
       /* профиль journal — как в журнале documents.html: «Выбрано: N» + «Очистить выбор» +
-         «Провести: K»; в покое полоса не занимает место (показывается при выбранных строках
+         «Провести»; в покое полоса не занимает место (показывается при выбранных строках
          или применённых фильтрах — тогда в ней чипсы отбора) */
       window.DocumentsTableToolbar.apply(host, {
         profile: 'journal',
@@ -805,17 +805,17 @@
     }
     window.DocumentsTableToolbar.setSelectedCount(host, n);
     window.DocumentsTableToolbar.setMode(host, n > 0 ? 'selection' : 'default');
-    /* «Провести: K» — сколько выбранных документов пойдёт в проведение сейчас (только черновики) */
+    /* «Провести» — сколько выбранных документов пойдёт в проведение сейчас (только черновики) */
     var btn = host.querySelector('[data-tt-primary]');
     if (btn) {
       var lbl = btn.querySelector('.ds-btn__label');
-      if (lbl) lbl.textContent = 'Провести: ' + postableSelectedCount();
+      if (lbl) lbl.textContent = 'Провести';
       btn.disabled = n === 0;
     }
     host.hidden = n === 0 && !anyListFilter();
     syncPanelTop();
   }
-  /* «Провести: K» — проводит отмеченные черновики, как в журнале documents.html:
+  /* «Провести» — проводит отмеченные черновики, как в журнале documents.html:
      проведённые повторно не проводятся, об этом сообщает снекбар */
   function postSelectedDocs() {
     var rows = selectedListRows();
@@ -3214,7 +3214,7 @@
       renderListTable();
     });
   }
-  /* «Очистить выбор» и «Провести: N» в полосе выделения — molecules.documents.table-toolbar */
+  /* «Очистить выбор» и «Провести» в полосе выделения — molecules.documents.table-toolbar */
   var listBarHost = document.getElementById('listBar');
   if (listBarHost) {
     listBarHost.addEventListener('documents-toolbar-clear-selection', function () {

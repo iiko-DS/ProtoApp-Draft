@@ -1,5 +1,5 @@
 /* Документы · массовое удаление позиций из табличной части — поведение прототипа.
-   Состояния: ?state=default|checked|allchecked|confirm|afterdelete|empty|readonly|story
+   Состояния: ?state=default|checked|allchecked|confirm|afterdelete|empty|readonly|story-delete|story-cancel|story-search
    и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 (function () {
   'use strict';
@@ -1237,28 +1237,53 @@
      без фона и рамки; пункт — точка, номер, подпись. Клик по пункту проходит шаги 1…N и встаёт
      на паузу; ▶ в .dsr-bar запускает автопрогон по кругу, ■ — пауза, ↻ — заново. */
   var story = { on: false, i: 0, timer: null, paused: true, id: 'story-delete' };
-  /* Экраны story по ролям — сценарий Бухгалтера сети (PB-8594): убрать лишние позиции накладной. */
+  /* Экраны story по ролям — три сценария Бухгалтера сети (PB-8594) по спеке:
+     1) исключить отдельные продукты из поставки, 2) отмена удаления, 3) удалить лишнюю позицию, найденную поиском. */
   var STORY = {
     'story-delete': {
-      role: 'Бухгалтер', title: 'Удалить лишние позиции накладной',
-      goal: 'убрать лишние позиции, не удаляя по одной',
+      role: 'Бухгалтер', title: 'Исключить отдельные продукты из поставки',
+      goal: 'отметить непоступившие позиции и удалить их одной кнопкой',
       steps: [
         { ms: 2400, cue: 'Карточка накладной: 6 позиций',
           run: function () { storyReset(); } },
-        { ms: 2800, cue: 'Выбор 3 позиций чекбоксами',
+        { ms: 2800, cue: 'Отмечены 3 непоступившие позиции — «Выбрано: 3»',
           run: function () { storySelectThree(); } },
-        { ms: 2600, cue: '«Удалить» — диалог подтверждения',
+        { ms: 2600, cue: '«Удалить» — окно «Удалить позиции?»',
           run: function () { storyClick('#btnDelete'); } },
-        { ms: 2600, cue: 'Отмена диалога — выбор сохранился',
-          run: function () { storyClick('#btnDlgCancel'); } },
-        { ms: 3200, cue: '«Удалить» — 3 позиции удалены, снекбар',
-          run: function () { storyClick('#btnDelete'); storyClick('#btnDlgConfirm'); } },
-        { ms: 2600, cue: 'Выбрать оставшиеся 3 позиции',
-          run: function () { storySelectRest(); } },
-        { ms: 2600, cue: '«Удалить» — диалог',
-          run: function () { storyClick('#btnDelete'); } },
-        { ms: 3200, cue: '«Удалить» — таблица пустая',
+        { ms: 3200, cue: '«Удалить» — 3 позиции удалены, итоги пересчитаны, «Удалено 3 позиции»',
           run: function () { storyClick('#btnDlgConfirm'); } }
+      ]
+    },
+    'story-cancel': {
+      role: 'Бухгалтер', title: 'Отмена удаления',
+      goal: 'закрыть окно «Удалить позиции?» — ничего не удалено, отметки сохранены',
+      steps: [
+        { ms: 2200, cue: 'Карточка накладной: 6 позиций',
+          run: function () { storyReset(); } },
+        { ms: 2400, cue: 'Отмечены 3 позиции — «Выбрано: 3»',
+          run: function () { storySelectThree(); } },
+        { ms: 2400, cue: '«Удалить» — окно «Удалить позиции?»',
+          run: function () { storyClick('#btnDelete'); } },
+        { ms: 3000, cue: '«Отмена» — окно закрыто, ничего не удалено, отметки сохранены',
+          run: function () { storyClick('#btnDlgCancel'); } }
+      ]
+    },
+    'story-search': {
+      role: 'Бухгалтер', title: 'Удалить лишнюю позицию, найденную поиском',
+      goal: 'найти позицию поиском, удалить её и вернуться к полной таблице',
+      steps: [
+        { ms: 2200, cue: 'Карточка накладной: 6 позиций',
+          run: function () { storyReset(); } },
+        { ms: 2600, cue: 'Поиск «Молоко» — в таблице одна строка',
+          run: function () { storySearch('Молоко'); } },
+        { ms: 2600, cue: 'Строка отмечена — «Выбрано: 1», поиск открыт',
+          run: function () { storySelectHit('Молоко'); } },
+        { ms: 2400, cue: '«Удалить» — окно «Удалить позиции?»',
+          run: function () { storyClick('#btnDelete'); } },
+        { ms: 3000, cue: '«Удалить» — строка удалена, «По запросу ничего не найдено», итоги скрыты',
+          run: function () { storyClick('#btnDlgConfirm'); } },
+        { ms: 2800, cue: '«Очистить» в поиске — оставшиеся 5 строк, итоги пересчитаны',
+          run: function () { storySearch(''); } }
       ]
     }
   };
@@ -1273,11 +1298,19 @@
     state.rows.forEach(function (r) { if (r.uid <= 3) state.selected[String(r.uid)] = true; });
     render();
   }
-  function storySelectRest() {
+  function storySearch(v) {
+    var host = document.getElementById('docHeader');
+    var field = document.getElementById('docSearch');
+    if (!host || !field) return;
+    if (field.hidden) { var b = host.querySelector('.hc__search'); if (b) b.click(); }
+    var input = field.querySelector('.hc-search__input');
+    if (input) input.value = v;
+    try { host.dispatchEvent(new CustomEvent('header-content-search', { detail: { value: v } })); } catch (e) {}
+  }
+  function storySelectHit(name) {
     state.selected = {};
     lastCheckedUid = null;
-    state.rows.forEach(function (r) { state.selected[String(r.uid)] = true; });
-    hideSnack();
+    state.rows.forEach(function (r) { if (String(r.name || '').toLowerCase().indexOf(String(name).toLowerCase()) >= 0) state.selected[String(r.uid)] = true; });
     render();
   }
   function storyRailBar() { return document.querySelector('.mp-railbar'); }

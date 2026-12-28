@@ -840,7 +840,7 @@
         key: 'delete', action: 'delete', label: 'Удалить', style: 'negative-outlined', elId: 'btnDeleteList'
       }],
       primaryAction: {
-        key: 'post', action: 'post', label: 'Провести', countTemplate: 'Провести: {n}',
+        key: 'post', action: 'post', label: 'Провести', countTemplate: null,
         style: 'accent-outlined', showInDefault: false, allowEmpty: false, elId: 'btnPostList'
       },
       ids: { chips: 'activeFilterChips', selection: 'selInfo', count: 'selCount', clear: 'btnClearSel', primary: 'btnPostList' }
@@ -862,7 +862,7 @@
         key: 'delete', action: 'delete', label: 'Удалить', style: 'negative-filled', elId: 'btnDeleteList'
       }],
       primaryAction: {
-        key: 'post', action: 'post', label: 'Провести', countTemplate: 'Провести: {n}',
+        key: 'post', action: 'post', label: 'Провести', countTemplate: null,
         style: 'accent-filled', showInDefault: false, allowEmpty: false, elId: 'btnPostList'
       },
       ids: {
@@ -879,7 +879,7 @@
     document.body.classList.toggle('mp-listconsole-on', !!show);
     if (!show) { host.innerHTML = ''; return; }
     window.DocumentsTableToolbar.apply(host, listConsoleConfig());
-    /* «Провести: N» недоступна, если среди отмеченных есть черновик расходной накладной без продуктов
+    /* «Провести» недоступна, если среди отмеченных есть черновик расходной накладной без продуктов
        или с незаполненными ценами — причина в подсказке кнопки */
     var postBtn = document.getElementById('btnPostList');
     if (postBtn) {
@@ -2037,7 +2037,7 @@
           if (d.t === 'Расходная накладная' && d.st === 'draft') view.selected[rowKey(d)] = true;
         });
       }
-      /* в list-post-ready и create-menu оба черновика РН заполнены продуктами и ценами — «Провести: 2» активна (кнопка заполненная) */
+      /* в list-post-ready и create-menu оба черновика РН заполнены продуктами и ценами — «Провести» активна (кнопка заполненная) */
       if (id === 'list-post-ready' || id === 'create-menu') { addCatalogToDoc(); applyPrices('price'); }
     } else if (id === 'details') {
       /* вкладка «Детали» новой РН — форма реквизитов как в админке (расходная накладная № 510058) */
