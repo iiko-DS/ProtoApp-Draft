@@ -12,12 +12,12 @@
      её unit/pack/price/vat в источниках не заданы (допущение, согласовать с дизайнером). Пустые поля
      показываются «—», как в прототипе. */
   var PRODUCTS = [
-    { id: 1, name: 'Картофель',      code: '00032', art: '',       sup: '',            unit: 'кг', pack: 1,   price: 100,  vat: 5,  qty: 1, fact: 1 },
-    { id: 2, name: 'Молоко 3,2%',    code: '00045', art: 'МЛ-32',  sup: 'Молоко 1 л',  unit: 'л',  pack: 12,  price: 75,   vat: 10, qty: 2, fact: 2 },
-    { id: 3, name: 'Сироп Карамель', code: '00078', art: '',       sup: '',            unit: 'л',  pack: 6,   price: 640,  vat: 20, qty: 1, fact: 1 },
-    { id: 4, name: 'Стакан 300 мл',  code: '00112', art: 'СТ-300', sup: 'Стакан бум.', unit: 'шт', pack: 100, price: 2.4,  vat: 20, qty: 1, fact: 1 },
-    { id: 5, name: 'Круассан зам.',  code: '00130', art: '',       sup: '',            unit: 'уп', pack: 1,   price: 380,  vat: 10, qty: 1, fact: 1 },
-    { id: 6, name: 'Лосось',         code: '',      art: '',       sup: '',            unit: 'кг', pack: 1,   price: 1200, vat: 10, qty: 1, fact: 1 }
+    { id: 1, name: 'Картофель',      code: '00032', art: '',       sup: '',            unit: 'кг', pack: 1,   price: 100,  vat: 5,  qty: 1, fact: 1, kind: 'product' },
+    { id: 2, name: 'Молоко 3,2%',    code: '00045', art: 'МЛ-32',  sup: 'Молоко 1 л',  unit: 'л',  pack: 12,  price: 75,   vat: 10, qty: 2, fact: 2, kind: 'product' },
+    { id: 3, name: 'Сироп Карамель', code: '00078', art: '',       sup: '',            unit: 'л',  pack: 6,   price: 640,  vat: 20, qty: 1, fact: 1, kind: 'product' },
+    { id: 4, name: 'Стакан 300 мл',  code: '00112', art: 'СТ-300', sup: 'Стакан бум.', unit: 'шт', pack: 100, price: 2.4,  vat: 20, qty: 1, fact: 1, kind: 'product' },
+    { id: 5, name: 'Круассан зам.',  code: '00130', art: '',       sup: '',            unit: 'уп', pack: 1,   price: 380,  vat: 10, qty: 1, fact: 1, kind: 'semi' },
+    { id: 6, name: 'Лосось',         code: '',      art: '',       sup: '',            unit: 'кг', pack: 1,   price: 1200, vat: 10, qty: 1, fact: 1, kind: 'product' }
   ];
 
   /* Колонки табличной части — состав из WEB-25196 v91 («все строки»); служебная колонка выбора
@@ -589,8 +589,15 @@
       td.appendChild(cell);
     } else {
       td.tabIndex = -1;
-      var box = el('div', 'ds-table-content-cell__element');
-      box.appendChild(el('span', 'ds-table-content-cell__label', cellText(r, col.key, i)));
+      var text = cellText(r, col.key, i);
+      var box;
+      if (col.key === 'name' && window.DocumentsTableCells && window.DocumentsTableCells.nameCell) {
+        /* вид номенклатуры: иконка перед названием — molecules.documents.table-cells */
+        box = window.DocumentsTableCells.nameCell(r.kind || 'product', text);
+      } else {
+        box = el('div', 'ds-table-content-cell__element');
+        box.appendChild(el('span', 'ds-table-content-cell__label', text));
+      }
       td.appendChild(box);
     }
     return td;

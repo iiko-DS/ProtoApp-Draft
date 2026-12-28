@@ -289,8 +289,13 @@
     var h = document.getElementById('prodFilterMenu');
     return !!(h && window.Menu && window.Menu.isOpen && window.Menu.isOpen(h));
   }
+  /* Виды номенклатуры для фильтра — только те, что реально есть в строках «Продуктов» этого
+     документа (заказчик 28.12.2026: «фильтр должен отображать реальное состояние строчек и типов,
+     которые есть в продуктах»), в порядке PRODUCT_KINDS. */
   function prodFilterItems() {
-    return PRODUCT_KINDS.map(function (k) {
+    var seen = {};
+    (state.rows || []).forEach(function (r) { seen[r.kind || 'product'] = true; });
+    return PRODUCT_KINDS.filter(function (k) { return !!seen[k.key]; }).map(function (k) {
       return { key: k.key, label: k.label, checked: (state.prodKinds || []).indexOf(k.key) !== -1 };
     });
   }
@@ -386,7 +391,12 @@
   }
   function fillNameLabel(label, r) {
     label.innerHTML = '';
-    var wrap = el('span', 'mp-name');
+    var wrap = el('span', 'mp-name ds-prod-name');
+    /* вид номенклатуры: иконка перед названием — molecules.documents.table-cells */
+    if (window.DocumentsTableCells && window.DocumentsTableCells.kindIcon) {
+      var ki = window.DocumentsTableCells.kindIcon(r.kind || 'product');
+      if (ki) wrap.appendChild(ki);
+    }
     wrap.appendChild(el('span', 'mp-name__text', r.name));
     var d = dev(r);
     if (d && (d.kind === 'absent' || (d.kind === 'ok' && d.bad))) wrap.appendChild(markButton(r, d));

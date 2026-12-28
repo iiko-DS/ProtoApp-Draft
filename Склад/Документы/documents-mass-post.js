@@ -3255,6 +3255,14 @@ function storyCombined() {
     return '2' + ('000' + ((i + 1) * 113 + String(name).length) % 1000).slice(-3) + '-' + ('00' + (String(name).length % 90 + 10)).slice(-2);
   }
 
+  /* Вид номенклатуры для позиции по названию (в списке документов позиции — просто названия):
+     «гп» / «п/ф» / «полуфабрикат» — полуфабрикат, остальное — товар (иконки вида — как в админке
+     iikoWeb, molecules.documents.table-cells). */
+  function cdKindOfName(name) {
+    var s = String(name || '').toLowerCase();
+    if (s.indexOf('гп') !== -1 || s.indexOf('п/ф') !== -1 || s.indexOf('полуфабрикат') !== -1) return 'semi';
+    return 'product';
+  }
   /* Данные карточки из строки списка: тип → набор полей «Деталей», состав → «Продукты»,
      статус документа → «ЭДО» и «Маркировка». */
   function cdModel(d) {
@@ -3265,7 +3273,7 @@ function storyCombined() {
     var each = n ? cdRound2(total / n) : 0;
     var products = items.map(function (name, i) {
       var sum = (i === n - 1) ? cdRound2(total - each * (n - 1)) : each;
-      return { uid: i, name: name, code: cdItemCode(name, i), qty: 1, unit: 'шт', price: sum, sum: sum, basePrice: sum };
+      return { uid: i, name: name, kind: cdKindOfName(name), code: cdItemCode(name, i), qty: 1, unit: 'шт', price: sum, sum: sum, basePrice: sum };
     });
     var profile = REQ_PROFILE[d.t] || 'purchase-invoice';
     var wh = (d.to && d.to !== '—') ? d.to : ((d.from && d.from !== '—') ? d.from : 'Склад Авроры_211');
@@ -3858,11 +3866,19 @@ function storyCombined() {
         if (editMap[col.key]) { row.appendChild(cdEditCell(p, col, editMap[col.key], cellsProfile)); return; }
         var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
         td.setAttribute('data-col', col.key);
-        var box = el('div', 'ds-table-content-cell__element');
         var text = cdGoodsCellText(col, p);
-        var lbl = el('span', 'ds-table-content-cell__label', text);
-        if (col.key === 'name' && text.length > 16) lbl.setAttribute('title', text);
-        box.appendChild(lbl);
+        var box;
+        if (col.key === 'name' && window.DocumentsTableCells && window.DocumentsTableCells.nameCell) {
+          /* вид номенклатуры: иконка перед названием — molecules.documents.table-cells */
+          box = window.DocumentsTableCells.nameCell(p.kind || 'product', text);
+          var nl = box.querySelector('.ds-table-content-cell__label');
+          if (nl && text.length > 16) nl.setAttribute('title', text);
+        } else {
+          box = el('div', 'ds-table-content-cell__element');
+          var lbl = el('span', 'ds-table-content-cell__label', text);
+          if (col.key === 'name' && text.length > 16) lbl.setAttribute('title', text);
+          box.appendChild(lbl);
+        }
         td.appendChild(box);
         row.appendChild(td);
       });
