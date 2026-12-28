@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -34,14 +34,16 @@
      есть в компоненте (12/32); место под фиксированный подвал (64 + 1 разделитель + 24 зазор = 89)
      добавляется только когда подвал показан — body.mp-pf-on */
   /* шапка: разметка, поиск и меню — из molecules.documents.header-content (база molecules.base.header-content);
-     продуктовый CSS задаёт --hc-right-gap: 24px. Здесь только ширина поля поиска конкретной страницы и Badge. */
-  #docSearch.hc-search { width: 360px; max-width: 100%; }
-  /* точка Badge на кнопке «Все фильтры», когда активен любой фильтр (в полосе или в правой панели) */
+     продуктовый CSS задаёт --hc-right-gap: 24px и общую ширину развёрнутого поиска (.hc-search 360px). Здесь только Badge. */
+    /* точка Badge на кнопке «Все фильтры», когда активен любой фильтр (в полосе или в правой панели) */
   #btnAllFilters { position: relative; }
   .filter-dot { position: absolute; top: -2px; right: -2px; }
 
   /* таблица: полосы ДС — на всю ширину, горизонтальный скролл при нехватке места */
   .mp-tbl { overflow-x: auto; }
+  /* зазор между таблицей и её полосой прокрутки — 8, как в остальных разделах ДС
+     (заказчик 16.12.2026: «скрол сильно прилеплен к таблице, такого не должно быть») */
+  .mp-tbl { padding-bottom: var(--ds-space-2x, 8px); }
   .mp-tbl .ds-table-header-row,
   .mp-tbl .ds-table-content-row { width: 100%; }
   .mp-tbl .ds-table-content-cell { align-items: flex-start; }
@@ -232,7 +234,7 @@
      каркас и поведение — organism organisms.base.right-panel (.rp): Card shadow, затемнение Backdrop,
      крестик/Esc/клик по затемнению, слоты body/footer; страница только наполняет слоты.
      Проверки перед проведением нет совсем (заказчик 20.12.2026: «Не будет проверки перед проведением
-     вообще») — «Провести: N» сразу запускает проведение; слайдер остался только у «Фильтров».
+     вообще») — «Провести» сразу запускает проведение; слайдер остался только у «Фильтров».
      Панель выпадает из правого края макета: JS переносит хост .rp внутрь #panel (position: relative). */
   #filtersPanel .ds-card__content { display: flex; flex-direction: column; }
   /* правая панель «Фильтры» (макет 15:2758): поля Select form M на всю ширину панели,
@@ -279,6 +281,10 @@
   #panel.panel > .frame { flex: 1 1 auto; min-height: 0; height: auto; display: flex; flex-direction: column; overflow: hidden; }
   .page { flex: 1 1 auto; min-height: 0; overflow: hidden; }
   .page > .mp-tbl { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: auto; overscroll-behavior: contain; }
+  /* пустое состояние: таблица не растягивается на высоту кадра — сразу под её шапкой идёт горизонтальная
+     полоса прокрутки (зазор 8, как во всех прототипах), ниже — иллюстрация с текстом (заказчик 28.12.2026) */
+  .page > .mp-tbl:not(:has(.ds-table-content-row)) { flex: 0 0 auto; }
+  .page > .mp-tbl:not(:has(.ds-table-content-row)) + .mp-empty-host { flex: 1 1 auto; min-height: 0; }
   /* 17.12.2026: при прокрутке таблицы вниз шапка страницы (H1 + табы) сворачивается — таблице больше места;
      при прокрутке вверх или у начала списка — разворачивается (класс body.mp-tbl-scrolled ставит syncTableHeader).
      Полоса .tha (фильтры/«Выбрано: N») остаётся — она рабочая */
@@ -325,7 +331,7 @@
 
   /* ── экран «фильтры в шапке таблицы» (гайд Table_DS: иконка в слоте Element right,
      меню столбца — Menu container с Checkbox, «Выбрать все», «Сбросить»/«Применить», точка Badge) ── */
-  /* 10-й экран: полоса над таблицей пустая — фильтры в шапке таблицы, «Провести: N» в шапке страницы;
+  /* 10-й экран: полоса над таблицей пустая — фильтры в шапке таблицы, «Провести» в шапке страницы;
      таблица встаёт сразу под табы через штатный шаг страницы (16 px) */
   body.mp-colfilter .tha { display: none; }
   .mp-colfilter .ds-table-header-cell .ds-text-ui__element-right { display: inline-flex; align-items: center; }
@@ -370,7 +376,7 @@
   .mp-rail__num { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--ds-palette-neutral-600, #757575); }
   .dsr-bar .mp-showbar { margin-left: var(--ds-space-1x, 4px); }
   /* на окнах уже 1440 (например 1280×800) макет и хром ревью рвутся по ширине окна, а не по 1440:
-     шапка (в т.ч. «Создать») и полоса фильтров (в т.ч. «Провести: N») остаются в видимой
+     шапка (в т.ч. «Создать») и полоса фильтров (в т.ч. «Провести») остаются в видимой
      области; масштаб 1:1, без zoom */
   @media (max-width: 1439px) {
     #panel.panel { width: calc(100vw - 48px) !important; }
@@ -461,12 +467,24 @@
   .mp-tbl .ds-table-content-cell--link .ds-text-ui__list-item { cursor: pointer; }
   .mp-tbl .ds-table-content-cell--link .ds-text-ui__list-item:hover { text-decoration: underline; }
   .mp-tbl .ds-table-content-cell--link .ds-text-ui__list-item:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 4px; }
-  #goodsTbl .c-gname { flex: 1 1 240px; width: 240px; min-width: 240px; }
-  #goodsTbl .c-gcode { flex: 0 0 126px; width: 126px; min-width: 126px; }
-  #goodsTbl .c-gqty { flex: 0 0 120px; width: 120px; min-width: 120px; }
-  #goodsTbl .c-gunit { flex: 0 0 92px; width: 92px; min-width: 92px; }
-  #goodsTbl .c-gprice { flex: 0 0 116px; width: 116px; min-width: 116px; }
-  #goodsTbl .c-gsum { flex: 0 0 148px; width: 148px; min-width: 148px; }
+  /* «Продукты» — 17 колонок по демке (как в «Расходной накладной»): ширины оттуда же */
+  #goodsTbl .c-gnum { flex: 0 0 48px; width: 48px; min-width: 48px; }
+  #goodsTbl .c-gname { flex: 1 1 220px; width: 220px; min-width: 220px; }
+  #goodsTbl .c-gcode { flex: 0 0 116px; width: 116px; min-width: 116px; }
+  #goodsTbl .c-gsize { flex: 0 0 108px; width: 108px; min-width: 108px; }
+  #goodsTbl .c-gpack { flex: 0 0 116px; width: 116px; min-width: 116px; }
+  #goodsTbl .c-gqty { flex: 0 0 208px; width: 208px; min-width: 208px; }
+  #goodsTbl .c-gbase { flex: 0 0 188px; width: 188px; min-width: 188px; }
+  #goodsTbl .c-gqtybase { flex: 0 0 212px; width: 212px; min-width: 212px; }
+  #goodsTbl .c-gwh { flex: 0 0 170px; width: 170px; min-width: 170px; }
+  #goodsTbl .c-gprice { flex: 0 0 208px; width: 208px; min-width: 208px; }
+  #goodsTbl .c-gvat { flex: 0 0 144px; width: 144px; min-width: 144px; }
+  #goodsTbl .c-gnet { flex: 0 0 168px; width: 168px; min-width: 168px; }
+  #goodsTbl .c-gvatsum { flex: 0 0 140px; width: 140px; min-width: 140px; }
+  #goodsTbl .c-gtotal { flex: 0 0 152px; width: 152px; min-width: 152px; }
+  #goodsTbl .c-gratio { flex: 0 0 228px; width: 228px; min-width: 228px; }
+  #goodsTbl .c-gcost { flex: 0 0 192px; width: 192px; min-width: 192px; }
+  #goodsTbl .c-gcosttotal { flex: 0 0 216px; width: 216px; min-width: 216px; }
   #goodsTbl .c-actions { flex: 0 0 52px; width: 52px; min-width: 52px; }
   #goodsTbl .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: flex-start; }
   #goodsTbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
@@ -495,10 +513,15 @@
   #ptbl.is-sticky-del .ds-table-header-cell.c-pdel { z-index: 4; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); border-top-right-radius: var(--ds-table-row-header-border-radius-top-right, 8px); }
   #ptbl.is-sticky-del .ds-table-content-cell.c-pdel { z-index: 2; background: var(--ds-color-table-row-content-default-background, #ffffff); }
   #ptbl.is-sticky-del .ds-table-content-row:hover .ds-table-content-cell.c-pdel { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
-  .mp-tbl .mp-empty-cell { flex: 1 1 auto; width: auto; min-width: 100%; }
-  .mp-empty-box { display: flex; flex-direction: column; gap: var(--ds-space-1x, 4px); align-items: flex-start; }
-  .mp-empty-title { font-weight: var(--ds-typography-font-weight-medium, 500); }
-  .mp-empty-text { color: var(--ds-color-text-secondary, #616161); white-space: normal; }
+  /* пустое состояние — вне таблицы: таблица показывает только шапку со своим горизонтальным скроллом,
+     ниже — иллюстрация 194×120 + один текст по центру видимой части, поля 48/16/48 и шаг 24 */
+  .mp-empty-host { display: none; }
+  .mp-tbl:not(:has(.ds-table-content-row)) + .mp-empty-host { display: block; }
+  .mp-empty-state { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-6x, 24px);
+    padding: calc(var(--ds-space-6x, 24px) * 2) var(--ds-space-4x, 16px); box-sizing: border-box; }
+  .mp-empty-state__pic { width: 194px; height: 120px; display: block; }
+  .mp-empty-state__text { max-width: min(720px, 100%); text-align: center; font: var(--ds-font-body-m-16-normal-regular);
+    color: var(--ds-color-text-secondary, #616161); }
   #delPostingDialog.ad { position: absolute; inset: 0; z-index: 200; }
   #delPostingDialog .ad__positioner { width: 100%; max-height: calc(100% - 96px); padding: 0; box-sizing: border-box; }
   #delPostingDialog .ad__dialog { width: min(500px, calc(100% - 32px)); max-height: calc(100% - 96px); }
@@ -572,20 +595,20 @@
 <div class="page" data-page-scroll>
 
   <!-- Шапка: хост molecules.documents.header-content; разметка, поиск и действия — из базовой молекулы + config.js.
-       Поиск страницы (initSearch) подключается хуком data-hc-search-custom, ID поля — data-hc-search-id. -->
+       Поиск — компонент базовой молекулы (Search XS -> поле Search S); ID поля — data-hc-search-id, страница слушает header-content-search. -->
   <header id="docHeader" data-ds-block="molecules.documents.header-content"
           data-doc-mode="journal"
           data-hc-search-id="docSearch"
           data-hc-search-status-id="searchStatus"
           data-hc-search-title="Поиск: тип, номер, дата, поставщик, получатель, сумма, концепция, товары"
-          data-hc-search-custom></header>
+   data-hc-search-keep></header>
 
   <!-- Вкладки журнала — molecules.documents.tabs-bar -->
   <div id="docTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="journal"></div>
 
   <!-- Полоса управления таблицей — DSBlock molecules.documents.table-toolbar (база molecules.base.table-toolbar):
        режим default (заголовок «Фильтры:» + слоты фильтров/чипсов) и selection («Выбрано: N», очистка,
-       «Провести: N»). Разметку строит блок; страница передаёт только слоты и данные. -->
+       «Провести»). Разметку строит блок; страница передаёт только слоты и данные. -->
   <div id="tblBar" data-ds-block="molecules.documents.table-toolbar"
        data-doc-toolbar="journal" data-doc-mode="default" data-doc-count="0">
     <span class="filter-fields" id="quickFilters" data-tt-slot="filters"></span>
@@ -613,7 +636,7 @@
   <!-- Срез 2: карточка документа — открывается кликом по номеру в списке -->
   <div id="cardPage" class="mp-card" hidden>
     <header id="cardHeader" data-ds-block="molecules.documents.header-content"
-            data-hc-search-title="Поиск по продуктам документа"></header>
+            data-hc-search-title="Поиск по продуктам документа" data-hc-search-keep></header>
     <div id="cardTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="card"></div>
     <div class="mp-pane" id="paneDetails" role="tabpanel" aria-labelledby="tabDetails">
       <div id="cardDetails" data-ds-block="organisms.documents.requisites" data-doc-requisites="purchase-invoice"></div>
@@ -667,8 +690,8 @@
     <div class="fp" data-rp-slot="body">
       <div class="fp__fields" id="panelFilters"></div>
       <button type="button" class="ds-btn ds-btn--s ds-btn--neutral ds-btn--text fp__reset" id="btnResetFilters">
-        <span class="ds-btn__label">Сбросить фильтры</span>
         <span class="ds-btn__icon"><span class="ds-icon-size ds-icon-size--4x"><span class="material-icons" aria-hidden="true">close</span></span></span>
+        <span class="ds-btn__label">Сбросить фильтры</span>
       </button>
     </div>
     <div class="ds-card__footer__action" data-rp-slot="footer">
@@ -702,7 +725,7 @@
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="documents-mass-post.js?v=143"></script>
+<script src="documents-mass-post.js?v=151"></script>
 <script>
 /* Горизонтальное меню под шапкой — только для экрана «2. Горизонтальное меню» (state=hmenu):
    в состоянии hmenu тело получает mp-hmenu-on — левое меню скрыто, под шапкой приложения полоса
