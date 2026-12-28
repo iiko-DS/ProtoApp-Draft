@@ -1,5 +1,5 @@
 /* Документы · массовое проведение документов — поведение прототипа.
-   Состояния: ?state=plus|default|colfilter|progress|progressbar|summary|empty|norights|story
+   Состояния: ?state=plus|default|colfilter|progress|progressbar|summary|partrights|summary-many|empty|norights|story
    и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 (function () {
   'use strict';
@@ -12,7 +12,7 @@
      o — приоритет проведения: 1 складские движения, 2 акты услуг (правило постановки);
      st: draft | posted; flags: edo — заблокирован в ЭДО (в массовое проведение не входит, уведомление
      об этом не показывается), inv — инвентаризация (черновик проводится как обычный черновик),
-     noright — нет права проведения, block — не пройдена блокирующая проверка,
+     noright — нет права проведения, block — блокирующая проверка (строка или массив: ограничений у документа может быть больше одного),
      priceWarn — отклонение цены от прайс-листа (предупреждение, не блокирует) —
      сценарные условия постановки (критерии 16–17) */
   var ORIGINAL = [
@@ -23,7 +23,7 @@
     { t: 'Инвентаризация', o: 1, n: '510055', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '12.08.2026 23:59', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: 0, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, inv: true, items: ["Кальмар с/м", "ЗаготовкаТунца", "Камбала х/о"] },
     { t: 'Возврат от покупателя', o: 1, n: '510017', sup: '—', rec: 'Склад Авроры_211', d: '28.07.2026 13:17', conc: 'Без концепции', s: 240, st: 'posted', auto: 'Р', noVat: 240.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 240.0, cmt: true, items: ["Coca-cola"] },
     { t: 'Акт списания', o: 1, n: '510113', sup: 'Склад кухни', rec: '—', d: '06.07.2026 23:00', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 0.0, edo: true, items: ["1 Котлета Гамбургер п/ф"] },
-    { t: 'Приходная накладная', o: 1, n: '510287', sup: 'ИП Агеев Денис Александрович', rec: 'Склад Авроры_211', d: '06.07.2026 09:57', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, block: 'не пройдена проверка: не заполнено количество в строке «1 Котлета Гамбургер п/ф»', items: ["1 Котлета Гамбургер п/ф"] },
+    { t: 'Приходная накладная', o: 1, n: '510287', sup: 'ИП Агеев Денис Александрович', rec: 'Склад Авроры_211', d: '06.07.2026 09:57', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, block: ['не пройдена проверка: не заполнено количество в строке «1 Котлета Гамбургер п/ф»', 'не пройдена проверка: не выбран товар поставщика'], items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Акт списания', o: 1, n: '510112', sup: 'Склад Авроры_211', rec: '—', d: '26.06.2026 23:00', conc: 'Без концепции', s: 2078.89, st: 'posted', auto: 'АО', noVat: 0.0, vat: 2078.89, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 2078.89, items: ["Баклажаны х/о", "Булгур с овощами (ММ)", "Сыр Белеб тертый Т п/ф", "В Камбала гп", "Баклажаны по тайски", "Азу", "Пирожок капуста/грибы печ", "Курица по-португальски", "Пресервы из филе сельди 350г пф", "Помадка п/ф", "Американо", "Майонез.", "Торт Бенто-торт Красный бархат", "Кейк-попс (масса) п/ф", "Котлета куриная", "Гель горячего приготовления кларо (для ТТ) п/ф", "Азу п/ф (кафе)", "Багет пшеничный", "Coca-cola", "Посыпка п/ф"] },
     { t: 'Расходная накладная', o: 1, n: '510057', sup: 'Склад Авроры_211', rec: 'vp26', d: '01.06.2026 18:07', conc: 'Без концепции', s: 5, st: 'posted', auto: 'Р', noVat: 4.95, vat: 0.05, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 5.0, cmt: true, items: ["Американо"] },
     { t: 'Акт реализации', o: 1, n: '510081', sup: 'Склад Авроры_211', rec: '—', d: '26.05.2026 23:00', conc: 'Без концепции', s: 3325, st: 'draft', auto: 'АО', noVat: 3325.0, vat: 0.0, discount: 105, cost: 0, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "Торговая выручка", dataS: 3325.0, edo: true, cmt: true, items: ["Американо", "Coca-cola"] },
@@ -134,20 +134,6 @@
   var quick = {};
   var quickPop = null;
   var quickKind = null;
-  var panelFields = {};
-  var panelPop = null;
-  var panelPopKind = null;
-  var panelPending = { type: [], status: [], sup: [], rec: [], conc: [] };
-  function pendingFromFilter() {
-    var out = {};
-    KINDS.forEach(function (k) { out[k] = filter[k].slice(); });
-    return out;
-  }
-  function emptyPending() {
-    var out = {};
-    KINDS.forEach(function (k) { out[k] = []; });
-    return out;
-  }
   var noRights = false;
   var screenState = 'default';
   var willPost = [];
@@ -173,6 +159,28 @@
     if (cls) e.className = cls;
     if (text != null) e.textContent = text;
     return e;
+  }
+  /* пустое состояние таблицы — под таблицей, вне её полосы прокрутки: таблица остаётся с одной
+     шапкой (под ней её горизонтальный скролл), а иллюстрация и текст стоят ниже и по центру */
+  function tableEmptyState(body, pic, text) {
+    var tbl = body.closest ? body.closest('.mp-tbl') : null;
+    if (!tbl) return;
+    var host = tbl.nextElementSibling;
+    if (!host || !host.classList.contains('mp-empty-host')) {
+      host = el('div', 'mp-empty-host');
+      tbl.parentNode.insertBefore(host, tbl.nextSibling);
+    }
+    host.innerHTML = '';
+    var state = el('div', 'mp-empty-state');
+    var img = document.createElement('img');
+    img.className = 'mp-empty-state__pic';
+    img.src = 'assets/' + pic;
+    img.alt = '';
+    img.width = 194;
+    img.height = 120;
+    state.appendChild(img);
+    state.appendChild(el('span', 'mp-empty-state__text', text));
+    host.appendChild(state);
   }
   function fmt(v) {
     return v.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
@@ -265,11 +273,7 @@
      (v37: любые типы и статусы; уже проведённые выбираются, но повторно не проводятся; про ЭДО)
      уведомления нет — такие документы просто не проводятся) */
   function postCandidate(d) { return !d.deleted && d.st !== 'posted' && !d.edo; }
-  /* причина, по которой чекбокс строки неактивен (только удалённые) */
-  function checkDisabledReason(d) {
-    if (d.deleted) return 'Удалённый документ массово не проводится';
-    return '';
-  }
+  /* у недоступного чекбокса удалённого документа подсказки нет (ревью спеки 25.12.2026: «Давай уберем подсказку») */
   function selectableDocs() { return visible().filter(checkable); }
   /* выбранные чекбоксами документы текущего видимого списка (ключ — уникальный _uid строки) */
   function selectedDocs() {
@@ -307,7 +311,7 @@
   function selectedBlocked() {
     return selectedDocs().filter(function (d) { return postCandidate(d) && (d.noright || d.block); });
   }
-  /* «Провести: M» (v37, сценарий 5) — сколько выбранных документов будет проведено сейчас:
+  /* counter() (v37, сценарий 5) — сколько выбранных документов будет проведено сейчас (сама кнопка с 25.12.2026 без счётчика — «Провести»):
      за вычетом уже проведённых, ЭДО и заблокированных до запуска. Это НЕ «Выбрано: N».
      Во время прогона число заморожено: runBatch (реальный прогон) или willPost (демо-кадр).
      Принятая трактовка противоречия v37 — см. TZ-documents-common.md §4.1. */
@@ -328,8 +332,14 @@
     var ka = dateKey(a.d), kb = dateKey(b.d);
     return ka < kb ? -1 : (ka > kb ? 1 : 0);
   }
+  /* блокирующие проверки документа: строка или массив — у документа может быть больше одного ограничения */
+  function blockText(d) {
+    if (!d || !d.block) return '';
+    return Array.isArray(d.block) ? d.block.join('; ') : String(d.block);
+  }
   function cannotWhy(d) {
-    if (d.block) return d.block;
+    var bt = blockText(d);
+    if (bt) return bt;
     return 'нет права на проведение';
   }
   /* предупреждение об отклонении цены от прайс-листа (не блокирует проведение) */
@@ -641,10 +651,12 @@
     inp.disabled = !can || locked;
     inp.checked = isSel;
     var tip = locked ? 'Идёт проведение документов'
-      : (can ? (isSel ? 'Снять отметку' : 'Отметить для проведения') : checkDisabledReason(d));
-    /* у недоступного чекбокса причина — в DS Hint (тёмная подсказка при наведении), а не в системном title */
-    if (!can || locked) lab.setAttribute('data-hint', tip); else lab.setAttribute('title', tip);
-    inp.setAttribute('title', tip);
+      : (can ? (isSel ? 'Снять отметку' : 'Отметить для проведения') : '');
+    /* у недоступного чекбокса удалённого документа подсказки нет (ревью спеки 25.12.2026: «Давай уберем подсказку»);
+       подсказка остаётся только у заблокированного на время прогона чекбокса — DS Hint */
+    if (locked) lab.setAttribute('data-hint', tip);
+    else if (can) lab.setAttribute('title', tip);
+    if (tip) inp.setAttribute('title', tip);
     lab.appendChild(inp);
     lab.appendChild(el('span', 'ds-checkbox__box'));
     td.appendChild(lab);
@@ -810,7 +822,8 @@
     var badge = el('span', 'ds-status ds-status--text ' +
       (del ? 'ds-status--neutral' : (posted ? 'ds-status--positive' : 'ds-status--warning')));
     if (!del) {
-      if (d.block) badge.setAttribute('title', d.block);
+      var bt = blockText(d);
+      if (bt) badge.setAttribute('title', bt);
       else if (d.priceWarn) badge.setAttribute('title', priceWarnText(d));
     }
     badge.appendChild(el('span', 'ds-status__label', statusText(d)));
@@ -1022,10 +1035,7 @@ function buildFilterRow() {
     });
 
     if (!rows.length) {
-      var empty = el('div', 'ds-table-content-row is-last');
-      var c = el('div', 'ds-table-content-cell c-type');
-      c.style.flex = '1 1 auto';
-      c.style.width = 'auto';
+      /* пустое состояние — единый канон раздела: иллюстрация 194×120 и один текст по центру */
       var hasQ = !!normSearch(searchQuery).trim();
       var hasF = anyFilterActive();
       var emptyText;
@@ -1039,14 +1049,11 @@ function buildFilterRow() {
           : (hasQ ? 'По запросу ничего не найдено'
             : (hasF ? 'Документов по выбранным фильтрам не найдено' : 'Документов не найдено'));
       }
-      c.appendChild(el('span', 'ds-text-body-s-14-normal-regular', emptyText));
-      empty.appendChild(c);
-      tb.appendChild(empty);
+      tableEmptyState(tb, 'empty-search.svg', emptyText);
     }
 
     updateCounters(rows);
     updateQuickFields();
-    updatePanelFields();
     updateFilterDot();
     updatePageChips();
     syncTableSticky();
@@ -1092,7 +1099,13 @@ function buildFilterRow() {
   }
 
   function anyFilterActive() {
-    return KINDS.some(function (k) { return filter[k].length > 0; });
+    return KINDS.some(function (k) { return filter[k].length > 0; }) || sumFilterActive();
+  }
+  /* бейдж на иконке фильтра в шапке — только по тем фильтрам, что реально выбираются в панели
+     «Фильтры» (тип документа, статус, поставщик, получатель): «Сумма», «Концепция» и поиск
+     по столбцу в панели не выбираются и бейдж не зажигают (заказчик 28.12.2026) */
+  function headerFilterActive() {
+    return PANEL_FILTERS.some(function (q) { return filter[q.kind] && filter[q.kind].length > 0; });
   }
   function kindLabel(kind) {
     var label = kind === 'conc' ? 'Концепция' : kind;
@@ -1169,11 +1182,13 @@ function buildFilterRow() {
     return kinds.some(function (k) { return filter[k].length > 0; });
   }
 
+  /* точки на обеих кнопках «Все фильтры» (в полосе и в шапке) — по одному и тому же правилу:
+     зажигаются, только если выбрано то, что есть в самой панели «Фильтры» */
   function updateFilterDot() {
     var dot = document.getElementById('filterDot');
-    if (dot) dot.hidden = !anyFilterActive();
+    if (dot) dot.hidden = !headerFilterActive();
     var dotHeader = document.getElementById('filterDotHeader');
-    if (dotHeader) dotHeader.hidden = !anyFilterActive();
+    if (dotHeader) dotHeader.hidden = !headerFilterActive();
   }
 
   function syncTabs() {
@@ -1191,7 +1206,6 @@ function buildFilterRow() {
     activeTab = tab;
     syncTabs();
     closeQuickPop();
-    closePanelPop();
     closeColMenu();
     closeCreateMenu();
     closeColFilterMenu();
@@ -1199,7 +1213,7 @@ function buildFilterRow() {
     render();
   }
 
-  /* причина, по которой кнопка «Провести: M» недоступна: различаем «ничего не отмечено» и «документов нет» */
+  /* причина, по которой кнопка «Провести» недоступна: различаем «ничего не отмечено» и «документов нет» */
   function postDisabledReason() {
     if (runActive) return 'Идёт проведение документов';
     if (noRights) return 'Нет права проведения';
@@ -1209,15 +1223,15 @@ function buildFilterRow() {
   }
   function updateCounters(rows) {
     var sel = selectedCount();
-    var n = counter();
     var btn = $('#btnPost');
     var btnLabel = btn.querySelector('.ds-btn__label');
-    if (btnLabel) btnLabel.textContent = 'Провести: ' + n;
+    /* кнопка без счётчика — просто «Провести» (ревью спеки 25.12.2026: «Давай оставим кнопку провести без счетчика, просто "Провести"») */
+    if (btnLabel) btnLabel.textContent = 'Провести';
     btn.disabled = sel === 0 || noRights || runActive;
     btn.title = postDisabledReason();
     /* полоса table-header-actions — два варианта, как в организме: вариант 2 показывается ВМЕСТО варианта 1.
        N = 0 — подпись «Фильтры:» и фильтры; кнопки действия нет.
-       N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести: N» */
+       N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа кнопка «Провести» */
     var hasSel = sel > 0;
     var headerFilter = isHeaderFilter();
     var info = document.getElementById('selInfo');
@@ -1560,325 +1574,79 @@ function buildFilterRow() {
     quickKind = null;
   }
 
-  /* ── правая панель «Фильтры»: точечные фильтры (Select form M + Select container) ── */
-  function buildPanelFilters() {
-    var host = $('#panelFilters');
-    if (!host) return;
-    host.innerHTML = '';
-    PANEL_FILTERS.forEach(function (q) {
-      var anchor = el('span', 'filter-anchor');
-      var form = el('div', 'ds-select-form ds-select-form--empty fp-field');
-      form.id = 'pf-' + q.kind;
-      form.setAttribute('role', 'combobox');
-      form.setAttribute('tabindex', '0');
-      form.setAttribute('aria-haspopup', 'listbox');
-      form.setAttribute('aria-expanded', 'false');
-      form.setAttribute('aria-label', q.label);
-
-      var input = el('div', 'ds-input ds-input--m ds-input--empty');
-      var frame = el('div', 'ds-input__frame');
-      var content = el('div', 'ds-input__content');
-      var label = el('span', 'ds-input__label', q.label);
-      label.hidden = true;
-      var value = el('span', 'ds-input__field', q.placeholder);
-      content.appendChild(label);
-      content.appendChild(value);
-
-      /* иконки поля — группой (Icon group): крестик сброса значения слева от стрелки */
-      var icon = el('span', 'ds-input__icon ds-icon-group');
-      var clear = el('span', 'ds-icon-group__icon');
-      clear.setAttribute('role', 'button');
-      clear.setAttribute('tabindex', '0');
-      clear.setAttribute('aria-label', 'Сбросить фильтр «' + q.label + '»');
-      clear.hidden = true;
-      var clearBox = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state');
-      var clearGlyph = el('span', 'material-icons', 'close');
-      clearGlyph.setAttribute('aria-hidden', 'true');
-      clearBox.appendChild(clearGlyph);
-      clear.appendChild(clearBox);
-      icon.appendChild(clear);
-
-      var arrowBox = el('span', 'ds-icon-group__icon');
-      var size = el('span', 'ds-icon-size ds-icon-size--5x');
-      var arrowDown = el('span', 'material-icons', 'arrow_drop_down');
-      arrowDown.setAttribute('aria-hidden', 'true');
-      var arrowUp = el('span', 'material-icons', 'arrow_drop_up');
-      arrowUp.setAttribute('aria-hidden', 'true');
-      arrowUp.hidden = true;
-      size.appendChild(arrowDown);
-      size.appendChild(arrowUp);
-      arrowBox.appendChild(size);
-      icon.appendChild(arrowBox);
-      frame.appendChild(content);
-      frame.appendChild(icon);
-      input.appendChild(frame);
-      form.appendChild(input);
-      anchor.appendChild(form);
-
-      var pop = el('div', 'ds-select-container fpop');
-      pop.id = 'pf-' + q.kind + '-pop';
-      pop.setAttribute('role', 'listbox');
-      pop.setAttribute('aria-multiselectable', 'true');
-      pop.setAttribute('aria-label', q.label);
-      pop.hidden = true;
-      form.setAttribute('aria-controls', pop.id);
-      anchor.appendChild(pop);
-      host.appendChild(anchor);
-
-      panelFields[q.kind] = {
-        cfg: q, form: form, input: input, label: label, value: value, pop: pop, clear: clear,
-        arrowDown: arrowDown, arrowUp: arrowUp
-      };
-
-      function clearPanelFilter(e) {
-        if (e) { e.preventDefault(); e.stopPropagation(); }
-        panelPending[q.kind] = [];
-        if (panelPop === pop) closePanelPop();
-        focusPanelField(panelFields[q.kind]);
-      }
-      clear.addEventListener('click', clearPanelFilter);
-      clear.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') clearPanelFilter(e);
-      });
-
-      form.addEventListener('focus', function () {
-        form.classList.add('is-focused');
-        updatePanelFields();
-      });
-      form.addEventListener('blur', function () {
-        form.classList.remove('is-focused');
-        updatePanelFields();
-      });
-      form.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (panelPop === pop && !pop.hidden) { closePanelPop(); focusPanelField(panelFields[q.kind]); return; }
-        openPanelPop(q.kind);
-      });
-      form.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          if (panelPop === pop) { e.preventDefault(); e.stopPropagation(); closePanelPop(); }
-          focusPanelField(panelFields[q.kind]);
-          return;
-        }
-        if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          e.stopPropagation();
-          if (panelPop !== pop || pop.hidden) openPanelPop(q.kind);
-        }
-      });
-      pop.addEventListener('click', function (e) { e.stopPropagation(); });
-      pop.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          closePanelPop();
-          focusPanelField(panelFields[q.kind]);
-        }
-      });
-    });
-    updatePanelFields();
-  }
-
-  /* фокус на поле Select: класс is-focused дублирует :focus для состояний Focus/Focus+Value */
-  function focusPanelField(f) {
-    if (!f) return;
-    f.form.focus();
-    f.form.classList.add('is-focused');
-    updatePanelFields();
-  }
-
-  function updatePanelFields() {
-    PANEL_FILTERS.forEach(function (q) {
-      var f = panelFields[q.kind];
-      if (!f) return;
-      var list = panelPending[q.kind] || [];
-      var on = list.length > 0;
-      var open = f.form.getAttribute('aria-expanded') === 'true';
-      var focused = f.form.classList.contains('is-focused');
-      f.label.hidden = !(on || open || focused);
-      f.value.textContent = on
-        ? (list.length === 1 ? chipText(q.kind, list[0]) : 'Выбрано: ' + list.length)
-        : q.placeholder;
-      f.form.classList.toggle('ds-select-form--empty', !on);
-      f.form.classList.toggle('ds-select-form--populated', on);
-      f.input.classList.toggle('ds-input--empty', !on);
-      f.input.classList.toggle('ds-input--populated', on);
-      if (f.clear) f.clear.hidden = !on;
-      if (f.arrowDown) f.arrowDown.hidden = open;
-      if (f.arrowUp) f.arrowUp.hidden = !open;
-    });
-  }
-
-  function syncAllBoxes(content, allInp) {
-    var boxes = content.querySelectorAll('.ds-select-item[data-value] .ds-checkbox__input');
-    var picked = 0;
-    Array.prototype.forEach.call(boxes, function (b) { if (b.checked) picked++; });
-    allInp.checked = boxes.length > 0 && picked === boxes.length;
-    allInp.indeterminate = picked > 0 && picked < boxes.length;
-  }
-
-  function buildPanelList(pop, kind) {
-    pop.innerHTML = '';
-    var content = el('div', 'ds-select-container__content fpop__scroll');
-    var options = filterOptions(kind);
-    var picked = panelPending[kind] || [];
-
-    var allItem = el('div', 'ds-select-item');
-    allItem.setAttribute('role', 'option');
-    allItem.setAttribute('tabindex', '-1');
-    var allLeft = el('span', 'ds-select-item__element-left');
-    var allLab = el('label', 'ds-checkbox');
-    var allInp = document.createElement('input');
-    allInp.type = 'checkbox';
-    allInp.className = 'ds-checkbox__input';
-    allInp.tabIndex = -1;
-    allLab.appendChild(allInp);
-    allLab.appendChild(el('span', 'ds-checkbox__box'));
-    allLeft.appendChild(allLab);
-    allItem.appendChild(allLeft);
-    allItem.appendChild(el('span', 'ds-select-item__label', 'Все'));
-    content.appendChild(allItem);
-    content.appendChild(el('div', 'ds-divider'));
-
-    function applyPending() {
-      var pickedNow = [];
-      Array.prototype.forEach.call(content.querySelectorAll('.ds-select-item[data-value]'), function (it) {
-        if (it.querySelector('.ds-checkbox__input').checked) pickedNow.push(it.getAttribute('data-value'));
-      });
-      panelPending[kind] = pickedNow.length === options.length ? [] : pickedNow;
-      updatePanelFields();
-      focusPanelField(panelFields[kind]);
-    }
-
-    options.forEach(function (o) {
-      var item = el('div', 'ds-select-item');
-      item.setAttribute('data-value', o.v);
-      item.setAttribute('role', 'option');
-      item.setAttribute('tabindex', '-1');
-      var left = el('span', 'ds-select-item__element-left');
-      var lab = el('label', 'ds-checkbox');
-      var inp = document.createElement('input');
-      inp.type = 'checkbox';
-      inp.className = 'ds-checkbox__input';
-      inp.tabIndex = -1;
-      inp.checked = picked.indexOf(o.v) !== -1;
-      lab.appendChild(inp);
-      lab.appendChild(el('span', 'ds-checkbox__box'));
-      left.appendChild(lab);
-      item.appendChild(left);
-      item.appendChild(el('span', 'ds-select-item__label', o.l));
-      item.addEventListener('click', function (e) {
-        if (e.target.closest('.ds-checkbox')) return;
-        inp.checked = !inp.checked;
-        syncAllBoxes(content, allInp);
-        applyPending();
-      });
-      inp.addEventListener('change', function () { syncAllBoxes(content, allInp); applyPending(); });
-      content.appendChild(item);
-    });
-
-    allInp.addEventListener('change', function () {
-      Array.prototype.forEach.call(content.querySelectorAll('.ds-select-item[data-value] .ds-checkbox__input'), function (b) {
-        b.checked = allInp.checked;
-      });
-      syncAllBoxes(content, allInp);
-      applyPending();
-    });
-    allItem.addEventListener('click', function (e) {
-      if (e.target.closest('.ds-checkbox')) return;
-      allInp.checked = !allInp.checked;
-      allInp.dispatchEvent(new Event('change'));
-    });
-    syncAllBoxes(content, allInp);
-
-    pop.appendChild(content);
-  }
-
-  function openPanelPop(kind) {
-    var f = panelFields[kind];
-    if (!f) return;
-    closeQuickPop();
-    closePanelPop();
-    buildPanelList(f.pop, kind);
-    f.pop.hidden = false;
-    f.form.setAttribute('aria-expanded', 'true');
-    panelPop = f.pop;
-    panelPopKind = kind;
-    focusPanelField(f);
-  }
-
-  function closePanelPop() {
-    if (panelPop) panelPop.hidden = true;
-    Object.keys(panelFields).forEach(function (k) {
-      panelFields[k].form.setAttribute('aria-expanded', 'false');
-    });
-    panelPop = null;
-    panelPopKind = null;
-    updatePanelFields();
-  }
-
+  /* ── правая панель «Фильтры» — organisms.documents.filter-panel (профиль journal-extended):
+       поля «Тип документа», «Статус», «Поставщик», «Получатель» с чекбоксами, пунктом «Все»,
+       крестиком сброса в поле и плавающей подписью — один блок ДС на всех страницах журнала. */
+  var PANEL_FIELD_KINDS = { documentType: 'type', status: 'status', supplier: 'sup', recipient: 'rec' };
   function filtersPanel() { return document.getElementById('filtersPanel'); }
-  /* organisms.base.right-panel: хост уже отрисован блоком; если блок ещё не отрисовал — рендерим с настройками */
-  function ensureRightPanels() {
-    var RP = window.RightPanel;
-    if (!RP) return;
-    var f = filtersPanel();
-    if (f && !f.__rpConfig) RP.render(f, { title: 'Фильтры', ariaLabel: 'Фильтры', width: '500px', parts: { close: true, footer: true } });
+  function panelOptions() {
+    var out = {};
+    Object.keys(PANEL_FIELD_KINDS).forEach(function (fid) {
+      out[fid] = filterOptions(PANEL_FIELD_KINDS[fid]).map(function (o) { return { value: o.v, label: o.l }; });
+    });
+    return out;
   }
-
-  function mountRightPanel(id) {
-    var hostPanel = document.getElementById('panel') || document.querySelector('.panel');
-    var p = id === 'filters' ? filtersPanel() : null;
-    if (hostPanel && p && p.parentElement !== hostPanel) hostPanel.appendChild(p);
+  function panelValues() {
+    var out = {};
+    Object.keys(PANEL_FIELD_KINDS).forEach(function (fid) { out[fid] = (filter[PANEL_FIELD_KINDS[fid]] || []).slice(); });
+    return out;
   }
-
+  function initFiltersBlock() {
+    var host = filtersPanel();
+    if (!host || !window.DocumentsFilterPanel) return;
+    window.DocumentsFilterPanel.apply(host, { profile: 'journal-extended', options: panelOptions(), values: panelValues() });
+    host.addEventListener('documents-filters-apply', function (e) {
+      var v = (e.detail && e.detail.values) || {};
+      Object.keys(PANEL_FIELD_KINDS).forEach(function (fid) { filter[PANEL_FIELD_KINDS[fid]] = (v[fid] || []).slice(); });
+      clearSelection();
+      render();
+      syncPanelTop();
+    });
+    host.addEventListener('documents-filters-reset', function () {
+      KINDS.forEach(function (k) { filter[k] = []; });
+      closeQuickPop();
+      clearSelection();
+      render();
+      syncPanelTop();
+    });
+    host.addEventListener('filter-panel-apply', function () { syncPanelTop(); });
+    host.addEventListener('filter-panel-cancel', function () { syncPanelTop(); });
+    host.addEventListener('filter-panel-reset', function () { syncPanelTop(); });
+    host.addEventListener('right-panel-close', function () { syncPanelTop(); });
+  }
   function openFiltersPanel() {
-    if (runActive || !filtersPanel()) return;
+    var host = filtersPanel();
+    if (runActive || !host || !window.DocumentsFilterPanel) return;
     closeQuickPop();
-    panelPending = pendingFromFilter();
-    closePanelPop();
-    mountRightPanel('filters');
+    closeColMenu();
+    closeCreateMenu();
+    closeColFilterMenu();
+    var container = document.getElementById('panel') || document.querySelector('.panel');
+    if (container && host.parentElement !== container) container.appendChild(host);
     syncPanelTop();
-    var p = filtersPanel();
-    if (window.RightPanel) window.RightPanel.open(p); else p.hidden = false;
-    updatePanelFields();
+    /* список значений полей (типы, поставщики, получатели) — из текущих данных, поэтому пере-применяем блок при открытии */
+    window.DocumentsFilterPanel.apply(host, { profile: 'journal-extended', options: panelOptions(), values: panelValues() });
+    window.DocumentsFilterPanel.open(host);
+    syncPanelTop();
   }
-
   function closeFiltersPanel() {
-    closePanelPop();
-    Object.keys(panelFields).forEach(function (k) { panelFields[k].form.classList.remove('is-focused'); });
-    var p = filtersPanel();
-    if (p && !p.hidden) {
-      if (window.RightPanel) window.RightPanel.close(p, 'filters'); else p.hidden = true;
+    var host = filtersPanel();
+    if (host && window.FilterPanel && window.FilterPanel.isOpen && window.FilterPanel.isOpen(host)) {
+      window.FilterPanel.close(host, 'state');
     }
-    panelPending = pendingFromFilter();
-    updatePanelFields();
   }
-
-  function applyFiltersPanel() {
-    if (runActive) return;
-    KINDS.forEach(function (k) { filter[k] = (panelPending[k] || []).slice(); });
-    clearSelection();
-    render();
-    closeFiltersPanel();
-  }
-
   function resetAllFilters() {
     if (runActive) return;
     KINDS.forEach(function (k) { filter[k] = []; });
-    panelPending = emptyPending();
     closeQuickPop();
-    closePanelPop();
+    var host = filtersPanel();
+    if (host && window.DocumentsFilterPanel) window.DocumentsFilterPanel.setValues(host, panelValues());
     clearSelection();
     render();
-    updatePanelFields();
   }
-
   function clearFilters() {
     KINDS.forEach(function (kind) { filter[kind] = []; });
-    panelPending = emptyPending();
     closeQuickPop();
-    closePanelPop();
     clearSelection();
     render();
   }
@@ -2045,7 +1813,6 @@ function buildFilterRow() {
   function run() {
     if (runActive) return;                 /* повторное нажатие во время операции игнорируется */
     closeQuickPop();
-    closePanelPop();
     closeColMenu();
     closeCreateMenu();
     closeColFilterMenu();
@@ -2235,7 +2002,7 @@ function buildFilterRow() {
     cannot = selectedBlocked();
   }
 
-  /* 10-й экран: кнопка «Провести: N» — в шапке страницы, в группе кнопок рядом с «Обновить»
+  /* 10-й экран: кнопка «Провести» — в шапке страницы, в группе кнопок рядом с «Обновить»
      и «Создать» (основное действие «Создать» — крайнее справа, как в ДС); крестик очистки выбора
      («Очистить выбор») переносится туда же, а на остальных экранах живёт в группе .tha__sel полосы */
   function syncPostButton() {
@@ -2249,12 +2016,47 @@ function buildFilterRow() {
       var create = document.getElementById('btnCreate');
       var anchor = create && create.parentNode === actions ? create : null;
       actions.insertBefore(btn, anchor);
-      /* крестик «Очистить выбор» — после кнопки «Провести: N» */
+      /* крестик «Очистить выбор» — после кнопки «Провести» */
       if (clr) actions.insertBefore(clr, anchor);
     } else {
       if (btn.parentNode !== home) home.appendChild(btn);
       if (clr && selAfter && clr.parentNode !== selAfter) selAfter.appendChild(clr);
     }
+  }
+
+  /* демо-состояние «часть выбранных без права» (ревью спеки 25.12.2026): два черновика с правом (510265, 510259)
+     и один без права (510271) */
+  function selectPartRightsDocs() {
+    ['510265', '510259', '510271'].forEach(function (num) {
+      docs.forEach(function (d) { if (checkable(d) && d.st === 'draft' && d.n === num) selectedIds[d._uid] = true; });
+    });
+  }
+  /* демо «много непроведённых» (ревью спеки 25.12.2026: «Как будет выглядеть поп-ап, если непроведённых
+     документов будет, например, 50?»): в пачке 60 документов — 10 проведено, 50 не проведено
+     (25 с ошибкой при проведении, 15 с двумя блокирующими проверками, 10 — нет права) */
+  function buildManyNotDone() {
+    var failed = [], cannot = [], batch = [];
+    var types = ['Приходная накладная', 'Расходная накладная', 'Возврат поставщику', 'Акт списания', 'Инвентаризация'];
+    var recs = ['Склад Авроры_211', 'Склад кухни', 'Бар', 'Новый склад Мишаня', 'Точка «Пушкина»'];
+    for (var i = 1; i <= 50; i++) {
+      var doc = {
+        t: types[i % types.length], n: String(511000 + i), rec: recs[i % recs.length],
+        d: ('0' + ((i % 28) + 1)).slice(-2) + '.' + ('0' + ((i % 12) + 1)).slice(-2) + '.2026 10:00',
+        s: Math.round((120 + i * 37.5) * 100) / 100
+      };
+      if (i <= 25) {
+        failed.push({ d: doc, why: 'документ уже проведён другим пользователем' });
+        batch.push(doc);
+      } else if (i <= 40) {
+        doc.block = ['не заполнено количество в строке «' + (i % 2 ? '1 Котлета Гамбургер п/ф' : 'Сахар') + '»', 'не выбран товар поставщика'];
+        cannot.push(doc);
+      } else {
+        doc.noright = true;
+        cannot.push(doc);
+      }
+    }
+    for (var j = 1; j <= 10; j++) batch.push({ t: types[j % types.length], n: String(511100 + j), rec: recs[j % recs.length], d: '01.12.2026 09:00', s: 1000 + j * 10 });
+    return { failed: failed, cannot: cannot, batch: batch };
   }
 
   function applyState(id, fromStory) {
@@ -2309,7 +2111,7 @@ function buildFilterRow() {
 
     if ((id === 'progress' || id === 'progressbar') && selectedCount()) {
       /* кадр загрузки: снекбар ДС со счётчиком и полосой, без автозавершения; на время показа
-         проведение считается активным — кнопка «Провести: N» недоступна */
+         проведение считается активным — кнопка «Провести» недоступна */
       prepareRun();
       runActive = true;
       lockRunUi();
@@ -2326,6 +2128,19 @@ function buildFilterRow() {
       });
       render();
       finish(failed, false);
+    } else if (id === 'partrights') {
+      /* ревью спеки 25.12.2026: право есть только на часть выбранных — документ без права не проводится
+         и попадает в «Не проведено» с причиной «нет права на проведение» */
+      selectPartRightsDocs();
+      render();
+      prepareRun();
+      willPost.forEach(function (d) { d.st = 'posted'; });
+      render();
+      finish([], false);
+    } else if (id === 'summary-many') {
+      /* ревью спеки 25.12.2026: поп-ап итога с 50 непроведёнными документами */
+      var many = buildManyNotDone();
+      finish(many.failed, false, many.batch, many.cannot);
     }
   }
 
@@ -2675,9 +2490,9 @@ function openStateFilterMenu(id) {
       steps: [
         { ms: 2400, cue: 'Документы: в списке любые типы и статусы',
           run: function () { storyReset(); } },
-        { ms: 3000, cue: 'Отметить все документы чекбоксом шапки — «Выбрано: 26», «Провести: 9»',
+        { ms: 3000, cue: 'Отметить все документы чекбоксом шапки — «Выбрано: 26», кнопка «Провести»',
           run: function () { storySelectAll(); } },
-        { ms: 3600, cue: 'Запуск проведения сразу по кнопке «Провести: 9» — прогресс по документам',
+        { ms: 3600, cue: 'Запуск проведения сразу по кнопке «Провести» — прогресс по документам',
           run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnPost'); } },
         { ms: 3600, cue: 'Итог прогона: что проведено, что нет и почему',
           run: function (instant) {
@@ -2697,7 +2512,7 @@ function openStateFilterMenu(id) {
           run: function () { storyQuickFilter('status', 'posted'); } },
         { ms: 2800, cue: 'Без права проведения кнопка недоступна',
           run: function () { applyState('norights', true); } },
-        { ms: 3400, cue: 'Выбор нескольких документов: 5 и «Провести: 5»',
+        { ms: 3400, cue: 'Выбор нескольких документов: 5 и кнопка «Провести»',
           run: function () { storySelectSome(); } }
       ]
     },
@@ -2802,12 +2617,12 @@ function storyCombined() {
   function storyReset() { storyCancelRun(); applyState('plus', true); }
   /* сценарий поиска идёт в раскладке «фильтры в шапке таблицы» (colfilter), а не в полосе быстрых фильтров */
   function storySearchReset() { storyCancelRun(); applyState('colfilter', true); }
-  /* конечное состояние реального прогона — та же сводка «Проведено 8, не проведено 3» */
+  /* конечное состояние реального прогона — та же сводка «Проведено 9, не проведено 3» */
   function storySummary() { storyCancelRun(); applyState('summary', true); }
   /* отметить все документы списка — как клик по чекбоксу в шапке (сценарии 2 и 9) */
   function storySelectAll() { clearSelection(); selectAllDocs(); render(); }
   /* выбор нескольких документов: 5 проводимых черновиков (510007, 510265, 510044, 510004, 510090) —
-     в шапке «минус», «Выбрано: 5», кнопка «Провести: 5» */
+     в шапке «минус», «Выбрано: 5», кнопка «Провести» */
   function storySelectSome() {
     storyReset();
     clearSelection();
@@ -2824,11 +2639,13 @@ function storyCombined() {
     var hdrBtn = document.getElementById('btnHeaderFilters');
     if (hdrBtn && !hdrBtn.hidden) {
       hdrBtn.click();
-      var pform = document.getElementById('pf-' + kind);
-      if (pform) pform.click();
-      var pitem = document.querySelector('#pf-' + kind + '-pop .ds-select-item[data-value="' + value + '"]');
-      if (pitem) pitem.click();
-      var apply = document.getElementById('btnFiltersApply');
+      var fid = null;
+      Object.keys(PANEL_FIELD_KINDS).forEach(function (k) { if (PANEL_FIELD_KINDS[k] === kind) fid = k; });
+      var form = fid ? document.querySelector('#filtersPanel [data-fp-select="' + fid + '"]') : null;
+      if (form) form.click();
+      var opt = fid ? document.querySelector('#filtersPanel [data-fp-list="' + fid + '"] [data-fp-option="' + value + '"]') : null;
+      if (opt) opt.click();
+      var apply = document.querySelector('#filtersPanel [data-fp-apply]');
       if (apply) apply.click();
       return;
     }
@@ -3111,7 +2928,6 @@ function storyCombined() {
       return;
     }
     if (quickPop && !e.target.closest('.fpop') && !e.target.closest('.filter-anchor')) closeQuickPop();
-    if (panelPop && !e.target.closest('.fpop') && !e.target.closest('.fp .filter-anchor')) closePanelPop();
 
     var cfBtn = e.target.closest ? e.target.closest('.th-filter') : null;
     if (cfBtn) { openColumnFilterMenu(cfBtn); return; }
@@ -3154,10 +2970,7 @@ function storyCombined() {
       return;
     }
     if (e.key === 'Escape') {
-      var pk = panelPop ? panelPopKind : null;
       closeQuickPop();
-      closePanelPop();
-      if (pk && panelFields[pk]) { e.stopImmediatePropagation(); focusPanelField(panelFields[pk]); return; }
       closeColMenu();
       closeCreateMenu();
       closeColFilterMenu();
@@ -3185,7 +2998,7 @@ function storyCombined() {
 
   /* ── привязка органов управления после отрисовки DSBlocks-хостов ───────── */
   function bindSearchUi() {
-    /* «Провести: N» сразу запускает проведение выбранной пачки — проверки перед проведением нет
+    /* «Провести» сразу запускает проведение выбранной пачки — проверки перед проведением нет
        (заказчик 20.12.2026: «Не будет проверки перед проведением вообще»): прогресс → итоговая сводка */
     var btnPost = document.getElementById('btnPost');
     if (btnPost) btnPost.addEventListener('click', function () {
@@ -3293,66 +3106,47 @@ function storyCombined() {
     }
   }
 
-  /* поиск в шапке: круглая Search XS раскрывается в поле Search S шириной 360 px
-     (molecules.documents.header-content); ищет по всем полям строки и составу документа,
-     работает вместе с фильтрами */
+  /* поиск в шапке — компонент molecules.base.header-content (шапка journal: Search XS раскрывается в
+     поле Search S); открытие, очистка, закрытие и Esc — поведение блока, страница только слушает
+     header-content-search и фильтрует по всем полям строки и составу документа, вместе с фильтрами */
   function initSearch() {
-    var btn = document.querySelector('.hc__search');
+    var host = document.getElementById('docHeader');
     var field = document.getElementById('docSearch');
-    if (!btn || !field) return;
+    if (!host || !field) return;
+    var btn = host.querySelector('.hc__search');
     var input = field.querySelector('.hc-search__input');
     var clear = field.querySelector('.hc-search__clear');
-    var closeBtn = field.querySelector('.hc-search__close');
     if (!input) return;
-    function syncClear() { if (clear) clear.hidden = !input.value; }
-    function applySearch() {
+    function emitInput() {
+      try { input.dispatchEvent(new Event('input', { bubbles: true })); }
+      catch (e) { var ev = document.createEvent('Event'); ev.initEvent('input', true, false); input.dispatchEvent(ev); }
+    }
+    host.addEventListener('header-content-search', function (e) {
+      var d = e.detail || {};
       if (runActive) { input.value = searchQuery; return; }
+      /* событие приходит и на открытие поля с прежним значением: реагируем только на смену запроса,
+         иначе открытие поиска сбрасывало бы отметки строк */
+      var v = d.value || '';
+      if (v === searchQuery) return;
       storyPauseOnUser();
-      searchQuery = input.value || '';
-      syncClear();
+      searchQuery = v;
       clearSelection();
       render();
-    }
-    function openSearch() {
-      if (runActive) return;
-      storyPauseOnUser();
-      btn.hidden = true;
-      field.hidden = false;
-      input.focus();
-    }
-    function closeSearch() {
-      var had = !!input.value || !!searchQuery;
-      input.value = '';
-      searchQuery = '';
-      syncClear();
-      field.hidden = true;
-      btn.hidden = false;
-      if (had) { clearSelection(); render(); }
-      btn.focus();
-    }
-    btn.addEventListener('click', openSearch);
-    btn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSearch(); } });
-    input.addEventListener('input', applySearch);
-    input.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSearch(); } });
-    if (clear) {
-      clear.addEventListener('click', function () { input.value = ''; applySearch(); input.focus(); });
-      clear.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.value = ''; applySearch(); input.focus(); } });
-    }
-    if (closeBtn) {
-      closeBtn.addEventListener('click', closeSearch);
-      closeBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeSearch(); } });
-    }
+    });
     searchUi = {
-      field: field, btn: btn, input: input, clear: clear, open: openSearch,
+      field: field, btn: btn, input: input, clear: clear,
+      open: function () { if (runActive) return; if (btn && !btn.hidden) btn.click(); },
       set: function (v, doFocus) {
         input.value = v == null ? '' : String(v);
-        applySearch();
-        if (doFocus) input.focus();
+        emitInput();
+        if (doFocus) { try { input.focus(); } catch (e) {} }
       },
-      reset: function () { input.value = ''; searchQuery = ''; syncClear(); field.hidden = true; btn.hidden = false; }
+      reset: function () {
+        input.value = ''; searchQuery = ''; if (clear) clear.hidden = true;
+        field.hidden = true; if (btn) btn.hidden = false;
+      }
     };
   }
-
   /* DS Hint недоступного чекбокса: наведение на неактивный чекбокс в колонке выбора (шапка и строки).
      При прокрутке подсказка прячется и не всплывает заново под неподвижным курсором, пока мышь не сдвинут */
   document.addEventListener('mouseover', function (e) {
@@ -3386,7 +3180,7 @@ function storyCombined() {
   ];
   var REQ_PROFILE = {
     'Приходная накладная': 'purchase-invoice',
-    'Расходная накладная': 'expense-invoice',
+    'Расходная накладная': 'expense-invoice-admin',
     'Возврат поставщику': 'return-supplier',
     'Возврат от покупателя': 'return-customer',
     'Акт приготовления': 'cooking-act',
@@ -3483,7 +3277,7 @@ function storyCombined() {
     var suffix = String(d.n).slice(-3);
     var values = {
       date: date, dateTime: d.d, number: d.n, concept: d.conc || 'Без концепции',
-      comment: d.cmt ? ('Комментарий к документу № ' + d.n) : '',
+      comment: 'Комментарий к документу № ' + d.n,
       supplier: supplier, warehouse: wh, address: SHOP_ADDRESS,
       fromWarehouse: fromWh, toWarehouse: toWh,
       vatInvoice: 'СФ-0212-' + d.n, vatDate: date, incomingNumber: 'ВХ-' + d.n,
@@ -3615,13 +3409,26 @@ function storyCombined() {
   }
 
   /* ── карточка: вкладка «Продукты» ───────────────────────────────────────── */
+  /* «Продукты» карточки — 17 колонок по демке, как в «Расходной накладной» и «Массовом удалении»:
+     одна таблица «Продукты» на все прототипы (заказчик 25.12.2026, 28.12.2026) */
   var GOODS_COLS = [
-    { key: 'name',  title: 'Название', cls: 'c-gname' },
-    { key: 'code',  title: 'Код',      cls: 'c-gcode' },
-    { key: 'qty',   title: 'Кол-во',   cls: 'c-gqty',   num: true },
-    { key: 'unit',  title: 'Ед.',      cls: 'c-gunit' },
-    { key: 'price', title: 'Цена',     cls: 'c-gprice', num: true, money: true },
-    { key: 'sum',   title: 'Сумма',    cls: 'c-gsum',   num: true, money: true }
+    { key: 'num',       title: '№',                      cls: 'c-gnum',      num: true, sortable: false },
+    { key: 'name',      title: 'Название',               cls: 'c-gname' },
+    { key: 'code',      title: 'Артикул',                cls: 'c-gcode' },
+    { key: 'size',      title: 'Размер',                 cls: 'c-gsize' },
+    { key: 'pack',      title: 'Фасовка',                cls: 'c-gpack' },
+    { key: 'qty',       title: 'Количество фасовок',     cls: 'c-gqty',      num: true },
+    { key: 'basePack',  title: 'Баз. ед. в фасовке',     cls: 'c-gbase',     num: true },
+    { key: 'qtyBase',   title: 'Количество в баз. ед.',  cls: 'c-gqtybase',  num: true },
+    { key: 'wh',        title: 'Склад',                  cls: 'c-gwh' },
+    { key: 'price',     title: 'Цена фасовки с НДС',     cls: 'c-gprice',    num: true, money: true },
+    { key: 'vat',       title: 'Ставка НДС',             cls: 'c-gvat',      num: true },
+    { key: 'net',       title: 'Сумма без НДС',          cls: 'c-gnet',      num: true, money: true },
+    { key: 'vatSum',    title: 'Сумма НДС',              cls: 'c-gvatsum',   num: true, money: true },
+    { key: 'total',     title: 'Сумма с НДС',            cls: 'c-gtotal',    num: true, money: true },
+    { key: 'ratio',     title: 'Коэффициент списания',   cls: 'c-gratio',    num: true },
+    { key: 'cost',      title: 'Себестоимость ед.',      cls: 'c-gcost',     num: true, money: true },
+    { key: 'costTotal', title: 'Сумма себестоимости',    cls: 'c-gcosttotal', num: true, money: true }
   ];
   /* порядок колонок таблицы «Продукты» — перетаскиванием за шапку: переставлять можно любую колонку */
   var cdGoodsOrder = GOODS_COLS.map(function (c) { return c.key; });
@@ -3639,9 +3446,35 @@ function storyCombined() {
     var d = cdDocByUid(cdView.uid);
     if (d) cdRenderProducts(d, cdView.model || cdModel(d));
   }
+  /* строка «Продуктов»: поля документа + производные колонки демки (ставка НДС 20 %, суммы без НДС и НДС) */
+  function cdGoodsRow(p, i) {
+    var qty = Number(p.qty) || 0;
+    var price = Number(p.price) || 0;
+    var total = p.sum === undefined || p.sum === null ? Math.round(price * qty * 100) / 100 : Number(p.sum);
+    var vat = p.vat === undefined || p.vat === null ? 20 : Number(p.vat);
+    var vatSum = Math.round(total * vat / (100 + vat) * 100) / 100;
+    var out = {};
+    for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) out[k] = p[k];
+    out.num = i + 1;
+    out.size = p.size || '—';
+    out.pack = p.pack || p.unit || '—';
+    out.qty = qty;
+    out.basePack = p.basePack === undefined ? 1 : p.basePack;
+    out.qtyBase = qty * out.basePack;
+    out.wh = p.wh || (cdView.model && cdView.model.values && cdView.model.values.warehouse) || '—';
+    out.price = price;
+    out.vat = vat;
+    out.net = Math.round((total - vatSum) * 100) / 100;
+    out.vatSum = vatSum;
+    out.total = total;
+    out.ratio = p.ratio === undefined ? 1 : p.ratio;
+    out.cost = p.cost === undefined ? null : p.cost;
+    out.costTotal = p.cost === undefined || p.cost === null ? null : Math.round(p.cost * qty * out.basePack * 100) / 100;
+    return out;
+  }
   function cdGoodsRows(m) {
     var q = normSearch(cdView.query).trim();
-    var rows = (m.products || []).filter(function (p) {
+    var rows = (m.products || []).map(function (p, i) { return cdGoodsRow(p, i); }).filter(function (p) {
       if (!q) return true;
       return normSearch(p.name + ' ' + p.code).indexOf(q) !== -1;
     });
@@ -3666,36 +3499,43 @@ function storyCombined() {
     head.innerHTML = '';
     cdGoodsOrdered().forEach(function (col) {
       var on = cdGoodsSort.key === col.key;
-      var th = el('div', 'ds-table-header-cell th-sort ' + col.cls + (col.num ? ' is-num' : ''));
+      var sortable = col.sortable !== false;
+      var th = el('div', 'ds-table-header-cell' + (sortable ? ' th-sort' : '') + ' ' + col.cls + (col.num ? ' is-num' : ''));
       th.setAttribute('data-col', col.key);
-      th.setAttribute('role', 'button');
-      th.setAttribute('tabindex', '0');
-      th.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
+      if (sortable) {
+        th.setAttribute('role', 'button');
+        th.setAttribute('tabindex', '0');
+        th.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
+      }
       if (on) th.setAttribute('aria-sort', cdGoodsSort.dir === 'asc' ? 'ascending' : 'descending');
       var ec = el('div', 'ds-element-cell ds-element-cell--text-ui');
       var ui = el('div', 'ds-text-ui');
       var content = el('div', 'ds-text-ui__content');
       content.appendChild(el('span', 'ds-text-ui__list-item', col.title));
       var right = el('span', 'ds-text-ui__element-right');
-      var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (on ? ' is-on' : ''));
-      var glyph = el('span', 'material-icons', on && cdGoodsSort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
-      glyph.setAttribute('aria-hidden', 'true');
-      ico.appendChild(glyph);
-      right.appendChild(ico);
+      if (sortable) {
+        var ico = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state th-ico' + (on ? ' is-on' : ''));
+        var glyph = el('span', 'material-icons', on && cdGoodsSort.dir === 'asc' ? 'arrow_upward' : 'arrow_downward');
+        glyph.setAttribute('aria-hidden', 'true');
+        ico.appendChild(glyph);
+        right.appendChild(ico);
+      }
       ui.appendChild(content);
       ui.appendChild(right);
       ec.appendChild(ui);
       th.appendChild(ec);
-      th.addEventListener('click', function () { cdToggleGoodsSort(col.key); });
-      th.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cdToggleGoodsSort(col.key); }
-      });
+      if (sortable) {
+        th.addEventListener('click', function () { cdToggleGoodsSort(col.key); });
+        th.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cdToggleGoodsSort(col.key); }
+        });
+      }
       head.appendChild(th);
     });
     head.appendChild(el('div', 'ds-table-header-cell c-actions'));
   }
   /* ── массовое удаление позиций (срез 3, ветка documents-mass-delete): чекбоксы позиций,
-     «Удалить: N», диалог подтверждения, пересчёт итогов; проведённый документ — только чтение ── */
+     «Удалить», диалог подтверждения, пересчёт итогов; проведённый документ — только чтение ── */
   var READONLY_TIP = 'Документ проведён — редактирование недоступно';
   function cdCardEditable(d) { return !!d && d.st !== 'posted' && !d.deleted; }
   function cdSelectedCount() { return Object.keys(cdView.selected || {}).length; }
@@ -3794,7 +3634,8 @@ function storyCombined() {
       parts: { title: true, after: false, filters: false, chips: false, selection: true, actions: true },
       actions: [],
       primaryAction: {
-        key: 'delete', label: 'Удалить', countTemplate: 'Удалить: {n}', style: 'negative-outlined',
+        /* надпись «Удалить» без числа: сколько выбрано — уже написано слева («Выбрано: N») */
+        key: 'delete', label: 'Удалить', style: 'negative-outlined',
         showInDefault: false, allowEmpty: false, attrs: { 'aria-haspopup': 'dialog' }
       },
       ids: {
@@ -3836,11 +3677,172 @@ function storyCombined() {
     cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
     showSnackResult(cdDeletedLabel(n), false, 5000, 'success');
   }
+  /* ── редактируемые ячейки «Продуктов» карточки: профиль molecules/documents/table-cells
+     по типу документа (Input cell / Select cell); проведённый и удалённый документ — только текст ── */
+  var CD_REQ_TO_CELLS = {
+    'purchase-invoice': 'purchase-products',
+    'expense-invoice': 'expense-products',
+    'expense-invoice-admin': 'expense-products',
+    'return-supplier': 'return-products',
+    'return-customer': 'customer-return-products',
+    'cooking-act': 'cooking-products',
+    'write-off-act': 'writeoff-products',
+    'internal-transfer': 'transfer-products',
+    'service-acceptance': 'service-acceptance',
+    'service-provision': 'service-provision',
+    'sale-act': 'sales-products',
+    'processing-act': 'cooking-products',
+    'disassembly-act': 'apportion-products'
+  };
+  function cdCellsProfile(m) {
+    var TC = window.DocumentsTableCells;
+    if (!TC || !m) return null;
+    var name = typeof TC.forRequisites === 'function' ? TC.forRequisites(m.profile) : (CD_REQ_TO_CELLS[m.profile] || null);
+    return name && TC.profile(name) ? name : null;
+  }
+  function cdGoodsCellText(col, p) {
+    if (col.money) return p[col.key] == null ? '—' : cdMoney(p[col.key]);
+    if (col.key === 'qty') return String(p.qty);
+    if (col.key === 'vat') return p.vat + ' %';
+    if (col.key === 'ratio') return Number(p.ratio).toLocaleString('ru-RU', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    return String(p[col.key] == null ? '—' : p[col.key]);
+  }
+  var cdCellEdit = null;
+  function cdCellNum(raw) {
+    var s = String(raw == null ? '' : raw).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+    if (!/^-?\d+(\.\d*)?$|^-?\.\d+$/.test(s)) return NaN;
+    var v = parseFloat(s);
+    return isFinite(v) ? v : NaN;
+  }
+  function cdProductByUid(uid) {
+    var list = (cdView.model && cdView.model.products) || [];
+    for (var i = 0; i < list.length; i++) if (String(list[i].uid) === String(uid)) return list[i];
+    return null;
+  }
+  function cdCommitCell(uid, key, raw) {
+    var p = cdProductByUid(uid);
+    if (!p) return false;
+    var v = cdCellNum(raw);
+    if (!(v > 0)) return false;
+    var qty = Number(p.qty) || 0;
+    if (key === 'qty') { p.qty = cdRound2(v); p.sum = cdRound2(v * (Number(p.price) || 0)); }
+    else if (key === 'price') { p.price = cdRound2(v); p.sum = cdRound2(qty * p.price); }
+    else if (key === 'fact') { p.fact = cdRound2(v); }
+    else if (key === 'vat') { p.vat = v > 100 ? 100 : Math.round(v); }
+    else return false;
+    return true;
+  }
+  function cdFinishEdit(commit) {
+    if (!cdCellEdit) return;
+    var cur = cdCellEdit;
+    cdCellEdit = null;
+    if (commit) cdCommitCell(cur.uid, cur.key, cur.input.value);
+    cdRecalcTotals(cdView.model);
+    cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
+  }
+  function cdEditInputCell(p, col) {
+    var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : '') + ' ds-element-form-field mp-edit-cell');
+    td.setAttribute('data-col', col.key);
+    td.setAttribute('data-row', String(p.uid));
+    td.setAttribute('tabindex', '0');
+    var ic = el('div', 'ds-input-cell');
+    var frame = el('div', 'ds-input-cell__frame');
+    frame.appendChild(el('span', 'ds-input-cell__label', cdGoodsCellText(col, p)));
+    ic.appendChild(frame);
+    td.appendChild(ic);
+    function start(v) {
+      if (cdCellEdit) cdFinishEdit(true);
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'ds-input-cell__label mp-cell-input';
+      inp.value = v === undefined || v === null ? '' : String(v);
+      inp.setAttribute('autocomplete', 'off');
+      inp.setAttribute('inputmode', 'decimal');
+      inp.setAttribute('aria-label', col.title);
+      frame.innerHTML = '';
+      frame.appendChild(inp);
+      td.classList.add('is-editing');
+      td.tabIndex = -1;
+      cdCellEdit = { uid: p.uid, key: col.key, cell: td, input: inp };
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); cdFinishEdit(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cdFinishEdit(false); }
+      });
+      inp.addEventListener('blur', function () { cdFinishEdit(true); });
+      inp.focus();
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (err) {}
+    }
+    td.addEventListener('click', function () { start(p[col.key]); });
+    td.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(p[col.key]); }
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); start(e.key); }
+    });
+    return td;
+  }
+  function cdEditSelectCell(p, col, profile) {
+    var td = el('div', 'ds-table-content-cell ' + col.cls + ' ds-element-form-field mp-edit-cell mp-select-cell');
+    td.setAttribute('data-col', col.key);
+    td.setAttribute('data-row', String(p.uid));
+    td.setAttribute('role', 'button');
+    td.setAttribute('tabindex', '0');
+    td.setAttribute('aria-haspopup', 'listbox');
+    td.setAttribute('aria-expanded', 'false');
+    td.setAttribute('aria-label', col.title);
+    var sc = el('div', 'ds-select-cell');
+    var inp = el('div', 'ds-select-cell__input');
+    var frame = el('div', 'ds-select-cell__input-frame');
+    frame.appendChild(el('span', 'ds-select-cell__label', String(p[col.key] === undefined || p[col.key] === null || p[col.key] === '' ? '—' : p[col.key])));
+    var ico = el('span', 'ds-select-cell__icon');
+    var size = el('span', 'ds-icon-size ds-icon-size--5x');
+    var gl = el('span', 'material-icons', 'arrow_drop_down');
+    gl.setAttribute('aria-hidden', 'true');
+    size.appendChild(gl);
+    ico.appendChild(size);
+    frame.appendChild(ico);
+    inp.appendChild(frame);
+    sc.appendChild(inp);
+    td.appendChild(sc);
+    function open() {
+      var TC = window.DocumentsTableCells;
+      var host = document.getElementById('cdCellMenu');
+      var opts = TC ? TC.options(profile, col.key) : [];
+      if (!host || !window.Menu || !opts.length) return;
+      window.Menu.open(host, td, {
+        ariaLabel: col.title, align: 'end', closeOnSelect: true, markChecked: true,
+        defaults: { value: p[col.key] || '' },
+        items: opts.map(function (v) { return { key: v, label: v, checked: p[col.key] === v }; })
+      });
+      host.__cdTarget = { uid: p.uid, key: col.key };
+      td.setAttribute('aria-expanded', 'true');
+    }
+    td.addEventListener('click', function (e) { e.stopPropagation(); open(); });
+    td.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+    });
+    return td;
+  }
+  function cdEditCell(p, col, kind, profile) {
+    return kind === 'select' ? cdEditSelectCell(p, col, profile) : cdEditInputCell(p, col);
+  }
+  var cdCellMenuHost = document.getElementById('cdCellMenu');
+  if (cdCellMenuHost) {
+    cdCellMenuHost.addEventListener('menu-select', function (e) {
+      var tgt = cdCellMenuHost.__cdTarget;
+      var key = e.detail && e.detail.key;
+      cdCellMenuHost.__cdTarget = null;
+      if (!tgt || !key) return;
+      var p = cdProductByUid(tgt.uid);
+      if (p) p[tgt.key] = key;
+      cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
+    });
+  }
   function cdRenderProducts(d, m) {
     m = m || cdView.model;
     if (!m) return;
     var editable = cdCardEditable(d);
     if (!editable) cdView.selected = {};
+    var cellsProfile = editable ? cdCellsProfile(m) : null;
+    var editMap = cellsProfile ? window.DocumentsTableCells.editable(cellsProfile) : {};
     var rows = cdGoodsRows(m);
     cdGoodsHeadAll(editable, rows);
     cdRenderProductsBar(d, m, editable, rows);
@@ -3853,10 +3855,11 @@ function storyCombined() {
         (isSel ? ' ds-table-content-row--selected' : ''));
       row.appendChild(cdGoodsCheckCell(p, editable, isSel));
       GOODS_COLS.forEach(function (col) {
+        if (editMap[col.key]) { row.appendChild(cdEditCell(p, col, editMap[col.key], cellsProfile)); return; }
         var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
         td.setAttribute('data-col', col.key);
         var box = el('div', 'ds-table-content-cell__element');
-        var text = col.money ? cdMoney(p[col.key]) : (col.key === 'qty' ? String(p.qty) : String(p[col.key] == null ? '—' : p[col.key]));
+        var text = cdGoodsCellText(col, p);
         var lbl = el('span', 'ds-table-content-cell__label', text);
         if (col.key === 'name' && text.length > 16) lbl.setAttribute('title', text);
         box.appendChild(lbl);
@@ -3867,12 +3870,10 @@ function storyCombined() {
       body.appendChild(row);
     });
     if (!rows.length) {
-      var empty = el('div', 'ds-table-content-row is-last');
-      var c = el('div', 'ds-table-content-cell mp-empty-cell');
+      /* пустое состояние — единый канон раздела: иллюстрация 194×120 и один текст по центру */
       var q = normSearch(cdView.query).trim();
-      c.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text', q ? 'По запросу ничего не найдено' : 'В документе нет продуктов'));
-      empty.appendChild(c);
-      body.appendChild(empty);
+      tableEmptyState(body, 'empty-products.svg',
+        q ? 'По запросу ничего не найдено' : 'В документе нет продуктов');
     }
     var foot = document.getElementById('goodsTotals');
     if (foot && window.DocumentsTotals) {
@@ -4152,14 +4153,8 @@ function storyCombined() {
     if (!body) return;
     body.innerHTML = '';
     if (!rows.length) {
-      var empty = el('div', 'ds-table-content-row is-last');
-      var c = el('div', 'ds-table-content-cell mp-empty-cell');
-      var box = el('div', 'ds-table-content-cell__element mp-empty-box');
-      box.appendChild(el('span', 'ds-table-content-cell__label mp-empty-title', 'Проводок нет'));
-      box.appendChild(el('span', 'ds-table-content-cell__label mp-empty-text', 'По этому документу проводок ещё не было'));
-      c.appendChild(box);
-      empty.appendChild(c);
-      body.appendChild(empty);
+      /* пустое состояние — единый канон раздела: иллюстрация 194×120 и один текст по центру */
+      tableEmptyState(body, 'empty-search.svg', 'По этому документу проводок ещё не было');
       return;
     }
     rows.forEach(function (p, i) {
@@ -4601,7 +4596,12 @@ function storyCombined() {
         }
       });
       cardHeader.addEventListener('header-content-search', function (e) {
-        cdView.query = (e.detail && (e.detail.value || '')) || '';
+        var v = (e.detail && (e.detail.value || '')) || '';
+        /* только при смене запроса: открытие поиска с прежним значением отметки не сбрасывает */
+        if (v === cdView.query) return;
+        cdView.query = v;
+        /* зависимость поиск -> отметки: запрос меняет набор видимых строк — отметки строк сбрасываются */
+        cdView.selected = {};
         var d = cdDocByUid(cdView.uid);
         if (cdView.on && cdView.screen === 'card' && d) cdRenderProducts(d, cdView.model);
       });
@@ -4697,11 +4697,11 @@ function storyCombined() {
     var barHost = document.getElementById('tblBar');
     if (barHost && window.DocumentsTableToolbar) window.DocumentsTableToolbar.apply(barHost, {
       profile: 'journal',
-      primaryAction: { attrs: { 'aria-haspopup': 'dialog' } }
+      /* без счётчика: надпись «Провести» (countTemplate: null) — ревью спеки 25.12.2026 */
+      primaryAction: { attrs: { 'aria-haspopup': 'dialog' }, countTemplate: null }
     });
     var footerHost = document.getElementById('tblFooter');
     if (footerHost && window.DocumentsTotals) window.DocumentsTotals.apply(footerHost, { profile: 'journal', items: [] });
-    ensureRightPanels();
   }
 
   function bindFilterPanelUi() {
@@ -4709,20 +4709,6 @@ function storyCombined() {
     if (btnAllFilters) btnAllFilters.addEventListener('click', function (e) { e.stopPropagation(); openFiltersPanel(); });
     var btnHeaderFilters = document.getElementById('btnHeaderFilters');
     if (btnHeaderFilters) btnHeaderFilters.addEventListener('click', function (e) { e.stopPropagation(); openFiltersPanel(); });
-    var btnFiltersCancel = document.getElementById('btnFiltersCancel');
-    if (btnFiltersCancel) btnFiltersCancel.addEventListener('click', closeFiltersPanel);
-    var btnFiltersApply = document.getElementById('btnFiltersApply');
-    if (btnFiltersApply) btnFiltersApply.addEventListener('click', applyFiltersPanel);
-    var btnResetFilters = document.getElementById('btnResetFilters');
-    if (btnResetFilters) btnResetFilters.addEventListener('click', resetAllFilters);
-    var filtersPanelEl = filtersPanel();
-    if (filtersPanelEl) {
-      filtersPanelEl.addEventListener('right-panel-close', function () {
-        closePanelPop();
-        panelPending = pendingFromFilter();
-        updatePanelFields();
-      });
-    }
   }
 
   function bootSearch() {
@@ -4737,7 +4723,7 @@ function storyCombined() {
     initSearch();
     buildQuickFilters();
     fitQuickFields();
-    buildPanelFilters();
+    initFiltersBlock();
     /* без ?state=… открывается экран 1 «Список документов — фильтр в шапке страницы» (state=plus) — первый экран макета */
     var initial = pendingState || (location.search.match(/[?&]state=([a-z0-9-]+)/) || [])[1] || window.__mpDefaultState || 'plus';
     applyState(initial);

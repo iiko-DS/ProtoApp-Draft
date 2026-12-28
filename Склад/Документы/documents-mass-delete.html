@@ -7,19 +7,21 @@
 <link rel="icon" href="data:,">
 <!--
   Экран «Склад → Документы» (iikoWeb): карточка приходной накладной (черновик), вкладка «Продукты»,
-  массовое удаление позиций табличной части — чекбоксы строк, полоса действий «Выбрано: N» + «Удалить: N»,
+  массовое удаление позиций табличной части — чекбоксы строк, полоса действий «Выбрано: N» + «Удалить»,
   диалог подтверждения, удаление и пересчёт итогов.
   Каркас (шапка приложения, левое меню, плашка ревью) — Design-System/connect.js (сами, не собираются).
   DSBlocks: molecules.base.page-grid (сетка страницы), molecules.documents.header-content (шапка
   карточки), molecules.documents.tabs-bar (вкладки), molecules.documents.table-toolbar (полоса над
   таблицей, режим выделения), molecules.documents.totals (итоги внизу), molecules.documents.alert-dialog
-  (подтверждение удаления), molecules.base.snackbar (результат удаления).
+  (подтверждение удаления), molecules.base.snackbar (результат удаления),
+  organisms.documents.requisites (вкладка «Детали» — секции и поля по фрейму Figma 13098:122857,
+  как в documents-accounts-postings / documents-mass-post).
   Компоненты ДС: Table (Input cell — редактируемые ячейки по спеке 181776552),
   Checkbox, Button (в т.ч. --negative), Button icon, Snackbar, Form-Field-Input, Select form, Status.
   Состав колонок и данные позиций — из прототипа WEB-25196 (режим «все строки») + «Лосось».
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.menu" defer></script>
+<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,organisms.documents.requisites,molecules.base.menu" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -54,32 +56,18 @@
 
   /* шапка карточки — molecules.documents.header-content (H1 + Status + Button group) */
   .page > .hc { flex: 0 0 auto; }
+/* поиск в шапке карточки — molecules.base.header-content (data-hc-search-keep: поле не закрывается
+     кликом вне него; поведение фильтра — documents-mass-delete.js);
+     ширина поля — штатная Search S из ДС (243), свою не задаём: с 360 шапка с длинным заголовком переносила
+     кнопки на вторую строку (заказчик 27.12.2026) */
   .hc__right { gap: var(--ds-space-6x, 24px); align-items: center; }
 
   /* вкладки карточки */
   .page > .ds-tabs { flex: 0 0 auto; }
 
-  /* вкладка «Детали» — как в WEB-25196: Дата и Номер документа (Input readonly), Поставщик* и Склад* (Select form M) */
-  .mp-details {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--ds-space-4x, 16px);
-    max-width: 960px;
-  }
-  .mp-details .mp-sel { position: relative; }
-  .mp-details .ds-select-form { width: 100%; cursor: pointer; }
-  .mp-details .ds-select-form:focus-visible { outline: none; }
-  .mp-details .ds-select-form:focus-visible .ds-input__frame,
-  .mp-details .mp-sel.is-open .ds-input__frame { border-color: var(--ds-color-form-field-filled-focus-border-color, #448aff); }
-  .mp-details .ds-select-form:focus-visible .ds-input__label,
-  .mp-details .mp-sel.is-open .ds-input__label { color: var(--ds-color-form-field-filled-focus-label-text-color, #448aff); }
-  .mp-details .mp-sel.is-open .ds-input__icon .material-icons { transform: rotate(180deg); }
-  .mp-details .ds-select-form .ds-input__field { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mp-sel__pop { position: absolute; top: calc(100% + 2px); left: 0; z-index: 60; width: 100%; min-width: 240px; min-height: 0; }
-  .mp-sel__pop[hidden] { display: none; }
-  .mp-sel__pop .ds-select-item { cursor: pointer; }
-  .mp-sel__pop .ds-select-item__label { white-space: normal; }
-  .mp-sel__pop .ds-select-item.is-kb { background: var(--ds-color-select-item-hover-background, #f5f5f5); }
+  /* вкладка «Детали» — organisms.documents.requisites (блок ДС): секции «Основная информация» и
+     «Дополнительные данные» по фрейму Figma 13098:122857, как в других прототипах раздела */
+  #docDetails { min-width: 0; }
 
   /* вкладка «Продукты»: molecules.documents.table-toolbar + таблица */
   .mp-pane { display: flex; flex-direction: column; min-height: 0; }
@@ -88,12 +76,15 @@
 
   /* таблица: полосы ДС — по ширине содержимого, горизонтальный скролл при нехватке места */
   .mp-tbl { position: relative; overflow-x: auto; overflow-y: hidden; min-width: 0; }
+  /* зазор между таблицей и её полосой прокрутки — 8, как в остальных разделах ДС
+     (заказчик 16.12.2026: «скрол сильно прилеплен к таблице, такого не должно быть») */
+  .mp-tbl { padding-bottom: var(--ds-space-2x, 8px); }
   .mp-tbl .ds-table-header-row,
   .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
   .mp-tbl .ds-table-content-cell { align-items: flex-start; }
   .mp-tbl .ds-table-content-row.is-last { border-bottom: 0; }
   .mp-tbl .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
-  .mp-tbl .ds-table-content-cell__label,
+  .mp-tbl .ds-table-content-cell__label { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mp-tbl .ds-table-header-cell__label { white-space: nowrap; }
   /* числовые столбцы — по правому краю (ДС: разряды совпадают) */
   .mp-tbl .is-num { justify-content: flex-end; }
@@ -173,11 +164,11 @@
   .c-vatsum { flex: 0 0 128px; width: 128px; min-width: 128px; }
   .c-total { flex: 0 0 144px; width: 144px; min-width: 144px; }
 
-  /* пустое состояние таблицы (экран 6) — как в documents-search (экран 9): иллюстрация 194×120 + текст по центру;
-     поля 48/16/48 и шаг 24 — заказчик 22.12.2026 */
-  .mp-tbl .mp-empty-row:hover { background: var(--ds-color-table-row-content-default-background, #ffffff); }
-  .mp-tbl .ds-table-content-row.mp-empty-row { border-bottom: 0; }
-  .mp-empty-state { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-6x, 24px);
+  /* пустое состояние — вне таблицы: таблица показывает только шапку со своим горизонтальным скроллом,
+     ниже — иллюстрация 194×120 + один текст по центру видимой части, поля 48/16/48 и шаг 24 */
+  .mp-empty-host { display: none; }
+  .mp-tbl:not(:has(.ds-table-content-row)) + .mp-empty-host { display: block; }
+  .mp-empty-state { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-6x, 24px);
     padding: calc(var(--ds-space-6x, 24px) * 2) var(--ds-space-4x, 16px); box-sizing: border-box; }
   .mp-empty-state__pic { width: 194px; height: 120px; display: block; }
   .mp-empty-state__text { max-width: 720px; text-align: center; font: var(--ds-font-body-m-16-normal-regular);
@@ -230,72 +221,25 @@
 <body>
 <div class="page" data-page-scroll>
 
-  <!-- Шапка карточки — molecules.documents.header-content: заголовок, Status, Button group -->
-  <header id="docHeader" data-ds-block="molecules.documents.header-content"></header>
+  <!-- Шапка карточки — molecules.documents.header-content: заголовок, Status, Button group.
+       Поиск — фильтр табличной части (data-hc-search-keep): поле остаётся открытым, пока пользователь
+       отмечает строки, сортирует, удаляет корзиной, подтверждает окно; закрывают его крестик «Закрыть
+       поиск» и Esc в поле. Подсказка поля — про реквизиты позиции, не про журнал документов. -->
+  <header id="docHeader" data-ds-block="molecules.documents.header-content"
+  data-hc-search-id="docSearch"
+  data-hc-search-title="Поиск по продуктам: название, код, артикул, позиция поставщика"
+  data-hc-search-label="Поиск по продуктам"
+  data-hc-search-placeholder="Название, код или артикул"
+  data-hc-search-keep></header>
 
   <!-- Вкладки карточки — molecules.documents.tabs-bar: «Детали», «Продукты» (задача), «ЭДО», «Маркировка» -->
   <div id="docTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="card"></div>
 
-  <!-- Вкладка «Детали» — поля как в WEB-25196: Дата, Номер документа, Поставщик*, Склад* -->
+  <!-- Вкладка «Детали» — organisms.documents.requisites (блок ДС): секции «Основная информация» /
+       «Дополнительные данные» по фрейму Figma 13098:122857, как в documents-accounts-postings
+       и documents-mass-post; значения полей этой накладной — в documents-mass-delete.js -->
   <div class="mp-pane" id="paneDetails" role="tabpanel" aria-labelledby="tabDetails" hidden>
-    <div class="mp-details">
-      <div class="ds-input ds-input--m ds-input--populated">
-        <div class="ds-input__frame">
-          <div class="ds-input__content">
-            <label class="ds-input__label" for="detDate">Дата</label>
-            <input class="ds-input__field" id="detDate" type="text" value="30.11.26" autocomplete="off" readonly>
-          </div>
-        </div>
-      </div>
-      <div class="ds-input ds-input--m ds-input--populated">
-        <div class="ds-input__frame">
-          <div class="ds-input__content">
-            <label class="ds-input__label" for="detNumber">Номер документа</label>
-            <input class="ds-input__field" id="detNumber" type="text" value="23460" autocomplete="off" readonly>
-          </div>
-        </div>
-      </div>
-      <div class="mp-sel" id="selSupplier">
-        <div class="ds-select-form ds-select-form--m ds-select-form--populated" id="detSupplier" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-controls="supplierPop" aria-label="Поставщик">
-          <div class="ds-input ds-input--m ds-input--populated">
-            <div class="ds-input__frame">
-              <div class="ds-input__content">
-                <span class="ds-input__label">Поставщик *</span>
-                <span class="ds-input__field">ООО «Кофе Трейд»</span>
-              </div>
-              <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">arrow_drop_down</span></span></span>
-            </div>
-          </div>
-        </div>
-        <div class="ds-select-container mp-sel__pop" id="supplierPop" role="listbox" aria-label="Поставщик" hidden>
-          <div class="ds-select-container__content">
-            <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="ООО «Кофе Трейд»" aria-selected="true"><span class="ds-select-item__label">ООО «Кофе Трейд»</span></div>
-            <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="ИП Соколов А. В."><span class="ds-select-item__label">ИП Соколов А. В.</span></div>
-            <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="ООО «Молочный дом»"><span class="ds-select-item__label">ООО «Молочный дом»</span></div>
-          </div>
-        </div>
-      </div>
-      <div class="mp-sel" id="selWarehouse">
-        <div class="ds-select-form ds-select-form--m ds-select-form--populated" id="detWarehouse" role="combobox" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-controls="warehousePop" aria-label="Склад">
-          <div class="ds-input ds-input--m ds-input--populated">
-            <div class="ds-input__frame">
-              <div class="ds-input__content">
-                <span class="ds-input__label">Склад *</span>
-                <span class="ds-input__field">Основной склад</span>
-              </div>
-              <span class="ds-input__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">arrow_drop_down</span></span></span>
-            </div>
-          </div>
-        </div>
-        <div class="ds-select-container mp-sel__pop" id="warehousePop" role="listbox" aria-label="Склад" hidden>
-          <div class="ds-select-container__content">
-            <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Основной склад" aria-selected="true"><span class="ds-select-item__label">Основной склад</span></div>
-            <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Кухня"><span class="ds-select-item__label">Кухня</span></div>
-            <div class="ds-select-item ds-select-item--false" role="option" tabindex="-1" data-value="Склад выпечки"><span class="ds-select-item__label">Склад выпечки</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div id="docDetails" data-ds-block="organisms.documents.requisites" data-doc-requisites="purchase-invoice" data-doc-config='{"flat":true}'></div>
   </div>
 
   <!-- Вкладка «Продукты»: molecules.documents.table-toolbar + табличная часть (Table ДС) -->
@@ -331,7 +275,8 @@
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="documents-mass-delete.js?v=15"></script>
+<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=2"></script>
+<script src="documents-mass-delete.js?v=24"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-mass-delete.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>

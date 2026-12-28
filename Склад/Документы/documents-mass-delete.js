@@ -48,9 +48,19 @@
     { key: 'marking',  id: 'tabMarking',  pane: 'paneMarking' }
   ];
 
-  /* Редактируемые ячейки табличной части (Input cell ДС, спека 181776552): количество фасовок,
-     фактическое количество, цена. Остальные колонки — нередактируемые. */
-  var EDITABLE = { qty: true, fact: true, price: true };
+  /* Редактируемые ячейки табличной части (Input cell ДС): фасовка, количество фасовок,
+     фактическое количество, цена, ставка НДС — профиль molecules/documents/table-cells
+     (purchase-products, сверено с админкой iikoWeb: Purchase Invoice); остальные колонки —
+     нередактируемые. Локальная копия — запасной вариант, если модуль не подключён. */
+  var EDITABLE = (function () {
+    var TC = window.DocumentsTableCells;
+    if (TC) {
+      var m = TC.editable('purchase-products'), o = {};
+      for (var k in m) if (Object.prototype.hasOwnProperty.call(m, k)) o[k] = true;
+      return o;
+    }
+    return { pack: true, qty: true, fact: true, price: true, vat: true };
+  })();
 
   var state = { rows: [], selected: {}, readonly: false, tab: 'products', dialogOpen: false, query: '' };
   var screenState = 'default';
@@ -64,6 +74,28 @@
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
     return n;
+  }
+  /* пустое состояние таблицы — под таблицей, вне её полосы прокрутки: таблица остаётся с одной
+     шапкой (под ней её горизонтальный скролл), а иллюстрация и текст стоят ниже и по центру */
+  function tableEmptyState(body, pic, text) {
+    var tbl = body.closest ? body.closest('.mp-tbl') : null;
+    if (!tbl) return;
+    var host = tbl.nextElementSibling;
+    if (!host || !host.classList.contains('mp-empty-host')) {
+      host = el('div', 'mp-empty-host');
+      tbl.parentNode.insertBefore(host, tbl.nextSibling);
+    }
+    host.innerHTML = '';
+    var state = el('div', 'mp-empty-state');
+    var img = document.createElement('img');
+    img.className = 'mp-empty-state__pic';
+    img.src = 'assets/' + pic;
+    img.alt = '';
+    img.width = 194;
+    img.height = 120;
+    state.appendChild(img);
+    state.appendChild(el('span', 'mp-empty-state__text', text));
+    host.appendChild(state);
   }
   function copy(o) {
     var r = {};
@@ -137,7 +169,14 @@
     }
     return '';
   }
-  function selectedCount() { return Object.keys(state.selected).length; }
+  /* «Выбрать все» работает по видимым строкам: без поиска — все строки документа, при поиске — только найденные
+     (как в массовом проведении: выбор идёт по отфильтрованному списку). Счётчик тоже считает видимые отмеченные. */
+  function visibleRows() { return queryRows(); }
+  function selectedCount() {
+    var n = 0;
+    visibleRows().forEach(function (r) { if (state.selected[String(r.uid)]) n++; });
+    return n;
+  }
   function selectUids(ids) {
     state.selected = {};
     ids.forEach(function (id) { state.selected[String(id)] = true; });
@@ -145,7 +184,7 @@
 
   /* ── чекбоксы выбора (гайд Table: первая колонка, 44 px, служебная) ────── */
   function checkAllCell() {
-    var n = state.rows.length;
+    var n = visibleRows().length;
     var sel = selectedCount();
     var all = n > 0 && sel === n;
     var disabled = state.readonly || n === 0;
@@ -166,8 +205,10 @@
     inp.addEventListener('change', function () {
       if (state.readonly) return;
       flushEdit();
-      if (inp.checked) state.rows.forEach(function (r) { state.selected[String(r.uid)] = true; });
-      else state.selected = {};
+      visibleRows().forEach(function (r) {
+        if (inp.checked) state.selected[String(r.uid)] = true;
+        else delete state.selected[String(r.uid)];
+      });
       render();
       var again = document.getElementById('checkAll');
       if (again && !again.disabled) again.focus();
@@ -293,10 +334,13 @@
     return cellText(r, col.key, 0).toLowerCase();
   }
   /* поиск в шапке карточки (лупа): строка табличной части остаётся, если запрос встречается
-     в любом её поле (позиция, код, артикул, поставщик, склад и т.д.) — как общий поиск журнала */
+     в реквизитах позиции — название, код поставщика, артикул поставщика, название позиции поставщика.
+     Склад и суммы в поиск не входят: «Склад» одинаков у всех строк документа, и по нему находилось бы всё
+     (запрос «к» / «с» показывал все строки); служебные поля (uid) и числа — тоже не входят */
+  var SEARCH_FIELDS = ['name', 'code', 'art', 'sup'];
   function matchesQuery(r, q) {
     if (!q) return true;
-    var hay = Object.keys(r).map(function (k) { return r[k]; }).join(' ').toLowerCase();
+    var hay = SEARCH_FIELDS.map(function (k) { return r[k] || ''; }).join(' ').toLowerCase();
     return hay.indexOf(q) !== -1;
   }
   function queryRows() {
@@ -317,6 +361,56 @@
       if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
       return String(va).localeCompare(String(vb), 'ru') * dir;
     });
+  }
+
+  /* ── поиск в шапке карточки (лупа) — компонент molecules.base.header-content: открытие, очистка,
+     закрытие и Esc — поведение блока; страница слушает header-content-search и фильтрует строки
+     табличной части. Поле поиска — фильтр таблицы, а не всплывающее меню: пока пользователь работает
+     с таблицей (отмечает строки, «выбрать все», сортирует, удаляет корзиной, подтверждает окно),
+     поиск остаётся открытым и запрос не сбрасывается. Запрос меняется только в самом поле (ввод,
+     «Очистить», закрытие), а также при смене вкладки, экрана и добавлении продукта. Изменение запроса
+     меняет набор видимых строк — отметки сбрасываются (чтобы под удаление не попали строки, которых
+     не видно); сортировка — нет. */
+  var searchUi = null;
+  function resetSearch() {
+    state.query = '';
+    if (searchUi) searchUi.reset();
+  }
+  function initSearch() {
+    var host = document.getElementById('docHeader');
+    if (!host || searchUi) return;
+    var field = document.getElementById('docSearch');
+    if (!field) return;
+    var btn = host.querySelector('.hc__search');
+    var input = field.querySelector('.hc-search__input');
+    var clear = field.querySelector('.hc-search__clear');
+    if (!input) return;
+    /* подсказка поля — из атрибута хоста (у блока карточки своего placeholder нет: по умолчанию он журнальный
+       «Номер, поставщик, товар, сумма») */
+    var hostPh = host.getAttribute('data-hc-search-placeholder');
+    if (hostPh) input.setAttribute('placeholder', hostPh);
+    function syncClear() { if (clear) clear.hidden = !input.value; }
+    function applySearch() {
+      var v = input.value || '';
+      syncClear();
+      if (v === state.query) return;
+      state.query = v;
+      state.selected = {};
+      flushEdit();
+      render();
+    }
+    host.addEventListener('header-content-search', function (e) {
+      var d = e.detail || {};
+      input.value = d.value || '';
+      applySearch();
+    });
+    searchUi = {
+      open: function () { if (btn && !btn.hidden) btn.click(); },
+      /* очистить поле, оставив его открытым (добавление продукта) */
+      clear: function () { input.value = ''; syncClear(); },
+      /* сбросить поле и свернуть поиск (смена вкладки, экрана, сброс состояния) */
+      reset: function () { input.value = ''; syncClear(); field.hidden = true; if (btn) btn.hidden = false; }
+    };
   }
   function togglePatSort(key) {
     if (PAT.sort && PAT.sort.key === key) PAT.sort.dir = PAT.sort.dir === 'asc' ? 'desc' : 'asc';
@@ -459,7 +553,7 @@
   /* ячейка данных: редактируемая (Input cell ДС) или нередактируемая; обе доступны стрелкам,
      в Tab-порядок входят только редактируемые (tabindex 0) */
   function dataCell(r, col, i) {
-    var editable = !!EDITABLE[col.key];
+    var editable = !!EDITABLE[col.key] && !state.readonly;
     var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : '') +
       (editable ? ' ds-element-form-field mp-edit-cell' : ''));
     td.setAttribute('data-nav-cell', '');
@@ -504,20 +598,13 @@
     tb.innerHTML = '';
     var rows = patRows();
     if (!rows.length) {
-      /* пустое состояние — как в documents-search (экран 9): иллюстрация + текст по центру */
-      var empty = el('div', 'ds-table-content-row is-last mp-empty-row');
-      var box = el('div', 'mp-empty-state');
-      var pic = document.createElement('img');
-      pic.className = 'mp-empty-state__pic';
-      pic.src = 'assets/empty-search.svg';
-      pic.alt = '';
-      pic.width = 194;
-      pic.height = 120;
-      box.appendChild(pic);
-      var emptyText = String(state.query || '').trim() ? 'По запросу ничего не найдено' : 'Добавьте продукты';
-      box.appendChild(el('span', 'mp-empty-state__text', emptyText));
-      empty.appendChild(box);
-      tb.appendChild(empty);
+      /* пустое состояние — под таблицей (вне её полосы прокрутки), иллюстрация + текст по центру */
+      /* нет позиций в документе вовсе — «Добавьте продукты» (даже если в поиске есть запрос);
+         позиции есть, но под запрос не подошли — «По запросу ничего не найдено» */
+      var emptyText = state.rows.length === 0
+        ? 'Добавьте продукты'
+        : (String(state.query || '').trim() ? 'По запросу ничего не найдено' : 'Добавьте продукты');
+      tableEmptyState(tb, 'empty-search.svg', emptyText);
       return;
     }
     var cols = patCols();
@@ -593,6 +680,62 @@
     });
   }
 
+  /* ── вкладка «Детали»: organisms.documents.requisites — секции и поля по фрейму Figma 13098:122857,
+     как в других прототипах раздела (documents-accounts-postings, documents-mass-post): «Основная
+     информация» (Дата, Номер накладной, Адрес ресторана, Поставщик, Склад ресторана*) и
+     «Дополнительные данные» (Счёт фактура, От, Входящий номер, ТТН, Номер счета оплаты, Номер заказа,
+     Комментарий) + «Скачать». Значения — накладной № 23460; доп. данные — по тем же правилам, что
+     в documents-mass-post (СФ-0212-<номер>, ВХ-<номер>, ТТН 003-…, счета 002-…, адрес ресторана) ── */
+  var DETAILS_ADDRESS = 'Россия, Москва, ул. Орджоникидзе, д. 14, оф. 12';
+  var DETAILS_OPTIONS = { warehouses: [WH_NAME, 'Кухня', 'Склад выпечки'] };
+  function detailsBaseValues() {
+    return {
+      date: '30.11.2026', number: '23460',
+      address: DETAILS_ADDRESS,
+      supplier: 'ООО «Кофе Трейд»', warehouse: WH_NAME,
+      vatInvoice: 'СФ-0212-23460', vatDate: '30.11.2026',
+      incomingNumber: 'ВХ-23460', ttn: '003-000023460',
+      paymentAccountNumber: '002-460', orderNumber: '002-460',
+      comment: 'Удаление лишних позиций накладной'
+    };
+  }
+  var detailsValues = detailsBaseValues();
+  function detailsSections() {
+    return [
+      { key: 'main', title: 'Основная информация', fields: [
+        { id: 'date', type: 'datetime', label: 'Дата', trailingIcon: '' },
+        { id: 'number', type: 'input', label: 'Номер накладной' },
+        { id: 'address', type: 'input', label: 'Адрес ресторана', span: 2 },
+        { id: 'supplier', type: 'input', label: 'Поставщик' },
+        { id: 'warehouse', type: 'select', label: 'Склад ресторана', optionsKey: 'warehouses', required: true }
+      ] },
+      { key: 'extra', title: 'Дополнительные данные', fields: [
+        { id: 'vatInvoice', type: 'input', label: 'Счёт фактура' },
+        { id: 'vatDate', type: 'date', label: 'От', trailingIcon: '' },
+        { id: 'incomingNumber', type: 'input', label: 'Входящий номер' },
+        { id: 'ttn', type: 'input', label: 'ТТН' },
+        { id: 'paymentAccountNumber', type: 'input', label: 'Номер счета оплаты' },
+        { id: 'orderNumber', type: 'input', label: 'Номер заказа' },
+        { id: 'comment', type: 'textarea', label: 'Комментарий' }
+      ] }
+    ];
+  }
+  function renderDetails() {
+    var host = document.getElementById('docDetails');
+    if (!host || !window.DocumentsRequisites) return;
+    /* черновик — поля редактируемые (как в documents-price-fill), проведённый документ — только чтение */
+    window.DocumentsRequisites.apply(host, {
+      profile: 'purchase-invoice',
+      sections: detailsSections(),
+      values: detailsValues,
+      options: DETAILS_OPTIONS,
+      readonly: state.readonly,
+      flat: true,
+      actions: [{ key: 'download', label: 'Скачать', icon: 'download', style: 'neutral-text', size: 's' }],
+      actionsPlacement: 'top'
+    });
+  }
+
   /* ── шапка, вкладки, полоса действий ───────────────────────────────────── */
   function renderHeaderState() {
     var host = document.getElementById('docHeader');
@@ -631,7 +774,8 @@
     var actions = [];
     if (!showSel) {
       actions.push({
-        key: 'add-product', action: 'add-product', label: '+ Добавить продукт', style: 'neutral-outlined', priority: 10,
+        key: 'add-product', action: 'add-product', label: 'Продукт', style: 'neutral-outlined', size: 's',
+        icon: { source: 'material', name: 'add' }, iconPosition: 'left', priority: 10,
         elId: 'btnAddProduct', disabled: state.readonly, title: state.readonly ? READONLY_TIP : ''
       });
     }
@@ -640,7 +784,8 @@
       parts: { title: true, after: false, filters: false, chips: false, selection: true, actions: true },
       actions: actions,
       primaryAction: {
-        key: 'delete', label: 'Удалить', countTemplate: 'Удалить: {n}', style: 'negative-outlined',
+        /* надпись «Удалить» без числа: сколько выбрано — уже написано слева («Выбрано: N») */
+        key: 'delete', label: 'Удалить', style: 'negative-outlined',
         showInDefault: false, allowEmpty: false, attrs: { 'aria-haspopup': 'dialog' }
       },
       ids: {
@@ -654,6 +799,7 @@
     hideCheckHint();
     renderHeaderState();
     renderTabs();
+    renderDetails();
     renderBar();
     buildHeader();
     buildBody();
@@ -661,13 +807,13 @@
     syncTableSticky();
   }
 
-  /* ── вкладки: смена вкладки сбрасывает выбор ───────────────────────────── */
+  /* ── вкладки: смена вкладки сбрасывает выбор и поиск ───────────────────── */
   function switchTab(key) {
     if (state.tab === key) return;
     flushEdit();
-    closeSelect();
     state.tab = key;
     state.selected = {};
+    resetSearch();
     if (state.dialogOpen) closeDialog(false);
     render();
   }
@@ -729,16 +875,21 @@
     if (host && window.Snackbar) window.Snackbar.hide(host);
   }
 
-  /* ── добавление позиции (кнопка «+ Добавить продукт»): следующая из PRODUCTS ── */
+  /* ── добавление позиции (кнопка «+ Продукт»): следующая из PRODUCTS ── */
   function addRow() {
     if (state.readonly) return;
     flushEdit();
+    /* при активном поиске добавление позиции очищает запрос — новая строка должна быть видна */
+    if (state.query) { state.query = ''; if (searchUi) searchUi.clear(); }
     var t = PRODUCTS[state.rows.length % PRODUCTS.length];
     var r = copy(t);
     r.uid = ++rowSeq;
     r.wh = WH_NAME;
     state.rows.push(r);
     render();
+    /* фокус остаётся на «+ Продукт»: кнопка перерисовывается вместе с таблицей, без этого фокус падал в body */
+    var againBtn = document.getElementById('btnAddProduct');
+    if (againBtn && !againBtn.disabled) { try { againBtn.focus(); } catch (e) {} }
   }
 
   /* ── табличная часть: клавиатура и редактирование (спека 181776552) ──────
@@ -1021,95 +1172,9 @@
     tbl.classList.toggle('is-xr', rest > 1);
   }
 
-  /* ── вкладка «Детали»: Select form M (Поставщик*, Склад*) — как в WEB-25196 ── */
-  var openSelect = null;
-  function closeSelect() {
-    if (!openSelect) return;
-    var s = openSelect;
-    openSelect = null;
-    s.pop.hidden = true;
-    s.root.classList.remove('is-open');
-    s.form.setAttribute('aria-expanded', 'false');
-    s.form.removeAttribute('aria-activedescendant');
-    s.items.forEach(function (it) { it.classList.remove('is-kb'); });
-  }
-  function initSelects() {
-    var roots = document.querySelectorAll('#paneDetails .mp-sel');
-    Array.prototype.forEach.call(roots, function (root) {
-      var form = root.querySelector('.ds-select-form');
-      var pop = root.querySelector('.mp-sel__pop');
-      var valueEl = form ? form.querySelector('.ds-input__field') : null;
-      var items = pop ? Array.prototype.slice.call(pop.querySelectorAll('.ds-select-item')) : [];
-      if (!form || !pop || !valueEl || !items.length) return;
-      var s = { root: root, form: form, pop: pop, valueEl: valueEl, items: items, hi: 0 };
-      function currentIndex() {
-        var val = valueEl.textContent;
-        for (var i = 0; i < items.length; i++) if (items[i].getAttribute('data-value') === val) return i;
-        return 0;
-      }
-      function setHi(i) {
-        s.hi = ((i % items.length) + items.length) % items.length;
-        items.forEach(function (it, k) { it.classList.toggle('is-kb', k === s.hi); });
-        form.setAttribute('aria-activedescendant', items[s.hi].id);
-      }
-      function open() {
-        if (openSelect && openSelect !== s) closeSelect();
-        openSelect = s;
-        s.pop.hidden = false;
-        root.classList.add('is-open');
-        form.setAttribute('aria-expanded', 'true');
-        setHi(currentIndex());
-      }
-      function choose(i) {
-        var it = items[i];
-        if (!it) return;
-        valueEl.textContent = it.getAttribute('data-value');
-        items.forEach(function (x) { x.setAttribute('aria-selected', String(x === it)); });
-        closeSelect();
-        try { form.focus(); } catch (e) {}
-      }
-      s.hi = 0;
-      s.setHi = setHi;
-      s.choose = choose;
-      items.forEach(function (it, i) {
-        it.id = form.id + 'Opt' + i;
-        it.addEventListener('click', function (e) { e.stopPropagation(); choose(i); });
-        it.addEventListener('mousemove', function () { if (openSelect === s) setHi(i); });
-      });
-      form.addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (openSelect === s) closeSelect(); else open();
-      });
-      form.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          if (openSelect === s) choose(s.hi); else open();
-        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          if (openSelect !== s) { e.preventDefault(); open(); }
-        } else if (e.key === 'Escape' && openSelect === s) {
-          e.preventDefault();
-          closeSelect();
-          try { form.focus(); } catch (err) {}
-        }
-      });
-    });
-    document.addEventListener('click', function (e) {
-      if (openSelect && !(e.target && e.target.closest && e.target.closest('.mp-sel') === openSelect.root)) closeSelect();
-    });
-    document.addEventListener('keydown', function (e) {
-      if (!openSelect) return;
-      if (e.key === 'ArrowDown') { e.preventDefault(); openSelect.setHi(openSelect.hi + 1); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); openSelect.setHi(openSelect.hi - 1); }
-      else if (e.key === 'Enter') { e.preventDefault(); openSelect.choose(openSelect.hi); }
-      else if (e.key === 'Escape') { e.preventDefault(); closeSelect(); }
-      else if (e.key === 'Tab') { closeSelect(); }
-    });
-  }
-
   /* ── состояния экрана ──────────────────────────────────────────────────── */
   function resetToDefaults() {
     edit = null;
-    closeSelect();
     var dialogHost = document.getElementById('deleteDialog');
     if (dialogHost && window.DocumentsAlertDialog) window.DocumentsAlertDialog.close(dialogHost, 'state');
     state.rows = baseRows();
@@ -1118,6 +1183,8 @@
     state.tab = 'products';
     state.dialogOpen = false;
     state.query = '';
+    detailsValues = detailsBaseValues();
+    if (searchUi) searchUi.reset();
     rowSeq = 6;
     dialogOpener = null;
     hideSnack();
@@ -1157,7 +1224,7 @@
           run: function () { storyReset(); } },
         { ms: 2800, cue: 'Выбор 3 позиций чекбоксами',
           run: function () { storySelectThree(); } },
-        { ms: 2600, cue: '«Удалить: 3» — диалог подтверждения',
+        { ms: 2600, cue: '«Удалить» — диалог подтверждения',
           run: function () { storyClick('#btnDelete'); } },
         { ms: 2600, cue: 'Отмена диалога — выбор сохранился',
           run: function () { storyClick('#btnDlgCancel'); } },
@@ -1165,7 +1232,7 @@
           run: function () { storyClick('#btnDelete'); storyClick('#btnDlgConfirm'); } },
         { ms: 2600, cue: 'Выбрать оставшиеся 3 позиции',
           run: function () { storySelectRest(); } },
-        { ms: 2600, cue: '«Удалить: 3» — диалог',
+        { ms: 2600, cue: '«Удалить» — диалог',
           run: function () { storyClick('#btnDelete'); } },
         { ms: 3200, cue: '«Удалить» — таблица пустая',
           run: function () { storyClick('#btnDlgConfirm'); } }
@@ -1531,8 +1598,6 @@
     }
   });
 
-  initSelects();
-
   var booted = false;
   function bindBlocks() {
     var headerHost = document.getElementById('docHeader');
@@ -1546,13 +1611,8 @@
           else applyState('default');
         }
       });
-      headerHost.addEventListener('header-content-search', function (e) {
-        state.query = (e.detail && (e.detail.value || '')) || '';
-        state.selected = {};
-        flushEdit();
-        render();
-      });
     }
+    initSearch();
     var tabsHost = document.getElementById('docTabs');
     if (tabsHost) tabsHost.addEventListener('documents-tabs-change', function (e) {
       switchTab(e.detail && e.detail.id);
@@ -1583,6 +1643,14 @@
         if (state.dialogOpen) { state.dialogOpen = false; dialogOpener = null; }
       });
     }
+    /* «Детали»: правки полей черновика сохраняются между перерисовками (смена вкладки, выбор строк) */
+    var detailsHost = document.getElementById('docDetails');
+    if (detailsHost) {
+      detailsHost.addEventListener('documents-requisites-change', function (e) {
+        var v = e.detail && e.detail.values;
+        if (v && typeof v === 'object') detailsValues = v;
+      });
+    }
   }
   function boot() {
     if (booted) return;
@@ -1610,7 +1678,7 @@
   document.addEventListener('dsblocks:ready', boot);
   var bootPoll = setInterval(function () {
     var loaded = window.DSConnect && window.DSConnect.blocks && window.DSConnect.blocks.length > 0;
-    var done = loaded && document.getElementById('docHeader') && document.getElementById('docHeader').hasAttribute('data-hc-rendered') &&
+    var done = loaded && window.DocumentsRequisites && document.getElementById('docHeader') && document.getElementById('docHeader').hasAttribute('data-hc-rendered') &&
       document.getElementById('tblBar') && document.getElementById('tblBar').hasAttribute('data-tt-rendered');
     if (done) { clearInterval(bootPoll); boot(); }
   }, 40);
