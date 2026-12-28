@@ -289,7 +289,7 @@
   function selectedBlocked() {
     return selectedDocs().filter(function (d) { return postable(d) && (d.noright || d.block); });
   }
-  /* «Провести: N» — сколько выбранных документов пойдёт в проведение (выбранные проведённые,
+  /* «Провести» — сколько выбранных документов пойдёт в проведение (выбранные проведённые,
      инвентаризации, ЭДО и удалённые в N не входят) */
   function counter() { return selectedPostable().length + selectedBlocked().length; }
 
@@ -1199,7 +1199,7 @@
       host.appendChild(sumChip);
       any = true;
     }
-    /* в раскладке с фильтрами в шапке таблицы выделение показывается в шапке страницы («Провести: N» и
+    /* в раскладке с фильтрами в шапке таблицы выделение показывается в шапке страницы («Провести» и
        крестик очистки), поэтому чипсы остаются на месте — полоса не меняет высоту и таблица не прыгает */
     host.hidden = !any || (!colVariant() && counter() > 0);
   }
@@ -1241,7 +1241,7 @@
     render();
   }
 
-  /* причина, по которой кнопка «Провести: N» недоступна: различаем «ничего не отмечено»,
+  /* причина, по которой кнопка «Провести» недоступна: различаем «ничего не отмечено»,
      «черновиков нет» и «только инвентаризации» */
   function postDisabledReason() {
     if (runActive) return 'Идёт проведение документов';
@@ -1258,19 +1258,19 @@
     var btn = $('#btnPost');
     if (btn) {
       var btnLabel = btn.querySelector('.ds-btn__label');
-      if (btnLabel) btnLabel.textContent = 'Провести: ' + n;
+      if (btnLabel) btnLabel.textContent = 'Провести';
       btn.disabled = n === 0 || noRights || runActive;
       btn.title = postDisabledReason();
     }
     /* полоса table-header-actions — два варианта, как в организме: вариант 2 показывается ВМЕСТО варианта 1.
        N = 0 — подпись «Фильтры:» и фильтры; кнопки действия нет.
-       N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести: N» */
+       N > 0 — фильтры скрыты, слева «Выбрано: N ✕», справа «Провести» */
     var hasSel = sel > 0;
     var headerFilter = isHeaderFilter();
     var colMode = colVariant();
     var info = document.getElementById('selInfo');
     /* в раскладке с фильтрами в шапке таблицы «Выбрано: N» не дублируем: счётчик есть на кнопке
-       «Провести: N» в шапке, а полоса остаётся под чипсы применённых фильтров */
+       «Провести» в шапке, а полоса остаётся под чипсы применённых фильтров */
     if (info) info.hidden = !hasSel || colMode;
     var ff = document.getElementById('filterFields');
     var restoreFilters = false;
@@ -2018,7 +2018,7 @@
 
      $('#panelTotal').textContent = totalText(willPost.length, total);
      var confirmBtn = $('#btnConfirmPanel');
-     confirmBtn.textContent = 'Провести: ' + willPost.length;
+     confirmBtn.textContent = 'Провести';
      confirmBtn.disabled = !willPost.length;
      confirmBtn.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
     openPanelNow(0);
@@ -2099,7 +2099,7 @@
 
     $('#panelTotal').textContent = totalText(willPost.length, total);
     var confirmBtn = $('#btnConfirmPanel');
-    confirmBtn.textContent = 'Провести: ' + willPost.length;
+    confirmBtn.textContent = 'Провести';
     confirmBtn.disabled = !willPost.length;
     confirmBtn.setAttribute('aria-disabled', willPost.length ? 'false' : 'true');
     openPanelNow(0);
@@ -2485,14 +2485,14 @@ function summaryContent() {
   var h = summaryHost();
   return h ? h.querySelector('[data-ad-slot="content"]') : null;
 }
-/* кнопки окна проверки: «Отмена» + «Провести: N» (подпись и доступность зависят от выбора) */
+/* кнопки окна проверки: «Отмена» + «Провести» (подпись и доступность зависят от выбора) */
 function checkActions(count) {
   var defs = (window.DocumentsAlertDialogConfig && window.DocumentsAlertDialogConfig.actions) || {};
   var cancel = Object.assign({ label: 'Отмена', style: 'neutral-outlined' }, defs.cancel || {});
   cancel.key = 'cancel';
   var confirm = Object.assign({ label: 'Провести', style: 'accent-filled', primary: true }, defs['confirm-check'] || {});
   confirm.key = 'confirm-check';
-  confirm.label = 'Провести: ' + count;
+  confirm.label = 'Провести';
   confirm.elId = 'btnConfirm';
   confirm.disabled = !count;
   return [cancel, confirm];
@@ -2541,7 +2541,7 @@ function bindDialogs() {
     cannot = selectedBlocked();
   }
 
-  /* 10-й экран: кнопка «Провести: N» — в шапке страницы, в группе кнопок рядом с «Обновить»
+  /* 10-й экран: кнопка «Провести» — в шапке страницы, в группе кнопок рядом с «Обновить»
      и «Создать» (основное действие «Создать» — крайнее справа, как в ДС); крестик очистки выбора
      («Очистить выбор») переносится туда же, а на остальных экранах живёт в группе .tha__sel полосы */
   function syncPostButton() {
@@ -2555,7 +2555,7 @@ function bindDialogs() {
       var create = document.getElementById('btnCreate');
       var anchor = create && create.parentNode === actions ? create : null;
       actions.insertBefore(btn, anchor);
-      /* крестик «Очистить выбор» — после кнопки «Провести: N» */
+      /* крестик «Очистить выбор» — после кнопки «Провести» */
       if (clr) actions.insertBefore(clr, anchor);
     } else {
       if (btn.parentNode !== home) home.appendChild(btn);
@@ -3434,7 +3434,7 @@ function bindDialogs() {
 
   /* ── привязка органов управления после отрисовки DSBlocks-хостов ───────── */
   function bindSearchUi() {
-    /* «Провести: N» открывает правую панель проверки (organisms.base.right-panel);
+    /* «Провести» открывает правую панель проверки (organisms.base.right-panel);
        если панели нет — обычное модальное окно */
     var btnPost = document.getElementById('btnPost');
     if (btnPost) btnPost.addEventListener('click', function () {

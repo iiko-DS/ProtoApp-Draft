@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Документы · подсветка цен вне прайс-листа и переход в «Движение товара» — прототип на ДС</title>
+<link rel="icon" href="data:,">
+<!--
+  «Приходная накладная: подсветка позиций с ценой вне прайс-листа» (PB-8307) и
+  «Документы: переход в «Движение товара» по выбранной позиции» (PB-8424).
+  База — тот же общий каркас карточки ПН, что во всех прототипах раздела (documents-mass-delete /
+  documents-mass-post / documents-price-fill): та же шапка карточки с поиском, вкладки «Детали /
+  Продукты / ЭДО / Маркировка», табличная часть «Продукты» (колонки WEB-25196, сортировка, ресайз,
+  «Столбцы», перетаскивание, чекбоксы строк и «Удалить», редактируемые ячейки Input cell по спеке
+  181776552, клавиатура), итоги, «Детали» organisms.documents.requisites, диалог, снекбар, меню, Hint.
+  Наша часть — подсветка цены вне прайс-листа «лучшей версией» сверх ТЗ (Confluence 192813550 v9, ревью 25.12),
+  только компонентами ДС: у названия — Status ДС (Warning «+6,7 %» — отклонение, Neutral «Нет в прайс-листе»);
+  по наведению — подсказка Hint ДС: цена по прайс-листу, цена в накладной, допустимое отклонение, отклонение;
+  над таблицей — в Table action header (molecules.documents.table-toolbar) счётчик и кнопка фильтра
+  «Показать только эти позиции»; строка фоном не заливается;
+  меню строки «⋮» после названия: «Элемент номенклатуры» / «Движение товара» (PB-8424) —
+  экран отчёта #pageMove с подставленными параметрами документа (в прототипе новая вкладка
+  имитируется переключением экрана). Пункт «Движение товара» — при фича-флаге GoodsMove
+  (ModuleId 21156009) и праве VIEW_INVENTORY; у акта приёма услуг вкладки «Продукты» нет.
+  Состояния (?state=): default | highlighted | filtered | many-post | outofpl | fixed | dateearly | nopricelist | posted | norights | serviceact |
+  menu | item | movement | movement-empty | nomove | story | whats-done.
+-->
+<script src="sidenav-menu.js"></script>
+<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,organisms.documents.requisites,molecules.base.menu,molecules.base.header-content,organisms.base.requisites" defer></script>
+<style>
+  /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body;
+     базовый цвет текста — токен ДС Text/Primary (как в демо-страницах ДС: html, body { color: … }) */
+  html, body { margin: 0; color: var(--ds-color-text-primary, #333333); }
+  /* ── раскладка страницы ───────────────────────────────────────────────────
+     сетка — molecules.base.page-grid: поля документов 16/24 и шаг 12 (база page-grid: 20/30/24, шаг 16), перед таблицей 8;
+     .page (data-page-scroll) — сам слой прокрутки и держит поля */
+  .page [hidden] { display: none !important; }
+
+  /* каркас приложения: кадр ровно в видимую область окна (высоту и перелив считает syncPanelTop) */
+  html { min-height: 100%; overflow-x: clip; overflow-y: auto; }
+  body { min-height: 100%; overflow-x: clip; }
+  #panel.panel {
+    position: relative;   /* якорь для диалога и затемнения внутри макета */
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--app-rp-top, 0px) - 24px);
+    max-height: calc(100vh - var(--app-rp-top, 0px) - 24px);
+    overflow: hidden !important;   /* ds-review.js ставит inline overflow:auto — второй скролл не нужен */
+  }
+  #panel.panel > .apph { flex: 0 0 auto; }
+  /* .frame без position: relative — тогда оверлей и затемнение якорятся к #panel (весь макет), как в documents-mass-post */
+  #panel.panel > .frame { flex: 1 1 auto; min-height: 0; height: auto; display: flex; flex-direction: column; overflow: hidden; }
+  #panel.panel .page { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+  /* подвал с итогами — molecules.documents.totals (Table footer): фиксированная полоса во всю ширину
+     рабочей области (от правого края левого меню до правого края кадра), прижата к низу — как в
+     журнале documents.html; --app-pf-left/right считает syncPanelTop */
+  #panel.panel > .frame > .pf { position: fixed; left: var(--app-pf-left, 0px); right: var(--app-pf-right, 0px); bottom: 24px; z-index: 3; }
+  body.mp-pf-on .page { padding-bottom: calc(56px + 1px + var(--ds-page-pad-bottom, var(--ds-space-6x, 24px))); }
+  .pf[hidden] { display: none !important; }
+  /* ячейка «Итого:» без подписи — по нижней линии, на уровне значений (как в журнале) */
+  #tblFooter .pf__cell:not(:has(.pf__label)) { justify-content: flex-end; }
+
+  /* шапка карточки — molecules.documents.header-content (H1 + Status + Button group) */
+  .page > .hc { flex: 0 0 auto; }
+/* поиск в шапке карточки — molecules.base.header-content (data-hc-search-keep: поле не закрывается
+     кликом вне него; поведение фильтра — documents-mass-delete.js);
+     ширина поля — штатная Search S из ДС (243), свою не задаём: с 360 шапка с длинным заголовком переносила
+     кнопки на вторую строку (заказчик 27.12.2026) */
+  .hc__right { gap: var(--ds-space-6x, 24px); align-items: center; }
+
+  /* вкладки карточки */
+  .page > .ds-tabs { flex: 0 0 auto; }
+
+  /* вкладка «Детали» — organisms.documents.requisites (блок ДС): секции «Основная информация» и
+     «Дополнительные данные» по фрейму Figma 13098:122857, как в других прототипах раздела */
+  #docDetails { min-width: 0; }
+
+  /* вкладка «Продукты»: molecules.documents.table-toolbar + таблица */
+  .mp-pane { display: flex; flex-direction: column; min-height: 0; }
+  .mp-pane > .tha { flex: 0 0 auto; }
+  .mp-pane > .mp-tbl { margin-top: var(--ds-page-gap-table, 8px); }
+
+  /* таблица: полосы ДС — по ширине содержимого, горизонтальный скролл при нехватке места */
+  .mp-tbl { position: relative; overflow-x: auto; overflow-y: hidden; min-width: 0; }
+  /* зазор между таблицей и её полосой прокрутки — 8, как в остальных разделах ДС
+     (заказчик 16.12.2026: «скрол сильно прилеплен к таблице, такого не должно быть») */
+  .mp-tbl { padding-bottom: var(--ds-space-2x, 8px); }
+  .mp-tbl .ds-table-header-row,
+  .mp-tbl .ds-table-content-row { width: max-content; min-width: 100%; }
+  .mp-tbl .ds-table-content-cell { align-items: flex-start; }
+  .mp-tbl .ds-table-content-row.is-last { border-bottom: 0; }
+  .mp-tbl .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-content-cell__label { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-tbl .ds-table-header-cell__label { white-space: nowrap; }
+  /* числовые столбцы — по правому краю (ДС: разряды совпадают) */
+  .mp-tbl .is-num { justify-content: flex-end; }
+
+  /* паттерны таблицы ДС (как у журнала documents.html): сортировка по клику на шапку,
+     изменение ширины столбца (th-resizer + синяя линия), настройки столбцов (шестерёнка) */
+  .th-resizer { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 6; }
+  .mp-resizeline { position: absolute; width: 2px; background: var(--ds-color-icon-accent, #448aff); pointer-events: none; z-index: 2; display: none; border-radius: 1px; }
+  .mp-resizeline.is-on { display: block; }
+  .mp-colsettings { cursor: pointer; color: var(--ds-color-icon-primary, #616161); }
+  .mp-colsettings:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 0; border-radius: var(--ds-size-circular, 9999px); }
+  .mp-tbl .th-sort { cursor: pointer; user-select: none; }
+  .mp-tbl .th-sort .ds-text-ui__element-right .th-ico { color: var(--ds-color-icon-primary-light, #9e9e9e); }
+  .mp-tbl .th-sort:hover .ds-text-ui__element-right .th-ico:not(.is-on) { color: var(--ds-color-icon-primary, #616161); }
+  .mp-tbl .ds-table-header-cell.th-sort .ds-text-ui__element-right .th-ico.is-on { color: var(--ds-color-icon-accent, #448aff); }
+  .mp-tbl .th-sort:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui,
+  .mp-tbl .ds-table-header-cell .ds-text-ui__content { min-width: 0; max-width: 100%; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui__list-item { white-space: nowrap; }
+  .mp-tbl .ds-table-header-cell .ds-text-ui__element-right { flex: none; }
+  .mp-tbl .ds-table-header-cell .ds-element-cell { flex: 1 1 auto; min-width: 0; }
+
+  /* колонка выбора (гайд Table, «Массовые действия над строками»): первая, 44 px, служебная */
+  .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; }
+  .mp-tbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
+  .mp-tbl .ds-table-content-cell.c-check { justify-content: center; align-items: flex-start; }
+  /* выбранная строка (ds-table-content-row--selected, Accent/5) */
+  .mp-tbl .ds-table-content-row--selected,
+  .mp-tbl .ds-table-content-row--selected:hover { background: var(--ds-palette-accent-5, #f8f9fc); }
+
+  /* редактируемые ячейки (Input cell ДС): навигация и ввод по спеке 181776552 */
+  .mp-tbl .ds-table-content-cell.ds-element-form-field { padding: 0; align-items: stretch; }
+  .mp-tbl .mp-edit-cell { cursor: text; }
+  .mp-tbl .mp-edit-cell:focus { outline: none; }
+  .mp-tbl .mp-edit-cell .ds-input-cell { width: 100%; justify-content: flex-end; }
+  .mp-tbl .mp-edit-cell .ds-input-cell__frame { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
+  .mp-tbl .mp-edit-cell .ds-input-cell__label { overflow: hidden; text-overflow: ellipsis; }
+  /* фокус без редактирования — рамка ячейки; ошибка остаётся красной (ds-input-cell--error) */
+  .mp-tbl .mp-edit-cell:focus .ds-input-cell:not(.ds-input-cell--error) { box-shadow: inset 0 0 0 1px var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .mp-tbl .mp-cell-input { flex: 1 1 auto; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: none; background: transparent; text-align: right; color: inherit; }
+  .mp-tbl .mp-cell-input::selection { background: var(--ds-color-form-field-filled-focus-border-color, #448aff); color: #ffffff; }
+
+  /* колонка действий строки: служебная, 44 px — иконка «Удалить» (спека 181776552), закреплена справа */
+  .c-actions { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: center; }
+  .mp-tbl .ds-table-header-row { overflow: visible; }
+  .mp-tbl .ds-table-header-cell.c-actions,
+  .mp-tbl .ds-table-content-cell.c-actions { position: sticky; right: 0; }
+  .mp-tbl .ds-table-header-cell.c-actions { z-index: 4; justify-content: center; align-items: center; background: var(--ds-color-table-cell-header-default-background, #f0f5ff); border-top-right-radius: var(--ds-table-row-header-border-radius-top-right, 8px); }
+  .mp-tbl .ds-table-content-cell.c-actions { z-index: 2; justify-content: center; padding-left: 0; padding-right: 0; background: var(--ds-color-table-row-content-default-background, #ffffff); }
+  .mp-tbl .ds-table-content-row:hover .ds-table-content-cell.c-actions { background: var(--ds-color-table-row-content-hover-background, #f5f5f5); }
+  .mp-tbl .ds-table-content-row--selected .ds-table-content-cell.c-actions,
+  .mp-tbl .ds-table-content-row--selected:hover .ds-table-content-cell.c-actions { background: var(--ds-palette-accent-5, #f8f9fc); }
+  .mp-tbl.is-xr .ds-table-header-cell.c-actions,
+  .mp-tbl.is-xr .ds-table-content-cell.c-actions { box-shadow: -2px 0 0 var(--ds-color-stroke-default, #e0e0e0); }
+  .mp-rowdel.ds-btn-icon { cursor: pointer; }
+
+  /* DS Hint у недоступного чекбокса (причина, почему нельзя отметить): слой поверх макета, не ловит мышь */
+  .mp-check-hint { position: fixed; z-index: 400; pointer-events: none; }
+  .mp-check-hint[hidden] { display: none !important; }
+  .mp-check-hint .ds-hint-content__text { white-space: normal; overflow-wrap: break-word; }
+
+  /* ширины колонок — как в общем каркасе раздела (16 колонок «Продукты»); колонка «№» — по контенту
+     (заказчик 28.12.2026): ширина подстраивается под самую широкую подпись/номер и ставится одинаковой
+     в шапке и строках (fitNumCol), ручной ресайз её переопределяет */
+  .c-idx { flex: 0 0 auto; width: auto; min-width: 0; }
+  .c-name { flex: 0 0 260px; width: 260px; min-width: 260px; }
+  .c-code { flex: 0 0 168px; width: 168px; min-width: 168px; }
+  .c-art { flex: 0 0 196px; width: 196px; min-width: 196px; }
+  .c-supname { flex: 0 0 272px; width: 272px; min-width: 272px; }
+  .c-unit { flex: 0 0 184px; width: 184px; min-width: 184px; }
+  .c-pack { flex: 0 0 112px; width: 112px; min-width: 112px; }
+  .c-qty { flex: 0 0 196px; width: 196px; min-width: 196px; }
+  .c-qty2 { flex: 0 0 204px; width: 204px; min-width: 204px; }
+  .c-fact { flex: 0 0 228px; width: 228px; min-width: 228px; }
+  .c-wh { flex: 0 0 140px; width: 140px; min-width: 140px; }
+  .c-price { flex: 0 0 88px; width: 88px; min-width: 88px; }
+  .c-vat { flex: 0 0 136px; width: 136px; min-width: 136px; }
+  .c-net { flex: 0 0 160px; width: 160px; min-width: 160px; }
+  .c-vatsum { flex: 0 0 128px; width: 128px; min-width: 128px; }
+  .c-total { flex: 0 0 144px; width: 144px; min-width: 144px; }
+
+  /* пустое состояние — вне таблицы: таблица показывает только шапку со своим горизонтальным скроллом,
+     ниже — иллюстрация 194×120 + один текст по центру видимой части, поля 48/16/48 и шаг 24 */
+  .mp-empty-host { display: none; }
+  .mp-tbl:not(:has(.ds-table-content-row)) + .mp-empty-host { display: block; }
+  .mp-empty-state { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-6x, 24px);
+    padding: calc(var(--ds-space-6x, 24px) * 2) var(--ds-space-4x, 16px); box-sizing: border-box; }
+  .mp-empty-state__pic { width: 194px; height: 120px; display: block; }
+  .mp-empty-state__text { max-width: 720px; text-align: center; font: var(--ds-font-body-m-16-normal-regular);
+    color: var(--ds-color-text-secondary, #616161); }
+
+  /* ── диалог подтверждения: molecules.documents.alert-dialog по центру макета ──
+     каркас/Backdrop/Dialog — у блока; страница только якорит оверлей в кадре, а не во вьюпорте */
+  #deleteDialog.ad { position: absolute; inset: 0; z-index: 200; }
+  #deleteDialog .ad__positioner { width: 100%; max-height: calc(100% - 96px); padding: 0; box-sizing: border-box; }
+  #deleteDialog .ad__dialog { width: min(500px, calc(100% - 32px)); max-height: calc(100% - 96px); }
+  #deleteDialog .ad__dialog .ds-dialog-header__description { display: block; white-space: normal; }
+  /* окно предупреждения при проведении (профиль post-invoice): то же центрирование в кадре макета;
+     при длинном списке позиций прокручивается контент, шапка и кнопки остаются на месте (Dialog ДС) */
+  #postDialog.ad { position: absolute; inset: 0; z-index: 200; }
+  #postDialog .ad__positioner { padding: 0; width: 100%; max-height: 100%; }
+  #postDialog .ad__dialog { width: min(640px, calc(var(--app-panel-w, 100vw) - 32px)); max-height: calc(var(--app-panel-h, 100vh) - 64px); }
+  #postDialog .ds-dialog-header,
+  #postDialog .ds-dialog-content { width: auto; min-width: 0; }
+  /* список не помещается в окно: контент прокручивается, шапка и футер с кнопками остаются на месте и отделены линией */
+  #postDialog .ds-dialog-view.is-scroll .ds-dialog-header { border-bottom: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  #postDialog .ds-dialog-view.is-scroll .ds-dialog-view__footer { border-top: 1px solid var(--ds-color-stroke-default, #e0e0e0); }
+  #postDialog .ds-dialog-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+
+  /* ── снекбар — molecules.base.snackbar: разметка и стили в блоке ДС ─────── */
+
+  /* ── экран story: строка пунктов-сценариев между шапкой ревью (.dsr-bar) и макетом ── */
+  .mp-railbar { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); box-sizing: border-box; width: 100%;
+    margin-top: var(--ds-space-2x, 8px); padding: 0 var(--ds-space-6x, 24px); background: transparent; }
+  .mp-rail { flex: 1 1 auto; min-width: 0; box-sizing: border-box;
+    display: flex; flex-direction: row; align-items: center; gap: var(--ds-space-1x, 4px);
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  .mp-rail::-webkit-scrollbar { width: 0; height: 0; }
+  .mp-rail__item { flex: 0 0 auto; display: flex; align-items: flex-start; gap: var(--ds-space-2x, 8px);
+    padding: var(--ds-space-2x, 8px); border: 0; border-radius: var(--ds-radius-2x, 8px); background: transparent; cursor: pointer;
+    color: var(--ds-color-text-primary, #333333); white-space: nowrap; text-align: left;
+    font-family: var(--ds-font-family, Roboto, sans-serif);
+    font-size: var(--ds-font-body-s-14-normal-regular-size, 14px);
+    line-height: var(--ds-font-body-s-14-normal-regular-line, 20px);
+    letter-spacing: var(--ds-font-body-s-14-normal-regular-spacing, .5px);
+    font-weight: var(--ds-font-body-s-14-normal-regular-weight, 400); }
+  .mp-rail__item:hover { background: var(--ds-palette-neutral-100, #ebebeb); }
+  .mp-rail__item:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: -2px; }
+  .mp-rail__item.is-done { color: var(--ds-color-text-primary, #333333); }
+  .mp-rail__item.is-on { background: var(--ds-palette-neutral-100, #ebebeb); color: var(--ds-palette-neutral-990, #121212);
+    font-weight: var(--ds-typography-font-weight-medium, 500); box-shadow: inset 0 -2px 0 var(--ds-color-icon-accent, #448aff); }
+  .mp-rail__dot { flex: 0 0 8px; width: 8px; height: 8px; align-self: flex-start;
+    margin-top: calc((var(--ds-font-body-s-14-normal-regular-line, 20px) - 8px) / 2); border-radius: 50%;
+    background: var(--ds-palette-neutral-500, #9e9e9e); }
+  .mp-rail__item.is-done .mp-rail__dot { background: var(--ds-palette-neutral-600, #757575); }
+  .mp-rail__item.is-on .mp-rail__dot { background: var(--ds-color-icon-accent, #448aff); }
+  .mp-rail__num { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--ds-palette-neutral-600, #757575); }
+  .dsr-bar .mp-showbar { margin-left: var(--ds-space-1x, 4px); }
+
+  /* на окнах уже 1440 (1280×800) макет и хром ревью рвутся по ширине окна, а не по 1440 */
+  @media (max-width: 1439px) {
+    #panel.panel { width: calc(100vw - 48px) !important; }
+    body > .dsr-chrome { width: calc(100vw - 48px) !important; }
+  }
+
+  /* ── PB-8307: цена вне прайс-листа — только компоненты ДС, пометка у названия ────────────────
+     У названия позиции — Status ДС (ds-status ds-status--text): Warning «+6,7 %» — цена вне
+     прайс-листа (величина отклонения видна сразу), Neutral «Нет в прайс-листе» — позиции нет
+     в прайс-листе; строка фоном не заливается (выделение и наведение работают как обычно);
+     по наведению — подсказка Hint ДС: цена по прайс-листу, цена в накладной, допуск, отклонение. */
+  /* ячейка «Название»: обёртка и подпись растянуты на всю ячейку — иначе «⋮» не прижимается
+     к правому краю (margin-left: auto некуда девать) */
+  .mp-tbl .ds-table-content-cell.c-name .ds-table-content-cell__element { flex: 1 1 auto; width: 100%; min-width: 0; }
+  .mp-tbl .ds-table-content-cell.c-name .ds-table-content-cell__label { width: 100%; }
+  .mp-name { display: flex; align-items: center; min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
+  .mp-name__text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* строка с ценой вне прайс-листа — жёлтый фон уведомления (ТЗ; токен ДС Warning/50);
+     выделенная строка — как обычно (Accent/5) */
+  .mp-tbl .ds-table-content-row.mp-hl-row:not(.ds-table-content-row--selected),
+  .mp-tbl .ds-table-content-row.mp-hl-row:not(.ds-table-content-row--selected):hover { background: var(--ds-color-banners-warning-background, #fff9f0); }
+  .mp-tbl .ds-table-content-row.mp-hl-row:not(.ds-table-content-row--selected) .ds-table-content-cell.c-actions { background: var(--ds-color-banners-warning-background, #fff9f0); }
+  /* пометка у названия — Status ДС (Warning — отклонение, Neutral — нет в прайс-листе) */
+  .mp-hl { flex: 0 0 auto; white-space: nowrap; margin-left: var(--ds-space-2x, 8px); }
+  /* список позиций в окне проведения — Table ДС (.mp-dlg-tbl, как в documents-mass-post): одна строка
+     на позицию, без переносов; колонки «Позиция» / «Цена в накладной» / «Прайс-лист» / «Отклонение» */
+  .mp-dlg-tbl .ds-table-header-row,
+  .mp-dlg-tbl .ds-table-content-row { width: 100%; }
+  .mp-dlg-tbl .ds-table-content-row { background: var(--ds-color-table-row-content-default-background);
+    border-width: 0 0 var(--ds-table-row-content-border-bottom-size) 0;
+    border-color: var(--ds-color-table-row-content-border-color); }
+  .mp-dlg-tbl .ds-table-content-row:last-child { border-bottom: 0; }
+  .mp-dlg-tbl .c-doc { flex: 1 1 auto; min-width: 0; }
+  .mp-dlg-tbl .c-doc .ds-table-content-cell__element { min-width: 0; max-width: 100%; }
+  .mp-dlg-tbl .c-doc .ds-table-content-cell__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mp-dlg-tbl .c-price, .mp-dlg-tbl .c-pl, .mp-dlg-tbl .c-dev { flex: 0 0 auto; }
+  .mp-dlg-tbl .is-num { justify-content: flex-end; }
+  .mp-dlg-tbl .c-price { min-width: 130px; }
+  .mp-dlg-tbl .c-pl { min-width: 120px; }
+  .mp-dlg-tbl .c-dev { min-width: 170px; }
+  /* подсказка к позиции — Hint ДС (ds-hint-container + ds-hint-content): только позиционирование слоя,
+     размеры, отступы и цвета — из ДС */
+  .mp-pop { position: fixed; z-index: 1200 !important; }
+  .mp-pop[hidden] { display: none !important; }
+  /* PB-8424: меню действий по позиции «⋮» — всегда у правого края ячейки «Название»; показывается
+     только при наведении на строку (и при фокусе с клавиатуры / открытом меню) */
+  .mp-rowmenu { flex: 0 0 auto; margin-left: auto; opacity: 0; pointer-events: none; }
+  /* правая иконка пункта меню «⋮» (стрелка перехода — откроется в новой вкладке) — акцентная:
+     токен иконки Menu ДС (Menu item/Selected/Icon color = Icon/Accent) */
+  #colsMenu .ds-menu-item > .ds-menu-item__icon { color: var(--ds-color-menu-item-icon-color, #616161); }
+  #colsMenu .ds-menu-item__element-right .ds-menu-item__icon { color: var(--ds-color-menu-item-selected-icon-color, #448aff); }
+  .mp-tbl .ds-table-content-row:hover .mp-rowmenu,
+  .mp-tbl .ds-table-content-row:focus-within .mp-rowmenu,
+  .mp-tbl .mp-rowmenu:focus-visible,
+  .mp-tbl .mp-rowmenu.is-on { opacity: 1; pointer-events: auto; }
+  /* экран отчёта «Движение товара» (PB-8424): шапка и параметры — блоки ДС
+     (molecules.base.header-content, organisms.base.requisites), здесь только ширины колонок таблицы */
+  #mvTbl .ds-table-header-row, #mvTbl .ds-table-content-row { width: max-content; min-width: 100%; }
+  #mvTbl .c-date { flex: 0 0 120px; width: 120px; min-width: 120px; }
+  #mvTbl .c-doc { flex: 0 0 360px; width: 360px; min-width: 360px; }
+  #mvTbl .c-op { flex: 0 0 160px; width: 160px; min-width: 160px; }
+  #mvTbl .c-num { flex: 0 0 120px; width: 120px; min-width: 120px; }
+  #mvTbl .is-num { justify-content: flex-end; }
+  /* PB-8424: пункты меню строки «⋮» — ссылки, открывающиеся в браузере (новая вкладка): слева —
+     обычная иконка пункта, справа после подписи — open_in_new в правом слоте пункта
+     (ds-menu-item__element-right); стили и ширина меню — из Menu ДС (width передаётся в Menu.open) */
+
+  /* Select cell в таблице «Продукты» (выбор фасовки из профиля ДС) — как в documents-price-fill */
+  .mp-tbl .mp-select-cell { cursor: pointer; }
+  .mp-tbl .mp-select-cell .ds-select-cell { width: 100%; }
+  .mp-tbl .mp-select-cell .ds-select-cell__input { flex: 1 1 auto; min-width: 0; }
+  .mp-tbl .mp-select-cell .ds-select-cell__input-frame { min-width: 0; }
+  .mp-tbl .mp-select-cell .ds-select-cell__label { overflow: hidden; text-overflow: ellipsis; }
+  .mp-tbl .mp-select-cell .ds-select-cell__icon { margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="page" id="pageDoc" data-page-scroll>
+
+  <!-- Шапка карточки — molecules.documents.header-content: заголовок, Status, Button group.
+       Поиск — фильтр табличной части (data-hc-search-keep): поле остаётся открытым, пока пользователь
+       отмечает строки, сортирует, удаляет корзиной, подтверждает окно; закрывают его крестик «Закрыть
+       поиск» и Esc в поле. Подсказка поля — про реквизиты позиции, не про журнал документов. -->
+  <header id="docHeader" data-ds-block="molecules.documents.header-content"
+  data-hc-search-id="docSearch"
+  data-hc-search-title="Поиск по продуктам: название, код, артикул, позиция поставщика"
+  data-hc-search-label="Поиск по продуктам"
+  data-hc-search-placeholder="Название, код или артикул"
+  data-hc-search-keep></header>
+
+  <!-- Вкладки карточки — molecules.documents.tabs-bar: «Детали», «Продукты» (задача), «ЭДО», «Маркировка» -->
+  <div id="docTabs" data-ds-block="molecules.documents.tabs-bar" data-doc-tabs="card"></div>
+
+  <!-- Вкладка «Детали» — organisms.documents.requisites (блок ДС): секции «Основная информация» /
+       «Дополнительные данные» по фрейму Figma 13098:122857, как в documents-accounts-postings
+       и documents-mass-post; значения полей этой накладной — в documents-mass-delete.js -->
+  <div class="mp-pane" id="paneDetails" role="tabpanel" aria-labelledby="tabDetails" hidden>
+    <div id="docDetails" data-ds-block="organisms.documents.requisites" data-doc-requisites="purchase-invoice" data-doc-config='{"flat":true}'></div>
+  </div>
+
+  <!-- Вкладка «Продукты»: molecules.documents.table-toolbar + табличная часть (Table ДС) -->
+  <div class="mp-pane" id="paneProducts" role="tabpanel" aria-labelledby="tabProducts">
+    <div id="tblBar" data-ds-block="molecules.documents.table-toolbar" data-doc-toolbar="table"></div>
+
+    <div class="mp-tbl" id="tbl">
+      <div class="ds-table-header-row" id="thead"></div>
+      <div id="tbody"></div>
+    </div>
+  </div>
+
+  <!-- Вкладки «ЭДО» и «Маркировка» — каркас (не зона задачи) -->
+  <div class="mp-pane" id="paneEdo" role="tabpanel" aria-labelledby="tabEdo" hidden></div>
+  <div class="mp-pane" id="paneMarking" role="tabpanel" aria-labelledby="tabMarking" hidden></div>
+
+</div>
+
+<!-- Экран отчёта «Движение товара» (PB-8424): открывается по пункту «Движение товара» в меню «⋮»
+     после названия позиции; параметры подставлены из документа. В прототипе новая вкладка
+     имитируется переключением экрана. Собран из блоков ДС: шапка — molecules.base.header-content,
+     параметры — organisms.base.requisites (только чтение), таблица — Table_DS, пустое состояние —
+     штатное .mp-empty-state раздела. -->
+<div class="page" id="pageMove" data-page-scroll hidden>
+  <header id="moveHeader" data-ds-block="molecules.base.header-content"
+    data-hc-title="Движение товара"
+    data-hc-subtitle="off" data-hc-status="off" data-hc-after="off"
+    data-hc-search="off" data-hc-actions="off" data-hc-menu="off"></header>
+  <div id="moveParams" data-ds-block="organisms.base.requisites" data-rq-readonly data-rq-flat data-rq-columns="2"></div>
+  <div class="mp-tbl" id="mvTbl">
+    <div class="ds-table-header-row" id="mvHead"></div>
+    <div id="mvBody"></div>
+  </div>
+  <div class="mp-empty-state" id="mvEmpty" hidden>
+    <img class="mp-empty-state__pic" src="assets/empty-search.svg" alt="" width="194" height="120">
+    <span class="mp-empty-state__text">За выбранный период не было движения по товару</span>
+  </div>
+</div>
+
+<!-- Экран «Элемент номенклатуры» (PB-8424): пункт меню «⋮» — ссылка на карточку элемента
+     номенклатуры в новом окне браузера; в прототипе имитируется отдельным экраном.
+     Собран из блоков ДС: шапка — molecules.base.header-content, поля — organisms.base.requisites. -->
+<div class="page" id="pageItem" data-page-scroll hidden>
+  <header id="itemHeader" data-ds-block="molecules.base.header-content"
+    data-hc-title="Элемент номенклатуры"
+    data-hc-subtitle="off" data-hc-status="off" data-hc-after="off"
+    data-hc-search="off" data-hc-actions="off" data-hc-menu="off"></header>
+  <div id="itemParams" data-ds-block="organisms.base.requisites" data-rq-readonly data-rq-flat data-rq-columns="2"></div>
+</div>
+
+  <!-- Подвал с итогами — DSBlock molecules.documents.totals (база molecules.base.totals-footer, профиль card):
+  фиксированная полоса внизу рабочей области, как в журнале documents.html; значения (сумма с НДС, НДС,
+  сумма без НДС) передаёт buildFooter() через DocumentsTotals.apply — разметку ячеек строит блок -->
+  <div id="tblFooter" data-ds-block="molecules.documents.totals" data-doc-totals="card" hidden></div>
+
+<!-- Диалог подтверждения удаления — molecules.documents.alert-dialog (профиль delete-position) -->
+<div id="deleteDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="delete-position"></div>
+
+<!-- Предупреждение при проведении (PB-8307): в документе есть позиции с отклонением цены вне
+     допустимого предела — molecules.documents.alert-dialog, профиль post-invoice (Отмена · Провести) -->
+<div id="postDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="post-invoice"></div>
+
+<!-- Результат удаления — molecules.base.snackbar (single) -->
+<div id="snack" data-ds-block="molecules.base.snackbar"></div>
+
+<!-- Меню «Столбцы» табличной части — molecules.base.menu -->
+<div id="colsMenu" data-ds-block="molecules.base.menu"></div>
+
+<!-- Меню Select cell (выбор фасовки из профиля «Продукты») — molecules.base.menu -->
+<div id="cellMenu" data-ds-block="molecules.base.menu"></div>
+
+<!-- Меню фильтра по виду номенклатуры в полосе «Продукты» — molecules.base.menu (как в documents-price-fill) -->
+<div id="prodFilterMenu" data-ds-block="molecules.base.menu"></div>
+
+<script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
+<script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
+<script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
+<script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=2"></script>
+<script src="documents-price-highlight.js?v=2"></script>
+<script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-price-highlight.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
+  <script src="../../_prototype/measure.js"></script>
+</body>
+</html>
