@@ -23,7 +23,7 @@
   Menu item--title (Menu_DS), выбранный пункт — токены Sidenav L3; «1. Дефолт» (state=plus) — журнал как был.
 -->
 <script src="sidenav-menu.js"></script>
-<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.documents.filter-panel,organisms.base.range-filter,organisms.documents.requisites" defer></script>
+<script src="../../../Design-System/connect.js?v=25" data-app="documents" data-blocks="molecules.base.page-grid,molecules.documents.header-content,molecules.documents.tabs-bar,molecules.documents.table-toolbar,molecules.documents.totals,molecules.documents.alert-dialog,molecules.base.snackbar,molecules.base.linear-progress,molecules.base.menu,organisms.documents.filter-panel,organisms.base.range-filter,organisms.documents.requisites,molecules.base.header-content,organisms.base.requisites,organisms.base.right-panel" defer></script>
 <style>
   /* сброс как в остальных макетах раздела: кадр приложения без внешнего отступа body */
   html, body { margin: 0; }
@@ -39,6 +39,9 @@
      на кнопке-иконке точка стоит половиной габарита за верхним правым углом: −4 / −4 (гайд Badge ДС) */
   #btnAllFilters { position: relative; }
   .filter-dot { position: absolute; top: -4px; right: -4px; }
+  /* точка «фильтр применён» на кнопке-иконке фильтра по виду номенклатуры в полосе «Продукты» */
+  #btnProdFilter { position: relative; }
+  #btnProdFilter .filter-dot[hidden] { display: none; }
 
   /* таблица: полосы ДС — на всю ширину, горизонтальный скролл при нехватке места */
   .mp-tbl { overflow-x: auto; }
@@ -69,6 +72,95 @@
   .c-status { flex: 0 0 120px; width: 120px; min-width: 120px; }
   .c-num { flex: 0 0 96px; width: 96px; }
   .c-date { flex: 0 0 140px; width: 140px; }
+  /* колонка «Доп. инфо» (спека 192819044): состав документа одной строкой, длинный обрезается многоточием,
+     полный состав — в подсказке Hint при наведении */
+  .c-info { flex: 1 1 200px; width: 200px; min-width: 180px; }
+  .mp-tbl .ds-table-content-cell.c-info .ds-text-ui__list-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* сверка цены с прайс-листом (PB-8307): пометка после названия позиции — статус «+6,7 %» или иконка «i» */
+  .mp-hl { flex: 0 0 auto; white-space: nowrap; margin-left: var(--ds-space-2x, 8px); }
+  #gtBody .mp-hl.ds-status { cursor: pointer; }
+  /* строка с ценой вне прайс-листа — жёлтый фон уведомления (токен ДС Warning/50); выделенная строка — Accent/5 */
+  .mp-tbl .ds-table-content-row.mp-hl-row:not(.ds-table-content-row--selected),
+  .mp-tbl .ds-table-content-row.mp-hl-row:not(.ds-table-content-row--selected):hover { background: var(--ds-color-banners-warning-background, #fff9f0); }
+  .mp-tbl .ds-table-content-row.mp-hl-row:not(.ds-table-content-row--selected) .ds-table-content-cell.c-actions { background: var(--ds-color-banners-warning-background, #fff9f0); }
+  /* редактируемая ячейка таблицы «Продукты» (ветки заполнения цен и подсветки цены): поле правки —
+     тот же ds-input-cell, что и в показе, без рамки/фона браузера; правка и фокус — синяя рамка ДС */
+  .mp-tbl .ds-table-content-cell.ds-element-form-field { padding: 0; align-items: stretch; }
+  .mp-tbl .mp-edit-cell { cursor: text; }
+  .mp-tbl .mp-edit-cell:focus { outline: none; }
+  .mp-tbl .mp-edit-cell .ds-input-cell { width: 100%; justify-content: flex-end; }
+  .mp-tbl .mp-edit-cell .ds-input-cell__frame { flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
+  .mp-tbl .mp-edit-cell .ds-input-cell__label { overflow: hidden; text-overflow: ellipsis; }
+  .mp-tbl .mp-edit-cell:focus .ds-input-cell:not(.ds-input-cell--error),
+  .mp-tbl .mp-edit-cell.is-editing .ds-input-cell { box-shadow: inset 0 0 0 1px var(--ds-color-form-field-filled-focus-border-color, #448aff); }
+  .mp-tbl .mp-cell-input { flex: 1 1 auto; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: none; background: transparent; text-align: right; color: inherit; font-family: inherit; }
+  .mp-tbl .mp-cell-input::selection { background: var(--ds-color-form-field-filled-focus-border-color, #448aff); color: #ffffff; }
+  .mp-tbl .mp-select-cell { cursor: pointer; }
+  .mp-tbl .mp-select-cell .ds-select-cell { width: 100%; }
+  .mp-tbl .mp-select-cell .ds-select-cell__input { flex: 1 1 auto; min-width: 0; }
+  .mp-tbl .mp-select-cell .ds-select-cell__input-frame { min-width: 0; }
+  .mp-tbl .mp-select-cell .ds-select-cell__label { overflow: hidden; text-overflow: ellipsis; }
+  .mp-tbl .mp-select-cell .ds-select-cell__icon { margin-left: auto; }
+  #gtBody .mp-hl.ds-status:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 2px; }
+  /* таблица выбора номенклатуры в диалоге «Добавить продукты» (ветка «Расходная накладная: заполнение цен») */
+  .mp-pick { max-height: 320px; overflow-y: auto; overflow-x: hidden; }
+  #pickTbl .c-check { flex: 0 0 44px; width: 44px; min-width: 44px; justify-content: center; align-items: flex-start; }
+  #pickTbl .ds-table-header-cell.c-check { justify-content: center; align-items: center; }
+  #pickTbl .c-pname { flex: 1 1 260px; width: 260px; min-width: 260px; }
+  #pickTbl .c-pcode { flex: 0 0 96px; width: 96px; min-width: 96px; }
+  #pickTbl .c-punit { flex: 0 0 96px; width: 96px; min-width: 96px; }
+  /* форма способа заполнения цен в диалоге «Заполнить цены» */
+  .mp-shipfill { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
+  .mp-shipfill__opts { display: flex; flex-direction: column; gap: var(--ds-space-3x, 12px); }
+  .mp-shipfill__opt { cursor: pointer; }
+  .mp-shipfill__opt--on,
+  .mp-shipfill__opt:has(.ds-radio__input:checked) { border-color: var(--ds-color-stroke-accent, #448aff); }
+  .mp-shipfill__opt .ds-radio { align-self: flex-start; }
+  .mp-shipfill__field { margin: var(--ds-space-2x, 8px) 0 0 28px; }
+  .mp-shipfill__input,
+  .mp-shipfill__select { width: 200px; max-width: 100%; }
+  .mp-shipfill__select { cursor: pointer; }
+  .mp-shipfill__info { display: flex; align-items: center; gap: var(--ds-space-2x, 8px); font-family: var(--ds-font-family, 'Roboto', sans-serif); font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  .mp-shipfill__info .ds-icon-size { color: var(--ds-color-icon-secondary, #616161); }
+  .mp-pick .ds-table-content-row.is-last { border-bottom: 0; }
+  /* «Заполнить цены»: вариант «панель справа» (organisms.base.right-panel) и «ссылка в шапке» колонки «Цена» */
+  .mp-shipfill__body { display: flex; flex-direction: column; gap: var(--ds-space-4x, 16px); }
+  .mp-shipfill__lead { font-family: var(--ds-font-family, 'Roboto', sans-serif); font-size: 14px; line-height: 20px; color: var(--ds-color-text-secondary, #616161); }
+  #shipPanel .ds-card__footer .ds-btn-group { margin-left: auto; }
+  #goodsTbl .ds-table-header-cell.th-link { flex-direction: column; align-items: stretch; justify-content: center; gap: 0; }
+  #goodsTbl .ds-table-header-cell.th-link > .ds-element-cell { flex: 0 0 auto; align-self: flex-end; }
+  #goodsTbl .mp-th-link {
+    display: block; align-self: flex-end;
+    margin-right: calc(var(--ds-size-5x, 20px) + var(--ds-list-item-gap, 8px));
+    font-family: var(--ds-font-family, Roboto, sans-serif);
+    font-size: var(--ds-font-caption-l-12-normal-regular-size, 12px);
+    line-height: var(--ds-font-caption-l-12-normal-regular-line, 16px);
+    font-weight: var(--ds-font-caption-l-12-normal-regular-weight, 400);
+    color: var(--ds-color-text-accent, #448aff);
+    cursor: pointer; white-space: nowrap;
+  }
+  #goodsTbl .mp-th-link:hover { text-decoration: underline; }
+  #goodsTbl .mp-th-link:focus-visible { outline: 2px solid var(--ds-color-icon-accent, #448aff); outline-offset: 2px; border-radius: 2px; }
+  /* окно предупреждения при проведении (профиль post-invoice): описание в две строки */
+  #postDialog .ad__dialog .ds-dialog-header__description { display: block; white-space: pre-line; }
+  /* меню действий по строке «⋮» (ветка подсветки цены, PB-8424): видно при наведении и фокусе строки */
+  .mp-rowmenu { flex: 0 0 auto; margin-left: auto; opacity: 0; pointer-events: none; }
+  /* меню строки «⋮»: иконки пунктов — как в ветке подсветки цены (слева серая, справа акцентная open_in_new) */
+  #rowMenu .ds-menu-item > .ds-menu-item__icon { color: var(--ds-color-menu-item-icon-color, #616161); }
+  #rowMenu .ds-menu-item__element-right .ds-menu-item__icon { color: var(--ds-color-menu-item-selected-icon-color, #448aff); }
+  .mp-tbl .ds-table-content-row:hover .mp-rowmenu,
+  .mp-tbl .ds-table-content-row:focus-within .mp-rowmenu,
+  .mp-tbl .mp-rowmenu:focus-visible,
+  .mp-tbl .mp-rowmenu.is-on { opacity: 1; pointer-events: auto; }
+  /* таблица отчёта «Движение товара» */
+  #mvTbl .ds-table-header-row, #mvTbl .ds-table-content-row { width: max-content; min-width: 100%; }
+  #mvTbl .c-mvdate { flex: 0 0 120px; width: 120px; min-width: 120px; }
+  #mvTbl .c-mvdoc { flex: 0 0 360px; width: 360px; min-width: 360px; }
+  #mvTbl .c-mvop { flex: 0 0 160px; width: 160px; min-width: 160px; }
+  #mvTbl .c-mvnum { flex: 0 0 120px; width: 120px; min-width: 120px; }
+  #mvTbl .is-num { justify-content: flex-end; }
+  #pageItem, #pageMove { flex-direction: column; gap: var(--ds-space-4x, 16px); }
+  #pageItem[hidden], #pageMove[hidden] { display: none !important; }
   .c-sup { flex: 1 1 152px; width: 152px; min-width: 152px; }
   .c-rec { flex: 1 1 154px; width: 154px; min-width: 154px; }
   .c-sum { flex: 0 0 112px; width: 112px; min-width: 112px; justify-content: flex-end; }
@@ -652,6 +744,36 @@
     </div>
   </div>
 
+  <!-- Экран отчёта «Движение товара» (ветка подсветки цены, PB-8424): пункт «Движение товара» меню «⋮»
+       строки «Продукты» — открывается в новой вкладке браузера (state=movement&row=<uid>). Шапка —
+       molecules.base.header-content, параметры — organisms.base.requisites (только чтение), таблица — Table_DS. -->
+  <div id="pageMove" class="mp-card" hidden>
+    <header id="moveHeader" data-ds-block="molecules.base.header-content"
+      data-hc-title="Движение товара"
+      data-hc-subtitle="off" data-hc-status="off" data-hc-after="off"
+      data-hc-search="off" data-hc-actions="off" data-hc-menu="off"></header>
+    <div id="moveParams" data-ds-block="organisms.base.requisites" data-rq-readonly data-rq-flat data-rq-columns="2"></div>
+    <div class="mp-tbl" id="mvTbl">
+      <div class="ds-table-header-row" id="mvHead"></div>
+      <div id="mvBody"></div>
+    </div>
+    <div class="mp-empty-state" id="mvEmpty" hidden>
+      <img class="mp-empty-state__pic" src="assets/empty-search.svg" alt="" width="194" height="120">
+      <span class="mp-empty-state__text">За выбранный период не было движения по товару</span>
+    </div>
+  </div>
+
+  <!-- Экран «Элемент номенклатуры» (та же ветка, PB-8424): пункт меню «⋮» — карточка позиции
+       в новой вкладке браузера (state=item&row=<uid>): шапка molecules.base.header-content,
+       поля — organisms.base.requisites (только чтение). -->
+  <div id="pageItem" class="mp-card" hidden>
+    <header id="itemHeader" data-ds-block="molecules.base.header-content"
+      data-hc-title="Элемент номенклатуры"
+      data-hc-subtitle="off" data-hc-status="off" data-hc-after="off"
+      data-hc-search="off" data-hc-actions="off" data-hc-menu="off"></header>
+    <div id="itemParams" data-ds-block="organisms.base.requisites" data-rq-readonly data-rq-flat data-rq-columns="2"></div>
+  </div>
+
   </div>
 
   <!-- Подвал страницы — DSBlock molecules.documents.totals (база molecules.base.totals-footer):
@@ -688,13 +810,41 @@
 <!-- Срез 4: меню «Отгрузить» (3 способа) и диалог подтверждения -->
 <div id="shipMenu" data-ds-block="molecules.base.menu"></div>
 <div id="cdCellMenu" data-ds-block="molecules.base.menu"></div>
+<!-- фильтр по виду номенклатуры в полосе «Продукты» карточки -->
+<div id="prodFilterMenu" data-ds-block="molecules.base.menu"></div>
+<!-- «Столбцы» таблицы «Продукты» карточки (шестерёнка в шапке) -->
+<div id="goodsColsMenu" data-ds-block="molecules.base.menu"></div>
 <div id="shipDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
+<!-- «+ Продукт» (ветка «Расходная накладная: заполнение цен»): диалог выбора позиций номенклатуры -->
+<div id="pickDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
+<!-- «Заполнить цены»: диалог способа заполнения и меню ценовой категории -->
+<div id="priceFillDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="confirm"></div>
+<div id="priceCatMenu" data-ds-block="molecules.base.menu"></div>
+<!-- меню действий по строке «⋮» таблицы «Продукты» (ветка подсветки цены, PB-8424) -->
+<div id="rowMenu" data-ds-block="molecules.base.menu"></div>
+<!-- «Заполнить цены»: вариант «панель справа» — organisms.base.right-panel, та же форма, что в диалоге -->
+<aside id="shipPanel" data-ds-block="organisms.base.right-panel"
+  data-rp-title="Заполнить цены" data-rp-aria-label="Заполнить цены" data-rp-width="480px" hidden>
+  <div class="mp-shipfill__body" data-rp-slot="body">
+    <div class="mp-shipfill__lead">Цены будут проставлены в позициях документа.</div>
+    <div id="shipFillPanel" class="mp-shipfill"></div>
+  </div>
+  <div class="ds-card__divider" data-rp-slot="footer"></div>
+  <div class="ds-card__footer__action" data-rp-slot="footer">
+    <div class="ds-btn-group ds-btn-group--horizontal">
+      <button type="button" class="ds-btn ds-btn--m ds-btn--neutral ds-btn--outlined" id="btnPanelCancel"><span class="ds-btn__label">Отмена</span></button>
+      <button type="button" class="ds-btn ds-btn--m ds-btn--accent ds-btn--filled" id="btnPanelApply"><span class="ds-btn__label">Заполнить</span></button>
+    </div>
+  </div>
+</aside>
+<!-- Предупреждение при проведении (PB-8307): есть позиции с отклонением цены вне допуска — профиль post-invoice -->
+<div id="postDialog" data-ds-block="molecules.documents.alert-dialog" data-doc-dialog="post-invoice"></div>
 
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
 <script src="../../../Design-System/molecules/documents/table-cells/table-cells.js?v=4"></script>
-<script src="documents-mass-post.js?v=159"></script>
+<script src="documents-mass-post.js?v=183"></script>
 <script>
 /* Горизонтальное меню под шапкой — только для экрана «2. Горизонтальное меню» (state=hmenu):
    в состоянии hmenu тело получает mp-hmenu-on — левое меню скрыто, под шапкой приложения полоса

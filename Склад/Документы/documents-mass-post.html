@@ -76,6 +76,10 @@
   .c-status { flex: 0 0 120px; width: 120px; min-width: 120px; }
   .c-num { flex: 0 0 96px; width: 96px; }
   .c-date { flex: 0 0 140px; width: 140px; }
+/* колонка «Доп. инфо» (спека 192819044): состав документа одной строкой, длинный обрезается многоточием,
+   полный состав — в подсказке Hint при наведении */
+.c-info { flex: 1 1 200px; width: 200px; min-width: 180px; }
+.mp-tbl .ds-table-content-cell.c-info .ds-text-ui__list-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .c-sup { flex: 1 1 152px; width: 152px; min-width: 152px; }
   .c-rec { flex: 1 1 154px; width: 154px; min-width: 154px; }
   .c-sum { flex: 0 0 112px; width: 112px; min-width: 112px; justify-content: flex-end; }
@@ -445,7 +449,7 @@
 <script src="../../../Design-System/molecules/documents/hint/hint.js?v=5"></script>
 <script src="../../../Design-System/components-web/ds-patterns.js?v=4"></script>
 <script src="../../../Design-System/molecules/documents/col-drag/col-drag.js?v=1"></script>
-<script src="documents-mass-post.js?v=159"></script>
+<script src="documents-mass-post.js?v=183"></script>
 <script src="../../../Design-System/components-web/guide/comments.js?v=14" data-page="proto/Склад/Документы/documents-mass-post.html" data-state="1" data-bus="https://ntfy.envs.net/iikods-proto-comments-9xh4k2m7" data-snapshot="../../comments/data.json" data-ns="proto"></script>
   <script src="../../_prototype/measure.js"></script>
 </body>
