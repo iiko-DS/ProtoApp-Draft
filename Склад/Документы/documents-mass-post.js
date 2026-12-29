@@ -10,7 +10,7 @@
      тип, номер, дата, сумма, статус — из API; колонки Поставщик, Получатель (rec),
      Концепция (conc) и признак комментария (cmt) — как отрисовано в таблице демо.
      o — приоритет проведения: 1 складские движения, 2 акты услуг (правило постановки);
-     st: draft | approval | posted; flags: edo — заблокирован в ЭДО (в массовое проведение не входит, уведомление
+     st: draft | posted; flags: edo — заблокирован в ЭДО (в массовое проведение не входит, уведомление
      об этом не показывается), inv — инвентаризация (черновик проводится как обычный черновик),
      noright — нет права проведения, block — блокирующая проверка (строка или массив: ограничений у документа может быть больше одного),
      failRun — документ уже проведён другим пользователем (не проводится повторно и в поп-апе не показывается — критерий 16),
@@ -24,7 +24,7 @@
     { t: 'Акт реализации', o: 1, n: '510108', sup: 'Склад Авроры_211', rec: '—', d: '08.09.2026 23:00', conc: 'Без концепции', s: 908, st: 'posted', auto: 'АО', noVat: 891.89, vat: 16.11, discount: 132, cost: 0, surplus: null, shortage: null, cash: 1, session: 74, from: "Склад Авроры_211", to: "", account: "", rev: "Торговая выручка", dataS: 908.0, cmt: true, items: ["Яблочный кекс", "Coca-cola"] },
     { t: 'Инвентаризация', o: 1, n: '510055', sup: 'Склад Авроры_211', rec: 'Склад Авроры_211', d: '12.08.2026 23:59', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: 0, shortage: 0, cash: 0, session: 0, from: "Склад Авроры_211", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, inv: true, items: ["Кальмар с/м", "ЗаготовкаТунца", "Камбала х/о"] },
     { t: 'Возврат от покупателя', o: 1, n: '510017', sup: '—', rec: 'Склад Авроры_211', d: '28.07.2026 13:17', conc: 'Без концепции', s: 240, st: 'posted', auto: 'Р', noVat: 240.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 240.0, cmt: true, items: ["Coca-cola"] },
-    { t: 'Акт списания', o: 1, n: '510113', sup: 'Склад кухни', rec: '—', d: '06.07.2026 23:00', conc: 'Без концепции', s: 0, st: 'approval', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 0.0, items: ["1 Котлета Гамбургер п/ф"] },
+    { t: 'Акт списания', o: 1, n: '510113', sup: 'Склад кухни', rec: '—', d: '06.07.2026 23:00', conc: 'Без концепции', s: 0, st: 'draft', edo: true, auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад кухни", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 0.0, items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Приходная накладная', o: 1, n: '510287', sup: 'ИП Агеев Денис Александрович', rec: 'Склад Авроры_211', d: '06.07.2026 09:57', conc: 'Без концепции', s: 0, st: 'draft', auto: 'Р', noVat: 0.0, vat: 0.0, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "", to: "Склад Авроры_211", account: "", rev: "", dataS: 0.0, block: ['не пройдена проверка: не заполнено количество в строке «1 Котлета Гамбургер п/ф»', 'не пройдена проверка: не выбран товар поставщика'], items: ["1 Котлета Гамбургер п/ф"] },
     { t: 'Акт списания', o: 1, n: '510112', sup: 'Склад Авроры_211', rec: '—', d: '26.06.2026 23:00', conc: 'Без концепции', s: 2078.89, st: 'posted', auto: 'АО', noVat: 0.0, vat: 2078.89, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "Бесплатная еда сотрудников", rev: "", dataS: 2078.89, items: ["Баклажаны х/о", "Булгур с овощами (ММ)", "Сыр Белеб тертый Т п/ф", "В Камбала гп", "Баклажаны по тайски", "Азу", "Пирожок капуста/грибы печ", "Курица по-португальски", "Пресервы из филе сельди 350г пф", "Помадка п/ф", "Американо", "Майонез.", "Торт Бенто-торт Красный бархат", "Кейк-попс (масса) п/ф", "Котлета куриная", "Гель горячего приготовления кларо (для ТТ) п/ф", "Азу п/ф (кафе)", "Багет пшеничный", "Coca-cola", "Посыпка п/ф"] },
     { t: 'Расходная накладная', o: 1, n: '510057', sup: 'Склад Авроры_211', rec: 'vp26', d: '01.06.2026 18:07', conc: 'Без концепции', s: 5, st: 'posted', auto: 'Р', noVat: 4.95, vat: 0.05, discount: null, cost: null, surplus: null, shortage: null, cash: 0, session: 0, from: "Склад Авроры_211", to: "", account: "", rev: "", dataS: 5.0, cmt: true, items: ["Американо"] },
@@ -71,7 +71,7 @@
     { kind: 'sup', label: 'Поставщик', placeholder: 'Выберите поставщика' },
     { kind: 'rec', label: 'Получатель', placeholder: 'Выберите получателя' }
   ];
-  var STATUS_LABEL = { draft: 'Черновик', approval: 'На согласовании', posted: 'Проведён' };
+  var STATUS_LABEL = { draft: 'Черновик', posted: 'Проведён' };
   /* текст статуса для столбца «Статус» и поиска по нему: у удалённого документа — «Удалён» (как в админке) */
   function statusText(d) { return d.deleted ? 'Удалён' : (STATUS_LABEL[d.st] || 'Черновик'); }
 
@@ -315,12 +315,12 @@
   function selectedPostable() {
     return selectedDocs().filter(function (d) { return postCandidate(d) && !d.noright && !d.block; }).sort(byOrder);
   }
-  /* выбранные документы, которые не будут проведены до запуска: нет права, блокирующая проверка,
-     статус «На согласовании» (в выборке любые статусы — спека 192811002) */
+  /* выбранные документы, которые не будут проведены до запуска: нет права, блокирующая проверка
+     (в выборке любые типы и статусы — спека 192811002) */
   function selectedBlocked() {
     return selectedDocs().filter(function (d) {
       if (d.deleted || d.st === 'posted' || d.edo) return false;
-      return d.st === 'approval' || !!d.noright || !!d.block;
+      return !!d.noright || !!d.block;
     });
   }
   /* в выборке нечего проводить: все отмеченные уже проведены или заблокированы в ЭДО — кнопка «Провести» неактивна
@@ -362,7 +362,6 @@
     return Array.isArray(d.block) ? d.block.join('; ') : String(d.block);
   }
   function cannotWhy(d) {
-    if (d && d.st === 'approval') return 'документ на согласовании';
     var bt = blockText(d);
     if (bt) return bt;
     return 'нет права на проведение';
@@ -380,7 +379,7 @@
 
   function filterOptions(kind) {
     if (kind === 'status') {
-      return [{ v: 'draft', l: STATUS_LABEL.draft }, { v: 'approval', l: STATUS_LABEL.approval }, { v: 'posted', l: STATUS_LABEL.posted }];
+      return [{ v: 'draft', l: STATUS_LABEL.draft }, { v: 'posted', l: STATUS_LABEL.posted }];
     }
     var src = kind === 'type' ? 't' : kind === 'sup' ? 'sup' : kind === 'rec' ? 'rec' : kind === 'conc' ? 'conc' : 'st';
     return unique(docs.map(function (d) { return d[src]; })).map(function (v) { return { v: v, l: v }; });
@@ -908,9 +907,8 @@
   function statusBadge(d) {
     var del = !!d.deleted;
     var posted = d.st === 'posted';
-    var approval = d.st === 'approval';
     var badge = el('span', 'ds-status ds-status--text ' +
-      (del || approval ? 'ds-status--neutral' : (posted ? 'ds-status--positive' : 'ds-status--warning')));
+      (del ? 'ds-status--neutral' : (posted ? 'ds-status--positive' : 'ds-status--warning')));
     if (!del) {
       var bt = blockText(d);
       if (bt) badge.setAttribute('title', bt);
@@ -3552,7 +3550,6 @@ function storyCombined() {
     if (!host || !window.DocumentsHeaderContent) return;
     var title = d.t + ' № ' + d.n + ' от ' + cdShortDate(d.d) + (d.deleted ? ' — удалён' : '');
     var posted = d.st === 'posted';
-    var approval = d.st === 'approval';
     /* кнопки шапки — по большинству прототипов раздела («Расходная накладная»: заполнение цен, подсветка
        цены, массовое удаление): «Сохранить» — нейтральная контурная, «Провести» — акцентная (синяя);
        правило draft-standard ДС красит «Провести» в положительный зелёный — так остался только срез
@@ -3560,15 +3557,15 @@ function storyCombined() {
     /* «Провести» недоступна без продуктов и без цен (спека 129648958, ветка заполнения цен:
        «сохранить черновиком можно, провести — нельзя») — причина в подсказке кнопки */
     var postBlock = '';
-    if (!posted && !approval) {
+    if (!posted) {
       var prods = (cdView.model && cdView.model.products) || [];
       if (!prods.length) postBlock = 'Нельзя провести: не добавлены продукты';
       else if (prods.some(function (pr) { return pr.price === null || pr.price === undefined || pr.price === ''; })) postBlock = 'Нельзя провести: не заполнены цены';
     }
     window.DocumentsHeaderContent.apply(host, {
-      mode: (posted || approval) ? 'view' : 'edit',
+      mode: posted ? 'view' : 'edit',
       type: REQ_PROFILE[d.t] ? (d.t === 'Инвентаризация' ? 'internal-transfer' : cdHeaderType(d.t)) : 'purchase-invoice',
-      status: (posted || approval) ? 'posted' : 'draft',
+      status: posted ? 'posted' : 'draft',
       number: d.n, title: title,
       disabledActions: postBlock ? ['post'] : undefined,
       actionOverrides: {
@@ -3579,15 +3576,6 @@ function storyCombined() {
     });
     var postBtn = document.getElementById('btnCardPost');
     if (postBtn) postBtn.setAttribute('title', postBlock || 'Провести');
-    if (approval) {
-      /* статус «На согласовании» (спека 192811002): в правилах шапки его нет — подменяем подпись и тон */
-      var stEl = host.querySelector('.hc__status');
-      if (stEl) {
-        stEl.className = 'ds-status ds-status--neutral ds-status--filled hc__status';
-        var stLbl = stEl.querySelector('.ds-status__label');
-        if (stLbl) stLbl.textContent = 'На согласовании';
-      }
-    }
     if (cdIsShipDoc(d)) cdAddShipButton();
   }
   function cdHeaderType(type) {
@@ -5086,7 +5074,7 @@ function storyCombined() {
      состава/цен кнопку обновляем на месте — шапку целиком не перерисовываем, чтобы не терять фокус поиска) */
   function cdSyncPostButton(d) {
     var btn = document.getElementById('btnCardPost');
-    if (!btn || !d || d.st === 'posted' || d.st === 'approval' || d.deleted) return;
+    if (!btn || !d || d.st === 'posted' || d.deleted) return;
     var prods = (cdView.model && cdView.model.products) || [];
     var block = !prods.length ? 'Нельзя провести: не добавлены продукты'
       : prods.some(function (pr) { return pr.price === null || pr.price === undefined || pr.price === ''; }) ? 'Нельзя провести: не заполнены цены' : '';
