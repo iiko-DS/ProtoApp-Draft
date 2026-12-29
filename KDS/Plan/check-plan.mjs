@@ -203,7 +203,7 @@ async function main() {
           ktColor: (() => { const cs = getComputedStyle(r); return cs.borderRightStyle !== 'none' && cs.borderRightColor !== 'rgba(0, 0, 0, 0)' ? cs.borderRightColor : null; })(),
           hasBar: !!r.querySelector('.plan-colorbar'),
           nameClip: nm ? nm.scrollWidth > nm.clientWidth + 1 : false,
-          isNew: !!r.querySelector('.plan-new-dot'),
+          isNew: !!r.querySelector('.plan-dish-top .kds-dl-star'),
           deltas: Array.from(r.querySelectorAll('.plan-delta')).map((d) => d.textContent.trim()),
           metaFs: mt ? getComputedStyle(mt).fontSize : null,
           metaLh: mt ? getComputedStyle(mt).lineHeight : null };
@@ -257,7 +257,7 @@ async function main() {
         nowAriaLabel: (document.querySelector('.plan-th--now') || { getAttribute: () => '' }).getAttribute('aria-label') || '',
         nowCells: document.querySelectorAll('.plan-cell--now').length,
         newDots: document.querySelectorAll('.plan-new-dot').length,
-        newTags: document.querySelectorAll('.plan-new-tag').length,
+        newStars: (() => { const stars = document.querySelectorAll('.plan-row .kds-dl-star'); return stars.length && Array.from(stars).every((s) => !!s.querySelector('svg[data-ico="stars"]')) ? stars.length : (stars.length ? -stars.length : 0); })(),
         newRows: document.querySelectorAll('.plan-row--new').length,
         deltas: document.querySelectorAll('.plan-delta').length,
         emptyTable: !!table,
@@ -270,6 +270,8 @@ async function main() {
         storySteps: document.querySelectorAll('[data-story-step]').length,
         storyTitle: texts('.plan-rail__title').join(' '),
         hdrH: (document.querySelector('.kds-plan-topbar') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height,
+        footTotal: ((document.querySelector('.kds-footer__total') || {}).textContent || '').trim(),
+        footChanges: ((document.querySelector('.kds-footer__changes') || {}).textContent || '').trim(),
         topGap: (() => { const w = document.querySelector('.plan-table-wrap'), t = document.querySelector('.kds-plan-topbar'); if (!w || !t) return null; return Math.round(w.getBoundingClientRect().top - t.getBoundingClientRect().bottom); })(),
         titleH: (document.querySelector('.plan-title') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height
       };
@@ -292,12 +294,18 @@ async function main() {
       continue;
     }
     if (st === 'plan-new') {
-      check('states', 'plan-new: ровно одна новая строка («новое», без точки у названия) и одна ячейка с бейджем «+2»',
-        info.newDots === 0 && info.newTags === 1 && info.newRows === 1 && info.deltas === 1,
-        JSON.stringify({ dots: info.newDots, tags: info.newTags, rows: info.newRows, deltas: info.deltas }));
+      check('states', 'plan-new: две новые строки (звезда «новое блюдо» `stars` в строке названия, без точки и без текста «новое») и три ячейки с бейджами «−4», «+2», «+3»',
+        info.newDots === 0 && info.newStars === 2 && info.newRows === 2 && info.deltas === 3,
+        JSON.stringify({ dots: info.newDots, stars: info.newStars, rows: info.newRows, deltas: info.deltas }));
+      check('states', 'plan-new: сводки отметок в подвале нет (убрана) — в подвале только «Всего блюд: 32»',
+        info.footChanges === '', JSON.stringify(info.footChanges));
     } else {
-      check('states', `${st}: меток новых позиций нет (обычный вид плана)`, info.newDots === 0 && info.newTags === 0 && info.deltas === 0);
+      check('states', `${st}: меток новых позиций нет (обычный вид плана)`, info.newDots === 0 && info.newStars === 0 && info.deltas === 0 && info.footChanges === '',
+        JSON.stringify({ dots: info.newDots, stars: info.newStars, deltas: info.deltas, changes: info.footChanges }));
     }
+    const expFootTotal = 'Всего блюд: ' + info.rows;
+    check('states', `${st}: в подвале по центру «${expFootTotal}» — позиций в плане = строкам таблицы`,
+      info.footTotal === expFootTotal, JSON.stringify({ foot: info.footTotal, exp: expFootTotal }));
     // window caption and current-hour highlight are verified globally below
     check('states', `${st}: 12 часовых интервалов`, info.thCount === 12, `th=${info.thCount}`);
     check('layout', `${st}: таблица вплотную к шапке — зазора между хедером и «Название блюда + часы» нет (иначе при прокрутке в зазоре видны строки)`,
@@ -448,7 +456,7 @@ async function main() {
   await clickReal('.kds-plan-entry');
   let stAfterOpen = await evalJson(`window.PB8536Demo.getState()`);
   let rowsPlan = await b.eval(`document.querySelectorAll('.plan-row').length`);
-  check('interactions', 'base-new → «План»: открыт план с метками новых позиций (31 строка, сортировка ↓), рабочее состояние сохранено', stAfterOpen.curId === 'plan-new' && stAfterOpen.workSaved && rowsPlan === 31, JSON.stringify(stAfterOpen) + ' rows=' + rowsPlan);
+  check('interactions', 'base-new → «План»: открыт план с метками новых позиций (32 строки, сортировка ↓), рабочее состояние сохранено', stAfterOpen.curId === 'plan-new' && stAfterOpen.workSaved && rowsPlan === 32, JSON.stringify(stAfterOpen) + ' rows=' + rowsPlan);
   await clickReal('[data-plan-sort]');
   let sortAsc = await evalJson(`(() => { const totals = [...document.querySelectorAll('.plan-row .plan-total')].map(e => Number(e.textContent.trim().replace(',', '.'))); return { s: document.querySelector('.plan-th--total').getAttribute('aria-sort'), first: document.querySelector('.plan-row').getAttribute('aria-label'), totals }; })()`);
   check('interactions', 'Сортировка в плане: тап по «Итого» → ascending, итоги по возрастанию', sortAsc.s === 'ascending' && sortAsc.totals.every((v, i, a) => i === 0 || a[i - 1] <= v), JSON.stringify({ s: sortAsc.s, first: sortAsc.first }));
@@ -505,27 +513,73 @@ async function main() {
     const rows = [...document.querySelectorAll('.plan-row')];
     const byTitle = (t) => rows.find((r) => r.getAttribute('data-plan-title') === t);
     const ch = byTitle('Хачапури по-аджарски'), bg = byTitle('Бургер');
-    const tag = ch ? ch.querySelector('.plan-new-tag') : null;
+    const star = ch ? ch.querySelector('.plan-dish-top .kds-dl-star') : null;
+    const starSvg = star ? star.querySelector('svg[data-ico="stars"]') : null;
+    const cell = ch ? ch.querySelector('.plan-cell--dish') : null;
+    const nm = ch ? ch.querySelector('.plan-dish-name') : null;
+    const starBox = (() => {
+      const s = star ? star.getBoundingClientRect() : null, c = cell ? cell.getBoundingClientRect() : null;
+      const n = nm ? nm.getBoundingClientRect() : null;
+      if (!s || !c) return null;
+      return { w: Math.round(s.width), h: Math.round(s.height),
+        rightIn: Math.round(c.right - s.right), inCell: s.left >= c.left - .5 && s.right <= c.right + .5 && s.top >= c.top - .5 && s.bottom <= c.bottom + .5,
+        onNameLine: !!(n && s.top >= n.top - 1 && s.bottom <= n.bottom + 1), afterName: !!(n && s.left >= n.right - .5) };
+    })();
+    const pep = byTitle('Пицца Пепперони');
+    const foot = document.querySelector('.kds-footer');
+    const ft = document.querySelector('.kds-footer__total'), fc = document.querySelector('.kds-footer__changes'), flft = document.querySelector('.kds-footer__left');
+    const footBox = (() => {
+      const fr = (e) => e ? e.getBoundingClientRect() : null;
+      const a = fr(flft), b = fr(ft), c = fr(fc), f = fr(foot);
+      if (!f || !b) return null;
+      return { text: ft ? ft.textContent.trim() : '', chg: fc ? fc.textContent.trim() : '', hasChanges: !!fc,
+        gapLeft: a ? Math.round(b.left - a.right) : null,
+        inFooter: b.left >= f.left - .5 && b.right <= f.right + .5 && b.top >= f.top - .5 && b.bottom <= f.bottom + .5,
+        totFs: getComputedStyle(ft).fontSize, totColor: getComputedStyle(ft).color };
+    })();
+    const tbl = document.querySelector('.plan-table'), tr = tbl ? tbl.getBoundingClientRect() : null;
+    const inView = (r) => { if (!tr) return false; const b = r.getBoundingClientRect(); return b.top >= tr.top - .5 && b.bottom <= tr.bottom + .5; };
+    const visRows = rows.filter(inView).map((r) => r.getAttribute('data-plan-title'));
     const bgCell = bg ? [...bg.querySelectorAll('.plan-cell--num')][3] : null;
     const bgDelta = bgCell ? bgCell.querySelector('.plan-delta') : null;
-    const bgBox = (() => {
-      const c = bgCell ? bgCell.getBoundingClientRect() : null, d = bgDelta ? bgDelta.getBoundingClientRect() : null;
-      const nEl = bgCell ? bgCell.querySelector('.plan-num') : null, n = nEl ? nEl.getBoundingClientRect() : null;
+    const boxOf = (cellEl, deltaEl) => {
+      const c = cellEl ? cellEl.getBoundingClientRect() : null, d = deltaEl ? deltaEl.getBoundingClientRect() : null;
+      const nEl = cellEl ? cellEl.querySelector('.plan-num') : null, n = nEl ? nEl.getBoundingClientRect() : null;
       if (!c || !d) return null;
       return { rightIn: Math.round(c.right - d.right), topIn: Math.round(d.top - c.top),
         inCell: d.left >= c.left - .5 && d.right <= c.right + .5 && d.top >= c.top - .5 && d.bottom <= c.bottom + .5,
         overlapsNum: !!(n && d.left < n.right - .5 && d.right > n.left + .5 && d.top < n.bottom - .5 && d.bottom > n.top + .5) };
-    })();
+    };
+    const bgBox = boxOf(bgCell, bgDelta);
+    const kr = byTitle('Креветки');
+    const krCell = kr ? [...kr.querySelectorAll('.plan-cell--num')][5] : null;
+    const krDelta = krCell ? krCell.querySelector('.plan-delta') : null;
+    const krBox = boxOf(krCell, krDelta);
     return {
       rows: rows.length,
-      dots: document.querySelectorAll('.plan-new-dot').length, tags: document.querySelectorAll('.plan-new-tag').length,
+      dots: document.querySelectorAll('.plan-new-dot').length,
+      stars: document.querySelectorAll('.plan-row .kds-dl-star').length,
+      newRows: document.querySelectorAll('.plan-row--new').length,
       deltaCells: document.querySelectorAll('.plan-cell--delta').length,
       deltaTexts: [...document.querySelectorAll('.plan-delta')].map((d) => d.textContent.trim()),
+      pepTotal: pep ? (pep.querySelector('.plan-total') || {}).textContent || '' : '',
+      pepVals: pep ? [...pep.querySelectorAll('.plan-num')].map((e) => e.textContent.trim()) : [],
+      krNum: krCell ? (krCell.querySelector('.plan-num') || {}).textContent || '' : '',
+      krDelta: krDelta ? krDelta.textContent.trim() : '',
+      krDeltaColor: krDelta ? getComputedStyle(krDelta).color : '',
+      krDeltaCls: krDelta ? krDelta.className : '',
+      krBox,
+      krLabel: kr ? kr.getAttribute('aria-label') : '',
+      krTotal: kr ? (kr.querySelector('.plan-total') || {}).textContent || '' : '',
+      visRows,
+      foot: footBox,
       newRow: !!ch && ch.classList.contains('plan-row--new'),
       chLabel: ch ? ch.getAttribute('aria-label') : '', chMeta: ch ? (ch.querySelector('.plan-dish-meta') || {}).textContent || '' : '',
+      chText: ch ? ch.textContent : '',
       chTotal: ch ? (ch.querySelector('.plan-total') || {}).textContent || '' : '',
       chVals: ch ? [...ch.querySelectorAll('.plan-num')].map((e) => e.textContent.trim()) : [],
-      tagColor: tag ? getComputedStyle(tag).color : '',
+      starIco: starSvg ? starSvg.getAttribute('data-ico') : '', starColor: star ? getComputedStyle(star).color : '',
+      starBox,
       bgNum: bgCell ? (bgCell.querySelector('.plan-num') || {}).textContent || '' : '',
       bgDelta: bgDelta ? bgDelta.textContent.trim() : '',
       bgDeltaColor: bgDelta ? getComputedStyle(bgDelta).color : '',
@@ -533,22 +587,39 @@ async function main() {
       bgLabel: bg ? bg.getAttribute('aria-label') : ''
     };
   })()`);
-  check('interactions', 'plan-new: 31 строка, новая позиция «Хачапури по-аджарски» — только «новое» во второй строке (без точки у названия), 12:00 — 2, 13:00 — 1, итого 3',
-    pn0.rows === 31 && pn0.dots === 0 && pn0.tags === 1 && pn0.newRow && pn0.chLabel.includes('новая позиция') &&
-    /новое/.test(pn0.chMeta) && pn0.chTotal === '3' && eq(pn0.chVals, ['2', '1']),
+  check('interactions', 'plan-new: 32 строки, две новые позиции со звездой «новое блюдо» (`stars`) — «Пицца Пепперони» (12:00 — 24, 14:00 — 18, итого 42) и «Хачапури по-аджарски» (12:00 — 2, 13:00 — 1, итого 3); без текста «новое» и без точки у названия',
+    pn0.rows === 32 && pn0.dots === 0 && pn0.stars === 2 && pn0.newRows === 2 && pn0.newRow && pn0.chLabel.includes('новая позиция') &&
+    pn0.starIco === 'stars' && !/новое/.test(pn0.chText) && pn0.chMeta === 'Пицца' && pn0.chTotal === '3' && eq(pn0.chVals, ['2', '1']) &&
+    pn0.pepTotal === '42' && eq(pn0.pepVals, ['24', '18']),
     JSON.stringify(pn0));
-  check('interactions', 'plan-new: прибавка в существующей строке — «Бургер» 14:00: стало 6, «+2» бейджем в правом верхнем углу ячейки, в подписи строки «прибавилось +2 в 14:00»',
-    pn0.deltaCells === 1 && eq(pn0.deltaTexts, ['+2']) && pn0.bgNum === '6' && pn0.bgDelta === '+2' && pn0.bgLabel.includes('прибавилось +2 в 14:00') &&
+  check('interactions', 'plan-new: звезда — в строке названия, справа: после названия и у правого края ячейки блюда, 16×16, строкой ниже цеха нет',
+    !!pn0.starBox && pn0.starBox.inCell && pn0.starBox.onNameLine && pn0.starBox.afterName && pn0.starBox.w === 16 && pn0.starBox.h === 16 &&
+    pn0.starBox.rightIn >= 10 && pn0.starBox.rightIn <= 16,
+    JSON.stringify(pn0.starBox));
+  check('interactions', 'plan-new: прибавки в существующих строках — «Бургер» 14:00 (стало 6, «+2») и «Маргарита 40 см» 13:00 (стало 18, «+3»); бейджем в правом верхнем углу ячейки, в подписи строки «прибавилось +2 в 14:00»',
+    pn0.deltaCells === 3 && eq(pn0.deltaTexts, ['−4', '+2', '+3']) && pn0.bgNum === '6' && pn0.bgDelta === '+2' && pn0.bgLabel.includes('прибавилось +2 в 14:00') &&
     !!pn0.bgBox && pn0.bgBox.inCell && pn0.bgBox.rightIn >= 0 && pn0.bgBox.rightIn <= 6 && pn0.bgBox.topIn >= 0 && pn0.bgBox.topIn <= 6 && !pn0.bgBox.overlapsNum,
     JSON.stringify({ cells: pn0.deltaCells, texts: pn0.deltaTexts, num: pn0.bgNum, d: pn0.bgDelta, label: pn0.bgLabel, box: pn0.bgBox }));
-  check('a11y', 'plan-new: «новое» и «+2» того же красного, что точка индикатора (#ff5252)',
-    pn0.tagColor === 'rgb(255, 82, 82)' && pn0.bgDeltaColor === 'rgb(255, 82, 82)',
-    JSON.stringify({ tagColor: pn0.tagColor, bgDeltaColor: pn0.bgDeltaColor }));
+  check('interactions', 'plan-new: убыль — «Креветки» 16:00 (стало 26, «−4») красным бейджем в правом верхнем углу ячейки, класс plan-delta--minus, в подписи строки «убавилось −4 в 16:00», итого 72',
+    pn0.krNum === '26' && pn0.krDelta === '−4' && /plan-delta--minus/.test(pn0.krDeltaCls) && pn0.krTotal === '72' && pn0.krLabel.includes('убавилось −4 в 16:00') &&
+    !!pn0.krBox && pn0.krBox.inCell && pn0.krBox.rightIn >= 0 && pn0.krBox.rightIn <= 6 && pn0.krBox.topIn >= 0 && pn0.krBox.topIn <= 6 && !pn0.krBox.overlapsNum,
+    JSON.stringify({ num: pn0.krNum, d: pn0.krDelta, cls: pn0.krDeltaCls, total: pn0.krTotal, label: pn0.krLabel, box: pn0.krBox }));
+  check('interactions', 'plan-new: на первом экране без прокрутки видны и новая строка «Пицца Пепперони» (звезда), и прибавки «Бургер» (+2), «Маргарита 40 см» (+3), и убыль «Креветки» (−4)',
+    pn0.visRows.length >= 6 && pn0.visRows.includes('Пицца Пепперони') && pn0.visRows.includes('Бургер') && pn0.visRows.includes('Маргарита 40 см') && pn0.visRows.includes('Креветки'),
+    JSON.stringify(pn0.visRows));
+  check('a11y', 'plan-new: звезда и «+N» — зелёные #14b456 (прибавка, как в «по блюдам»), «−4» — красный #ff5252 (убыль)',
+    pn0.starColor === 'rgb(20, 180, 86)' && pn0.bgDeltaColor === 'rgb(20, 180, 86)' && pn0.krDeltaColor === 'rgb(255, 82, 82)',
+    JSON.stringify({ starColor: pn0.starColor, plus: pn0.bgDeltaColor, minus: pn0.krDeltaColor }));
+  check('interactions', 'plan-new: подвал — только по центру «Всего блюд: 32», сводки отметок справа нет: 16px белый, без наложений и переполнения',
+    !!pn0.foot && pn0.foot.text === 'Всего блюд: 32' && pn0.foot.chg === '' && !pn0.foot.hasChanges &&
+    pn0.foot.gapLeft >= 16 && pn0.foot.inFooter &&
+    pn0.foot.totFs === '16px' && pn0.foot.totColor === 'rgb(255, 255, 255)',
+    JSON.stringify(pn0.foot));
   check('errors', 'plan-new без JS/console ошибок', drainErrors().length === 0);
   await goto(`${baseUrl}?state=plan`, 350);
-  let pnPlain = await evalJson(`({ dots: document.querySelectorAll('.plan-new-dot').length, tags: document.querySelectorAll('.plan-new-tag').length, deltas: document.querySelectorAll('.plan-delta').length, rows: document.querySelectorAll('.plan-row').length })`);
-  check('interactions', 'plan без точки: меток новых позиций нет, таблица как обычно (30 строк)',
-    pnPlain.dots === 0 && pnPlain.tags === 0 && pnPlain.deltas === 0 && pnPlain.rows === 30, JSON.stringify(pnPlain));
+  let pnPlain = await evalJson(`({ dots: document.querySelectorAll('.plan-new-dot').length, stars: document.querySelectorAll('.plan-row .kds-dl-star').length, deltas: document.querySelectorAll('.plan-delta').length, rows: document.querySelectorAll('.plan-row').length, footChanges: !!document.querySelector('.kds-footer__changes'), footTotal: (document.querySelector('.kds-footer__total') || {}).textContent || '' })`);
+  check('interactions', 'plan без точки: меток новых позиций нет, сводки в подвале нет, в подвале только «Всего блюд: 30», таблица как обычно (30 строк)',
+    pnPlain.dots === 0 && pnPlain.stars === 0 && pnPlain.deltas === 0 && pnPlain.rows === 30 && !pnPlain.footChanges && pnPlain.footTotal === 'Всего блюд: 30', JSON.stringify(pnPlain));
 
   // ── 4.6. Пустой план: без стрелок и подписи окна ──
   await goto(`${baseUrl}?state=plan-empty`, 450);
@@ -692,6 +763,11 @@ async function main() {
   await clickReal('.kds-rail__item[data-story-step="2"]');
   let storyStep = await evalJson(`(() => { const on = document.querySelector('.kds-rail__item.is-on'); return { title: on ? on.textContent.replace(/\\s+/g, ' ').trim() : '', idx: on ? on.getAttribute('data-story-step') : null }; })()`);
   check('interactions', 'story: выбор шага в рельсе переключает кадр и останавливает автопрогон', storyStep.idx === '2' && /Открыли «План»/.test(storyStep.title), JSON.stringify(storyStep));
+  await clickReal('.kds-rail__item[data-story-step="7"]');
+  let storyStep8 = await evalJson(`({ on: (document.querySelector('.kds-rail__item.is-on') || {}).textContent || '', footTotal: (document.querySelector('.kds-footer__total') || {}).textContent || '', footChanges: (document.querySelector('.kds-footer__changes') || {}).textContent || '', stars: document.querySelectorAll('.plan-row .kds-dl-star').length, deltas: document.querySelectorAll('.plan-delta').length })`);
+  check('interactions', 'story: шаг 8 «Открыли «План» снова» — в подвале «Всего блюд: 33», сводки отметок нет (1 звезда, 2 бейджа)',
+    /Открыли «План» снова/.test(storyStep8.on) && storyStep8.footTotal === 'Всего блюд: 33' && storyStep8.footChanges === '' &&
+    storyStep8.stars === 1 && storyStep8.deltas === 2, JSON.stringify(storyStep8));
   await goto(`${baseUrl}?state=story-hour`, 250);
   let storyHour = await evalJson(`({ steps: document.querySelectorAll('.kds-rail__item').length, on: (document.querySelector('.kds-rail__item.is-on') || {}).textContent || '', view: !!document.querySelector('.kds-view') })`);
   check('interactions', 'story-hour: отдельный прогон на том же рельсе (6 шагов, 11:59 → 12:00)', storyHour.view && storyHour.steps === 6 && /11:59/.test(storyHour.on), JSON.stringify(storyHour));
