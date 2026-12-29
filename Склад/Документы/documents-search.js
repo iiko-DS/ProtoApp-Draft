@@ -1225,11 +1225,10 @@
     var host = document.getElementById('docTabs');
     if (host && window.DocumentsTabsBar) window.DocumentsTabsBar.setActive(host, activeTab);
   }
-  function setTabLabel(id, text) {
-    var el = document.getElementById(id);
-    if (!el) return;
-    var label = el.querySelector('.ds-tab__label');
-    if (label) label.textContent = text; else el.textContent = text;
+  /* счётчик вкладки — элемент ДС Tabs (.ds-tab__counter) через molecules.documents.tabs-bar, а не текст в подписи */
+  function setTabCount(id, n) {
+    var host = document.getElementById('docTabs');
+    if (host && window.DocumentsTabsBar) window.DocumentsTabsBar.setCount(host, id, n);
   }
   function switchTab(tab) {
     if (runActive || activeTab === tab) return;
@@ -1306,8 +1305,8 @@
     /* кнопка проведения показывается только при отмеченных черновиках; при активных фильтрах-чипсах
        и N = 0 кнопки в полосе нет */
     if (btn) btn.hidden = !hasSel;
-    setTabLabel('tabActive', 'Активные (' + countVisibleFor(false) + ')');
-    setTabLabel('tabDeleted', 'Удалённые (' + countVisibleFor(true) + ')');
+    setTabCount('active', countVisibleFor(false));
+    setTabCount('deleted', countVisibleFor(true));
     var live = document.getElementById('searchStatus');
     if (live) live.textContent = normSearch(searchQuery).trim() ? ('Найдено документов: ' + rows.length) : '';
     updateTotals(rows);
@@ -3567,10 +3566,10 @@ function bindDialogs() {
     });
     var tabsHost = document.getElementById('docTabs');
     if (tabsHost && window.DocumentsTabsBar) window.DocumentsTabsBar.apply(tabsHost, {
-      profile: 'journal', counters: false, active: activeTab,
+      profile: 'journal', active: activeTab,
       items: [
-        { id: 'active', elId: 'tabActive', label: 'Активные (0)' },
-        { id: 'deleted', elId: 'tabDeleted', label: 'Удалённые (0)' }
+        { id: 'active', elId: 'tabActive', label: 'Активные' },
+        { id: 'deleted', elId: 'tabDeleted', label: 'Удалённые' }
       ]
     });
     var barHost = document.getElementById('tblBar');

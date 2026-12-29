@@ -1201,10 +1201,10 @@
     var host = document.getElementById('listTabs');
     if (!host || !window.DocumentsTabsBar) return;
     window.DocumentsTabsBar.apply(host, {
-      profile: 'journal', counters: false, active: view.listTab,
+      profile: 'journal', active: view.listTab,
       items: [
-        { id: 'active', elId: 'tabActive', label: 'Активные (' + LIST_ACTIVE.length + ')' },
-        { id: 'deleted', elId: 'tabDeleted', label: 'Удалённые (' + LIST_DELETED.length + ')' }
+        { id: 'active', elId: 'tabActive', label: 'Активные', count: LIST_ACTIVE.length },
+        { id: 'deleted', elId: 'tabDeleted', label: 'Удалённые', count: LIST_DELETED.length }
       ]
     });
   }
