@@ -1,5 +1,5 @@
 /* Документы · массовое проведение документов — поведение прототипа.
-   Состояния: ?state=plus|default|colfilter|progress|progressbar|summary|partrights|summary-many|empty|norights|postedonly|story
+   Состояния: ?state=plus|selected|default|colfilter|progress|progressbar|summary|partrights|summary-many|empty|norights|postedonly|story
    и панель ревью (событие dsreview:state); переключаются также параметром ?state=… */
 (function () {
   'use strict';
@@ -288,6 +288,13 @@
   function selectAllDocs() {
     visible().forEach(function (d) { if (checkable(d)) selectedIds[d._uid] = true; });
   }
+  /* отмеченные документы пачки проведения (экран «прогресс»): ровно те, кто реально уходит в проведение —
+     черновики с правом и без блокирующих проверок; в списке отмечено столько строк, сколько в снекбаре «Обработано N из M» */
+  function selectPostableDocs() {
+    visible().forEach(function (d) {
+      if (postCandidate(d) && !d.noright && !d.block) selectedIds[d._uid] = true;
+    });
+  }
   /* Shift-диапазон по видимому порядку строк таблицы: все доступные строки от anchor до target
      включительно становятся отмечены. Возвращает false, если опоры уже нет в текущей выдаче. */
   function selectRangeByUids(anchorUid, targetUid) {
@@ -395,6 +402,8 @@
     status: { title: 'Статус', cls: 'c-status', w: 120 },
     created: { title: 'Тип создания', cls: 'c-created', w: 140 },
     date: { title: 'Дата', cls: 'c-date', w: 140 },
+    /* «Доп. инфо» (спека 192819044, PB-8576): состав документа; всегда видна, не сортируется */
+    info: { title: 'Доп. инфо', cls: 'c-info', w: 200, sortable: false, adaptive: true },
     sup: { title: 'Поставщик', cls: 'c-sup', w: 152, adaptive: true },
     rec: { title: 'Получатель', cls: 'c-rec', w: 154, adaptive: true },
     from: { title: 'Со склада', cls: 'c-from', w: 150, adaptive: true },
@@ -418,24 +427,25 @@
   /* «Номер», «Тип документа» и «Статус» в настройках столбцов не редактируются: видны всегда (чекбокс
      отмечен и неактивен), без иконки перемещения (требование заказчика 17.12.2026).
      Перетаскивание колонок за шапку таблицы при этом доступно для всех колонок (заказчик 24.12.2026). */
-  var LOCKED_COLS = { num: true, type: true, status: true };
+  var LOCKED_COLS = { num: true, type: true, status: true, info: true };
   /* порядок колонок журнала: Номер первой (как было до 24.12.2026), дальше Тип документа · Статус,
-     затем прежний порядок типа: «Тип создания», Дата, поставщик/склад, суммы, концепция, ЭДО */
-  var GENERAL_KEYS = ['num', 'type', 'status', 'date', 'sup', 'rec', 'sum', 'conc', 'edo'];
+     затем прежний порядок типа: «Тип создания», Дата, «Доп. инфо» (спека 192819044 — встаёт сразу после
+     «Даты», см. placeInfoColumn), поставщик/склад, суммы, концепция, ЭДО */
+  var GENERAL_KEYS = ['num', 'type', 'status', 'date', 'info', 'sup', 'rec', 'sum', 'conc', 'edo'];
   var TYPE_KEYS = {
-    'Приходная накладная': ['num', 'type', 'status', 'created', 'date', 'sup', 'to', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
-    'Расходная накладная': ['num', 'type', 'status', 'created', 'date', 'from', 'rec', 'sumVat', 'vat', 'noVat', 'conc'],
-    'Возврат поставщику': ['num', 'type', 'status', 'date', 'from', 'rec', 'sum', 'conc'],
-    'Возврат от покупателя': ['num', 'type', 'status', 'date', 'sup', 'to', 'sum', 'conc'],
-    'Внутреннее перемещение': ['num', 'type', 'status', 'date', 'from', 'to', 'sum', 'conc'],
-    'Акт списания': ['num', 'type', 'status', 'created', 'date', 'from', 'account', 'sum', 'conc'],
-    'Акт приема услуг': ['num', 'type', 'status', 'created', 'date', 'sup', 'account', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
-    'Акт оказания услуг': ['num', 'type', 'status', 'created', 'date', 'rec', 'revenue', 'sumVat', 'vat', 'noVat', 'conc'],
-    'Акт приготовления': ['num', 'type', 'status', 'created', 'date', 'from', 'to', 'sum', 'conc'],
-    'Акт реализации': ['num', 'type', 'status', 'created', 'date', 'from', 'revenue', 'sumVat', 'discount', 'vat', 'noVat', 'cost', 'conc', 'cash', 'session'],
-    'Акт переработки': ['num', 'type', 'status', 'date', 'from', 'to', 'sum', 'conc'],
-    'Акт разбора': ['num', 'type', 'status', 'date', 'from', 'to', 'sum', 'conc'],
-    'Инвентаризация': ['num', 'type', 'status', 'date', 'from', 'to', 'surplus', 'shortage', 'diff', 'conc']
+    'Приходная накладная': ['num', 'type', 'status', 'created', 'date', 'info', 'sup', 'to', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
+    'Расходная накладная': ['num', 'type', 'status', 'created', 'date', 'info', 'from', 'rec', 'sumVat', 'vat', 'noVat', 'conc'],
+    'Возврат поставщику': ['num', 'type', 'status', 'date', 'info', 'from', 'rec', 'sum', 'conc'],
+    'Возврат от покупателя': ['num', 'type', 'status', 'date', 'info', 'sup', 'to', 'sum', 'conc'],
+    'Внутреннее перемещение': ['num', 'type', 'status', 'date', 'info', 'from', 'to', 'sum', 'conc'],
+    'Акт списания': ['num', 'type', 'status', 'created', 'date', 'info', 'from', 'account', 'sum', 'conc'],
+    'Акт приема услуг': ['num', 'type', 'status', 'created', 'date', 'info', 'sup', 'account', 'sumVat', 'vat', 'noVat', 'conc', 'edo'],
+    'Акт оказания услуг': ['num', 'type', 'status', 'created', 'date', 'info', 'rec', 'revenue', 'sumVat', 'vat', 'noVat', 'conc'],
+    'Акт приготовления': ['num', 'type', 'status', 'created', 'date', 'info', 'from', 'to', 'sum', 'conc'],
+    'Акт реализации': ['num', 'type', 'status', 'created', 'date', 'info', 'from', 'revenue', 'sumVat', 'discount', 'vat', 'noVat', 'cost', 'conc', 'cash', 'session'],
+    'Акт переработки': ['num', 'type', 'status', 'date', 'info', 'from', 'to', 'sum', 'conc'],
+    'Акт разбора': ['num', 'type', 'status', 'date', 'info', 'from', 'to', 'sum', 'conc'],
+    'Инвентаризация': ['num', 'type', 'status', 'date', 'info', 'from', 'to', 'surplus', 'shortage', 'diff', 'conc']
   };
   var TOTALS_BY_TYPE = {
     general: ['sum'],
@@ -454,7 +464,7 @@
     'Инвентаризация': ['surplus', 'shortage', 'diff']
   };
   var MONEY_KEYS = { sum: 1, sumVat: 1, vat: 1, noVat: 1, discount: 1, cost: 1, surplus: 1, shortage: 1, diff: 1, cash: 1, session: 1 };
-  var ADAPTIVE_COLS = { type: true, sup: true, rec: true, from: true, to: true, account: true, revenue: true };
+  var ADAPTIVE_COLS = { type: true, info: true, sup: true, rec: true, from: true, to: true, account: true, revenue: true };
   var templateCols = {};
   var currentTemplate = null;
   var cols = [];
@@ -469,12 +479,26 @@
       return { key: k, title: d.title, cls: d.cls, w: d.w, visible: true, sortable: d.sortable !== false, money: !!d.money };
     });
   }
+  /* «Доп. инфо» всегда видна и стоит сразу после «Даты»; если «Дата» скрыта — сразу после «Номера»
+     (спека 192819044): колонка не скрывается и не перетаскивается в другое место */
+  function placeInfoColumn(list) {
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].key === 'info') { idx = i; break; }
+    if (idx < 0) return list;
+    var info = list.splice(idx, 1)[0];
+    info.visible = true;
+    var at = -1;
+    for (var j = 0; j < list.length; j++) if (list[j].key === 'date' && list[j].visible) { at = j; break; }
+    if (at < 0) for (var k = 0; k < list.length; k++) if (list[k].key === 'num') { at = k; break; }
+    list.splice(at < 0 ? 0 : at + 1, 0, info);
+    return list;
+  }
   function ensureTemplate() {
     var key = activeTemplateKey();
     if (key === currentTemplate && cols.length) return;
     currentTemplate = key;
     if (!templateCols[key]) templateCols[key] = makeCols(templateKeys(key));
-    cols = templateCols[key];
+    cols = placeInfoColumn(templateCols[key]);
     if (sortState && !colByKey(sortState.key)) sortState = { key: 'date', dir: 'desc' };
   }
   var resizeState = null;
@@ -550,6 +574,20 @@
     if (v === null || v === undefined || v === '' || isNaN(v)) return '—';
     return fmt(Number(v));
   }
+  /* «Доп. инфо» (спека 192819044): состав документа — позиции через запятую в порядке позиций,
+     без повторов названий; пустой состав — «—» */
+  function infoItems(d) {
+    var out = [];
+    (d && d.items || []).forEach(function (v) {
+      var s = String(v == null ? '' : v).trim();
+      if (s && out.indexOf(s) === -1) out.push(s);
+    });
+    return out;
+  }
+  function infoText(d) {
+    var list = infoItems(d);
+    return list.length ? list.join(', ') : '—';
+  }
   function cellValue(d, key) {
     if (key === 'num') return d.n;
     if (key === 'created') return d.auto || 'Р';
@@ -561,6 +599,7 @@
     if (key === 'revenue') return d.rev || '—';
     if (key === 'conc') return d.conc;
     if (key === 'date') return d.d;
+    if (key === 'info') return infoText(d);
     if (key === 'sum') return d.s ? fmt(d.s) : '—';
     if (key === 'sumVat') return moneyText(d.s);
     if (key === 'vat') return moneyText(d.vat);
@@ -727,6 +766,36 @@
     var top = below ? r.bottom + gap : r.top - gap - hr.height;
     var left = Math.max(8, Math.min(window.innerWidth - hr.width - 8, Math.round(cx - hr.width / 2)));
     /* подсказка ниже чекбокса — хвостик сверху (--up); выше — хвостик снизу (--down) */
+    h.classList.toggle('ds-hint-container--up', below);
+    h.classList.toggle('ds-hint-container--down', !below);
+    h._arrow.classList.toggle('ds-hint-container__arrow--up', below);
+    h._arrow.classList.toggle('ds-hint-container__arrow--down', !below);
+    if (below) { if (h.firstChild !== h._arrow) h.insertBefore(h._arrow, h.firstChild); }
+    else if (h.lastChild !== h._arrow) h.appendChild(h._arrow);
+    h.style.left = Math.round(left) + 'px';
+    h.style.top = Math.round(top) + 'px';
+    var shift = Math.round(cx - (left + hr.width / 2));
+    var maxShift = Math.max(0, Math.round(hr.width / 2 - 8));
+    shift = Math.max(-maxShift, Math.min(maxShift, shift));
+    h._arrow.style.transform = shift ? 'translateX(' + shift + 'px)' : '';
+  }
+
+  /* подсказка у обрезанной ячейки «Доп. инфо»: полный состав (только если текст не влез) */
+  function showInfoHint(cell) {
+    var span = cell.querySelector('.ds-text-ui__list-item');
+    if (!span || span.scrollWidth <= span.clientWidth + 1) return;
+    var text = cell.getAttribute('data-info-full') || '';
+    if (!text) return;
+    var h = ensureCheckHint();
+    h._text.textContent = text;
+    h.hidden = false;
+    var r = span.getBoundingClientRect();
+    var hr = h.getBoundingClientRect();
+    var cx = r.left + r.width / 2;
+    var gap = 8;
+    var below = r.bottom + gap + hr.height <= window.innerHeight - 8;
+    var top = below ? r.bottom + gap : r.top - gap - hr.height;
+    var left = Math.max(8, Math.min(window.innerWidth - hr.width - 8, Math.round(cx - hr.width / 2)));
     h.classList.toggle('ds-hint-container--up', below);
     h.classList.toggle('ds-hint-container--down', !below);
     h._arrow.classList.toggle('ds-hint-container__arrow--up', below);
@@ -1034,6 +1103,11 @@ function buildFilterRow() {
           td.appendChild(ebox);
         } else {
           td = tableCell(col.cls, cellValue(d, col.key), col.key === 'num', col.key === 'num' && !!d.cmt);
+          if (col.key === 'info') {
+            /* состав одной строкой с обрезкой; полный состав — в подсказке Hint при наведении */
+            td.classList.add('mp-info-cell');
+            td.setAttribute('data-info-full', infoText(d));
+          }
         }
         td.setAttribute('data-col', col.key);
         colWidthStyle(td, col, grow);
@@ -1870,8 +1944,11 @@ function buildFilterRow() {
       var d = batch[processed];
       processed++;
       if (d && d.failRun) {
-        /* документ уже проведён другим пользователем — не проводится повторно и в поп-апе не показывается (критерий 16) */
+        /* документ уже проведён другим пользователем — повторно не проводится, в поп-апе не показывается
+           (критерий 16); в списке и в сводке отражается как проведённый (постановка п.8) */
+        d.st = 'posted';
         skipped.push(d);
+        posted++;
       } else if (d && d.failError) {
         failed.push({ d: d, why: FAIL_ERROR_WHY });
       } else if (d) {
@@ -1899,7 +1976,8 @@ function buildFilterRow() {
     /* после прогона выбор пустой: непроведённые повторно не отмечаются (заказчик 21.12.2026) */
     clearSelection();
     render();
-    var posted = batch.length - failed.length - skipped.length;
+    /* уже проведённые другим пользователем (skipped) отражаются как проведённые — входят в «Проведено» */
+    var posted = batch.length - failed.length;
     var notDone = batchCannot.length + failed.length;
     /* итоговая сводка — molecules.documents.alert-dialog (профиль result): описание и слот content */
     var sumHostEl = summaryHost();
@@ -1929,10 +2007,12 @@ function buildFilterRow() {
       }
       setTimeout(syncSummaryScroll, 60);
     }
-    /* на странице с полосой снекбар не используется: полоса доходит до 100 % и уходит */
+    /* на странице с полосой снекбар не используется: полоса доходит до 100 % и уходит.
+       В демо-экранах итога (сводка, часть без права, 50 непроведённых) снекбар не показываем —
+       итог уже в поп-апе (заказчик 29.12.2026: «Снекбар на 3, 4, 5 экранах убрать нужно») */
     if (runProgressMode && setRunProgress(batch.length, batch.length, posted)) {
       setTimeout(hideRunProgress, 900);
-    } else {
+    } else if (persist !== false) {
       showSnackResult((posted === 1 ? 'Проведён 1 документ' : 'Проведено ' + posted + ' ' + plural(posted, ['документ', 'документа', 'документов']))
         + (notDone ? ', не проведено ' + notDone : ''), persist, undefined, notDone ? 'warning' : 'success');
     }
@@ -2057,6 +2137,10 @@ function buildFilterRow() {
     }
   }
 
+  /* экран «Список документов — выбраны черновики»: те же 9 черновиков пачки проведения, что и на экране
+     «прогресс» (510007, 510061, 510055, 510265, 510259, 510044, 510206, 510154, 510004) — «Выбрано: 9»,
+     кнопка «Провести», проведение ещё не запущено; экран 3 — продолжение экрана 2 */
+  function selectSomeDocs() { selectPostableDocs(); }
   /* «нет права ни на один из выбранных»: отмечен черновик, на тип которого права нет (510271) */
   function selectNoRightDocs() {
     docs.forEach(function (d) { if (checkable(d) && !d.deleted && d.st === 'draft' && d.noright) selectedIds[d._uid] = true; });
@@ -2130,9 +2214,11 @@ function buildFilterRow() {
     /* экран 7 «нет документов для проведения под фильтром»: показываем проведённые — фильтр «Статус: Проведён» */
     if (id === 'empty') filter.status = ['posted'];
     clearSelection();
-    /* демо-состояния прогона, сводки и «без права» показывают пачку из всех документов списка:
-       для них отмечаем все строки программно (обычный список открывается без отметок) */
-    if (id === 'progress' || id === 'progressbar' || id === 'summary') selectAllDocs();
+    /* экраны «прогресс» и «итог» продолжают экран 2: одна и та же пачка — 9 черновиков, которые реально
+       уходят в проведение (при выборе всех 27 в пачку всё равно попадают только они) */
+    if (id === 'progress' || id === 'progressbar' || id === 'summary') selectPostableDocs();
+    /* «выбраны черновики»: 9 отмеченных черновиков — «Выбрано: 9», кнопка «Провести», проведение не запущено */
+    if (id === 'selected') selectSomeDocs();
     /* «нет права проведения»: отмечен документ, на тип которого права нет (510271) — кнопка недоступна, подсказка «Нет права для проведения» */
     if (id === 'norights') selectNoRightDocs();
     /* «выбраны только проведённые»: кнопка «Провести» неактивна — проводить нечего (критерий 18) */
@@ -2162,14 +2248,21 @@ function buildFilterRow() {
       runActive = true;
       lockRunUi();
       var shown = Math.max(1, Math.round(willPost.length * 0.44));
-      willPost.slice(0, shown).forEach(function (d) { d.st = 'posted'; });
+      var done = 0;
+      willPost.slice(0, shown).forEach(function (d) {
+        /* документ с ошибкой при проведении остаётся черновиком — на экране «итог» он в «Не проведено» */
+        if (d.failError) return;
+        d.st = 'posted';
+        done++;
+      });
       render();
-      showSnackLoading(shown, willPost.length, shown);
+      showSnackLoading(shown, willPost.length, done);
     } else if (id === 'summary' && selectedCount()) {
       prepareRun();
       var failed = [], skipped = [];
       willPost.forEach(function (d) {
-        if (d.failRun) skipped.push(d);
+        /* уже проведён другим пользователем — в поп-апе не показывается, в списке отражается как проведённый */
+        if (d.failRun) { d.st = 'posted'; skipped.push(d); }
         else if (d.failError) failed.push({ d: d, why: FAIL_ERROR_WHY });
         else d.st = 'posted';
       });
@@ -2537,8 +2630,8 @@ function openStateFilterMenu(id) {
       steps: [
         { ms: 2400, cue: 'Документы: в списке любые типы и статусы',
           run: function () { storyReset(); } },
-        { ms: 3000, cue: 'Отметить все документы чекбоксом шапки — «Выбрано: 27», кнопка «Провести»',
-          run: function () { storySelectAll(); } },
+        { ms: 3000, cue: 'Отметить черновики чекбоксами — «Выбрано: 9», кнопка «Провести»',
+          run: function () { storySelectSome(); } },
         { ms: 3600, cue: 'Запуск проведения сразу по кнопке «Провести» — прогресс по документам',
           run: function (instant) { if (instant) { storyProgress(); return; } storyClick('#btnPost'); } },
         { ms: 3600, cue: 'Итог прогона: что проведено, что нет и почему',
@@ -2559,8 +2652,8 @@ function openStateFilterMenu(id) {
           run: function () { storyQuickFilter('status', 'posted'); } },
         { ms: 2800, cue: 'Без права проведения кнопка недоступна',
           run: function () { applyState('norights', true); } },
-        { ms: 3400, cue: 'Выбор нескольких документов: 5 и кнопка «Провести»',
-          run: function () { storySelectSome(); } }
+        { ms: 3400, cue: 'Чекбокс шапки «Выбрать все» — «Выбрано: 27»: в проведение идут только черновики без ЭДО и блокирующих проверок',
+          run: function () { storySelectAll(); } }
       ]
     },
     'story-search': {
@@ -2666,13 +2759,13 @@ function storyCombined() {
   function storySearchReset() { storyCancelRun(); applyState('colfilter', true); }
   /* конечное состояние реального прогона — та же сводка «Проведено 7, не проведено 5» */
   function storySummary() { storyCancelRun(); applyState('summary', true); }
-  /* отметить все документы списка — как клик по чекбоксу в шапке (сценарии 2 и 9) */
-  function storySelectAll() { clearSelection(); selectAllDocs(); render(); }
-  /* выбор нескольких документов: 5 черновиков — в шапке «минус», «Выбрано: 5», кнопка «Провести» */
+  /* отметить все документы списка — как клик по чекбоксу в шапке: «Выбрано: 27» */
+  function storySelectAll() { storyReset(); clearSelection(); selectAllDocs(); render(); }
+  /* выбор нескольких документов: 9 черновиков пачки проведения — в шапке «минус», «Выбрано: 9», кнопка «Провести» */
   function storySelectSome() {
     storyReset();
     clearSelection();
-    [0, 16, 19, 24, 25].forEach(function (uid) { selectedIds[uid] = true; });
+    selectPostableDocs();
     render();
   }
   /* кадр хода проведения: снекбар «Проведение документов · Обработано N из 9 · проведено K · P %» */
@@ -3193,21 +3286,87 @@ function storyCombined() {
       }
     };
   }
+  /* DS Hint с текстом у произвольного якоря (ячейка «Доп. инфо», пометка отклонения цены) */
+  function cdHintAt(box, text) {
+    if (!text) return;
+    var h = ensureCheckHint();
+    h._text.textContent = text;
+    h._text.style.whiteSpace = 'pre-line';
+    h.hidden = false;
+    var r = box.getBoundingClientRect();
+    var hr = h.getBoundingClientRect();
+    var cx = r.left + r.width / 2;
+    var gap = 8;
+    var below = r.bottom + gap + hr.height <= window.innerHeight - 8;
+    var top = below ? r.bottom + gap : r.top - gap - hr.height;
+    var left = Math.max(8, Math.min(window.innerWidth - hr.width - 8, Math.round(cx - hr.width / 2)));
+    h.classList.toggle('ds-hint-container--up', below);
+    h.classList.toggle('ds-hint-container--down', !below);
+    h._arrow.classList.toggle('ds-hint-container__arrow--up', below);
+    h._arrow.classList.toggle('ds-hint-container__arrow--down', !below);
+    if (below) { if (h.firstChild !== h._arrow) h.insertBefore(h._arrow, h.firstChild); }
+    else if (h.lastChild !== h._arrow) h.appendChild(h._arrow);
+    h.style.left = Math.round(left) + 'px';
+    h.style.top = Math.round(top) + 'px';
+    var shift = Math.round(cx - (left + hr.width / 2));
+    var maxShift = Math.max(0, Math.round(hr.width / 2 - 8));
+    shift = Math.max(-maxShift, Math.min(maxShift, shift));
+    h._arrow.style.transform = shift ? 'translateX(' + shift + 'px)' : '';
+  }
   /* DS Hint недоступного чекбокса: наведение на неактивный чекбокс в колонке выбора (шапка и строки).
      При прокрутке подсказка прячется и не всплывает заново под неподвижным курсором, пока мышь не сдвинут */
   document.addEventListener('mouseover', function (e) {
     if (Date.now() - hintScrollAt < 250) return;
     var lab = e.target && e.target.closest ? e.target.closest('.c-check .ds-checkbox--disabled') : null;
     if (lab) { showCheckHint(lab); return; }
+    var mk = e.target && e.target.closest ? e.target.closest('.mp-hl') : null;
+    if (mk) { cdHintAt(mk, mk.getAttribute('data-tip') || ''); return; }
+    var ic = e.target && e.target.closest ? e.target.closest('.mp-info-cell') : null;
+    if (ic) { showInfoHint(ic); return; }
     hideCheckHint();
   });
   document.addEventListener('mouseout', function (e) {
     var lab = e.target && e.target.closest ? e.target.closest('.c-check .ds-checkbox--disabled') : null;
-    if (!lab) return;
-    if (e.relatedTarget && lab.contains(e.relatedTarget)) return;
-    hideCheckHint();
+    if (lab) { if (e.relatedTarget && lab.contains(e.relatedTarget)) return; hideCheckHint(); return; }
+    var mk = e.target && e.target.closest ? e.target.closest('.mp-hl') : null;
+    if (mk) { if (e.relatedTarget && mk.contains(e.relatedTarget)) return; hideCheckHint(); return; }
+    var ic = e.target && e.target.closest ? e.target.closest('.mp-info-cell') : null;
+    if (ic && !(e.relatedTarget && ic.contains(e.relatedTarget))) hideCheckHint();
   });
   window.addEventListener('scroll', function () { hintScrollAt = Date.now(); hideCheckHint(); }, true);
+  /* клик / Enter по статусу отклонения у названия — к ячейке «Цена»: таблица прокручивается к ней
+     и ячейка открывается на правку (ветка подсветки цены, заказчик 28.12.2026: «реально кажется удобно») */
+  function cdGoToPriceEdit(uid) {
+    if (!cdGoodsEditable()) return;
+    var mark = document.querySelector('#gtBody .mp-hl.ds-status[data-mark-id="' + uid + '"]');
+    var row = mark && mark.closest ? mark.closest('.ds-table-content-row') : null;
+    var td = row ? row.querySelector('.c-gprice') : null;
+    if (!td) return;
+    var sc = document.getElementById('goodsTbl');
+    if (sc) {
+      var sr = sc.getBoundingClientRect();
+      var tr = td.getBoundingClientRect();
+      var shift = (tr.left - sr.left) + tr.width / 2 - sr.width / 2;
+      sc.scrollLeft = Math.max(0, Math.round(sc.scrollLeft + shift));
+    }
+    hideCheckHint();
+    td.click();
+  }
+  document.addEventListener('click', function (e) {
+    var mk = e.target && e.target.closest ? e.target.closest('#gtBody .mp-hl.ds-status') : null;
+    if (!mk) return;
+    var uid = mk.getAttribute('data-mark-id');
+    if (!uid) return;
+    cdGoToPriceEdit(uid);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var mk = e.target && e.target.closest ? e.target.closest('#gtBody .mp-hl.ds-status') : null;
+    if (!mk) return;
+    e.preventDefault();
+    var uid = mk.getAttribute('data-mark-id');
+    if (uid) cdGoToPriceEdit(uid);
+  });
   window.addEventListener('resize', hideCheckHint);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideCheckHint(); });
 
@@ -3246,13 +3405,15 @@ function storyCombined() {
     opiu: false, canPostings: true, canDeletePostings: true,
     deletedPost: {}, pendingPost: null,
     model: null, selected: {}, dialogOpen: false,
-    prices: 'base', pendingShip: null, shipFrom: null
+    prices: 'base', pendingShip: null, shipFrom: null,
+    prodKinds: [], onlyDev: false, priceLink: false
   };
   var CD_STATES = {
     doc: 1, 'doc-posted': 1, 'doc-deleted': 1, docrn: 1, docact: 1, docmenu: 1,
     postings: 1, delconfirm: 1, afterdelete: 1, nodel: 1, opiu: 1, 'postings-empty': 1,
     'doc-del': 1, 'doc-del-confirm': 1, 'doc-del-readonly': 1,
     'ship-menu': 1, 'ship-confirm': 1, 'ship-confirm-price': 1, 'ship-after': 1,
+    item: 1, movement: 1, 'doc-fill-panel': 1, 'doc-fill-link': 1, 'doc-post-warn': 1,
     'doc-ship': 1, 'doc-ship-cost': 1, 'doc-ship-last': 1, 'doc-ship-readonly': 1
   };
   var JOURNAL_PART_IDS = ['docHeader', 'docTabs', 'tblBar', 'runProgress', 'tbl', 'tblFooter', 'tfRow'];
@@ -3300,6 +3461,17 @@ function storyCombined() {
   function cdItemCode(name, i) {
     return '2' + ('000' + ((i + 1) * 113 + String(name).length) % 1000).slice(-3) + '-' + ('00' + (String(name).length % 90 + 10)).slice(-2);
   }
+  /* демо прайс-листа поставщика для сверки цены (PB-8307): детерминированно по названию позиции —
+     у части позиций цены в прайс-листе нет (иконка «i»), у части цена вне допуска 5 % */
+  var CD_PL_TOL = 5;
+  function cdPlOf(name, price) {
+    var h = 0;
+    var s = String(name || '');
+    for (var i = 0; i < s.length; i++) h = (h * 37 + s.charCodeAt(i)) % 100003;
+    if (h % 6 === 0) return null;
+    var pct = (h % 13) - 4;
+    return Math.round((price || 0) / (1 + pct / 100) * 100) / 100;
+  }
 
   /* Вид номенклатуры для позиции по названию (в списке документов позиции — просто названия):
      «гп» / «п/ф» / «полуфабрикат» — полуфабрикат, остальное — товар (иконки вида — как в админке
@@ -3319,7 +3491,7 @@ function storyCombined() {
     var each = n ? cdRound2(total / n) : 0;
     var products = items.map(function (name, i) {
       var sum = (i === n - 1) ? cdRound2(total - each * (n - 1)) : each;
-      return { uid: i, name: name, kind: cdKindOfName(name), code: cdItemCode(name, i), qty: 1, unit: 'шт', price: sum, sum: sum, basePrice: sum };
+      return { uid: i, name: name, kind: cdKindOfName(name), code: cdItemCode(name, i), qty: 1, unit: 'шт', price: sum, sum: sum, basePrice: sum, pl: cdPlOf(name, sum), tol: CD_PL_TOL };
     });
     var profile = REQ_PROFILE[d.t] || 'purchase-invoice';
     var wh = (d.to && d.to !== '—') ? d.to : ((d.from && d.from !== '—') ? d.from : 'Склад Авроры_211');
@@ -3379,13 +3551,43 @@ function storyCombined() {
     var host = document.getElementById('cardHeader');
     if (!host || !window.DocumentsHeaderContent) return;
     var title = d.t + ' № ' + d.n + ' от ' + cdShortDate(d.d) + (d.deleted ? ' — удалён' : '');
+    var posted = d.st === 'posted';
+    var approval = d.st === 'approval';
+    /* кнопки шапки — по большинству прототипов раздела («Расходная накладная»: заполнение цен, подсветка
+       цены, массовое удаление): «Сохранить» — нейтральная контурная, «Провести» — акцентная (синяя);
+       правило draft-standard ДС красит «Провести» в положительный зелёный — так остался только срез
+       из «Счетов и проводок» (заказчик 28.12.2026: «идти по тому, чего больше») */
+    /* «Провести» недоступна без продуктов и без цен (спека 129648958, ветка заполнения цен:
+       «сохранить черновиком можно, провести — нельзя») — причина в подсказке кнопки */
+    var postBlock = '';
+    if (!posted && !approval) {
+      var prods = (cdView.model && cdView.model.products) || [];
+      if (!prods.length) postBlock = 'Нельзя провести: не добавлены продукты';
+      else if (prods.some(function (pr) { return pr.price === null || pr.price === undefined || pr.price === ''; })) postBlock = 'Нельзя провести: не заполнены цены';
+    }
     window.DocumentsHeaderContent.apply(host, {
-      mode: 'view',
+      mode: (posted || approval) ? 'view' : 'edit',
       type: REQ_PROFILE[d.t] ? (d.t === 'Инвентаризация' ? 'internal-transfer' : cdHeaderType(d.t)) : 'purchase-invoice',
-      status: d.st === 'posted' ? 'posted' : 'draft',
+      status: (posted || approval) ? 'posted' : 'draft',
       number: d.n, title: title,
-      postings: !!cdView.canPostings && d.st === 'posted' && !d.deleted
+      disabledActions: postBlock ? ['post'] : undefined,
+      actionOverrides: {
+        save: { label: 'Сохранить', style: 'neutral-outlined', domId: 'btnCardSave', primary: false },
+        post: { label: 'Провести', style: 'accent-filled', domId: 'btnCardPost', primary: true }
+      },
+      postings: !!cdView.canPostings && posted && !d.deleted
     });
+    var postBtn = document.getElementById('btnCardPost');
+    if (postBtn) postBtn.setAttribute('title', postBlock || 'Провести');
+    if (approval) {
+      /* статус «На согласовании» (спека 192811002): в правилах шапки его нет — подменяем подпись и тон */
+      var stEl = host.querySelector('.hc__status');
+      if (stEl) {
+        stEl.className = 'ds-status ds-status--neutral ds-status--filled hc__status';
+        var stLbl = stEl.querySelector('.ds-status__label');
+        if (stLbl) stLbl.textContent = 'На согласовании';
+      }
+    }
     if (cdIsShipDoc(d)) cdAddShipButton();
   }
   function cdHeaderType(type) {
@@ -3484,13 +3686,36 @@ function storyCombined() {
     { key: 'cost',      title: 'Себестоимость ед.',      cls: 'c-gcost',     num: true, money: true },
     { key: 'costTotal', title: 'Сумма себестоимости',    cls: 'c-gcosttotal', num: true, money: true }
   ];
-  /* порядок колонок таблицы «Продукты» — перетаскиванием за шапку: переставлять можно любую колонку */
+  /* порядок колонок таблицы «Продукты» — перетаскиванием за шапку: переставлять можно любую колонку;
+     скрытые в «Столбцах» колонки (шестерёнка в шапке) не рисуются ни в шапке, ни в строках */
   var cdGoodsOrder = GOODS_COLS.map(function (c) { return c.key; });
+  var cdGoodsHidden = {};
   function cdGoodsOrdered() {
     var out = [];
-    cdGoodsOrder.forEach(function (k) { GOODS_COLS.forEach(function (c) { if (c.key === k) out.push(c); }); });
-    GOODS_COLS.forEach(function (c) { if (out.indexOf(c) === -1) out.push(c); });
+    cdGoodsOrder.forEach(function (k) { GOODS_COLS.forEach(function (c) { if (c.key === k && !cdGoodsHidden[k]) out.push(c); }); });
+    GOODS_COLS.forEach(function (c) { if (out.indexOf(c) === -1 && !cdGoodsHidden[c.key]) out.push(c); });
     return out;
+  }
+  var goodsColsMenuOpen = false;
+  function cdOpenGoodsColsMenu(anchor) {
+    var h = document.getElementById('goodsColsMenu');
+    if (!h || !window.Menu || !anchor) return;
+    if (window.Menu.isOpen(h)) { window.Menu.close(h, 'toggle'); return; }
+    var defOrder = GOODS_COLS.map(function (c) { return c.key; });
+    window.Menu.open(h, anchor, {
+      ariaLabel: 'Настройки столбцов', title: 'Столбцы', align: 'end', width: '240px', zIndex: 420,
+      checkable: true, reorderable: true, closeOnSelect: false, requireOne: true,
+      footer: { reset: 'Сбросить', apply: 'Применить', resetStyle: 'neutral-text', applyStyle: 'accent-filled' },
+      closeOnReset: false, closeOnApply: true,
+      labels: { drag: 'Перетащить столбец', dragItem: 'Перетащить столбец «{label}»' },
+      defaults: { order: cdGoodsOrder.slice(), value: cdGoodsOrder.slice() },
+      items: cdGoodsOrder.map(function (k) {
+        var c = null;
+        GOODS_COLS.forEach(function (x) { if (x.key === k) c = x; });
+        return c ? { key: c.key, label: c.title, checked: !cdGoodsHidden[c.key] } : null;
+      }).filter(function (x) { return !!x; })
+    });
+    goodsColsMenuOpen = true;
   }
   var cdGoodsSort = { key: null, dir: 'asc' };
   function cdToggleGoodsSort(key) {
@@ -3503,10 +3728,12 @@ function storyCombined() {
   /* строка «Продуктов»: поля документа + производные колонки демки (ставка НДС 20 %, суммы без НДС и НДС) */
   function cdGoodsRow(p, i) {
     var qty = Number(p.qty) || 0;
-    var price = Number(p.price) || 0;
-    var total = p.sum === undefined || p.sum === null ? Math.round(price * qty * 100) / 100 : Number(p.sum);
+    /* у добавленной позиции цена может быть не заполнена (null): тогда цена и суммы — «—» */
+    var noPrice = p.price === null || p.price === undefined;
+    var price = noPrice ? null : (Number(p.price) || 0);
+    var total = noPrice ? null : (p.sum === undefined || p.sum === null ? Math.round(price * qty * 100) / 100 : Number(p.sum));
     var vat = p.vat === undefined || p.vat === null ? 20 : Number(p.vat);
-    var vatSum = Math.round(total * vat / (100 + vat) * 100) / 100;
+    var vatSum = total === null ? null : Math.round(total * vat / (100 + vat) * 100) / 100;
     var out = {};
     for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) out[k] = p[k];
     out.num = i + 1;
@@ -3518,7 +3745,7 @@ function storyCombined() {
     out.wh = p.wh || (cdView.model && cdView.model.values && cdView.model.values.warehouse) || '—';
     out.price = price;
     out.vat = vat;
-    out.net = Math.round((total - vatSum) * 100) / 100;
+    out.net = total === null ? null : Math.round((total - vatSum) * 100) / 100;
     out.vatSum = vatSum;
     out.total = total;
     out.ratio = p.ratio === undefined ? 1 : p.ratio;
@@ -3526,12 +3753,91 @@ function storyCombined() {
     out.costTotal = p.cost === undefined || p.cost === null ? null : Math.round(p.cost * qty * out.basePack * 100) / 100;
     return out;
   }
+  /* ── PB-8307: сверка цены с прайс-листом (как в прототипе подсветки цены) ────
+     отклонение больше допуска — Status ДС Filled (Warning) «+6,7 %» у названия; позиции нет
+     в прайс-листе — иконка «i»; у проведённого документа и без прайс-листа индикаций нет */
+  function cdHasPriceList(m) {
+    var list = (m && m.products) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].pl != null) return true;
+    return false;
+  }
+  function cdDev(r, hasPl, editable) {
+    if (!editable || !hasPl) return null;
+    if (r.pl == null) return { kind: 'absent' };
+    if (r.price == null || r.price === '' || !isFinite(r.price)) return { kind: 'empty' };
+    var tol = r.tol == null ? CD_PL_TOL : r.tol;
+    var diff = cdRound2(r.price - r.pl);
+    var pct = r.pl ? diff / r.pl * 100 : 0;
+    var bad = Math.abs(pct) > tol + 1e-9;
+    return { kind: 'ok', pl: r.pl, tol: tol, diff: diff, pct: pct, bad: bad };
+  }
+  function cdGoodsEditable() {
+    return cdCardEditable(cdDocByUid(cdView.uid));
+  }
+  function cdBadCount(m) {
+    if (!cdGoodsEditable() || !cdHasPriceList(m)) return 0;
+    var n = 0;
+    (m.products || []).forEach(function (p, i) {
+      var d = cdDev(cdGoodsRow(p, i), true, true);
+      if (d && d.kind === 'ok' && d.bad) n++;
+    });
+    return n;
+  }
+  function cdFmtPct(v) {
+    var ps = v > 0 ? '+' : '';
+    return ps + Number(v).toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %';
+  }
+  function cdDevTip(p, d) {
+    if (d.kind === 'absent') {
+      return ['Позиции нет в прайс-листе поставщика', 'Цена в накладной: ' + cdMoney(p.price),
+        'Отклонение цены по этой позиции не проверяется.'].join('\n');
+    }
+    var tolRub = cdRound2(d.pl * d.tol / 100);
+    var sign = d.diff > 0 ? '+' : '';
+    return ['Цена по прайс-листу: ' + cdMoney(d.pl), 'Допуск: ' + d.tol + ' % (±' + cdMoney(tolRub) + ')',
+      'Отклонение: ' + cdFmtPct(d.pct) + ' (' + sign + cdMoney(d.diff) + ')'].join('\n');
+  }
+  /* пометка у названия: отклонение — Status ДС Filled (Warning) «+6,7 %», позиции нет в прайс-листе —
+     иконка «i» Button icon ДС (S, Neutral, Text) без фона; подсказка — в data-tip */
+  function cdMarkEl(p, d) {
+    var tip = cdDevTip(p, d);
+    if (d.kind === 'absent') {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mp-hl ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text';
+      b.setAttribute('data-mark-id', String(p.uid));
+      b.setAttribute('data-tip', tip);
+      b.setAttribute('aria-label', 'Позиции нет в прайс-листе поставщика — подробнее');
+      b.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x">' +
+        '<span class="material-icons" aria-hidden="true">info</span></span></span>';
+      return b;
+    }
+    var s = el('span', 'mp-hl ds-status ds-status--filled ds-status--warning');
+    s.setAttribute('data-mark-id', String(p.uid));
+    s.setAttribute('data-tip', tip);
+    s.setAttribute('role', 'button');
+    s.setAttribute('tabindex', '0');
+    s.setAttribute('title', 'Перейти к цене позиции');
+    s.setAttribute('aria-label', 'Отклонение ' + cdFmtPct(d.pct) + ' — подробнее');
+    s.appendChild(el('span', 'ds-status__label', cdFmtPct(d.pct)));
+    return s;
+  }
   function cdGoodsRows(m) {
     var q = normSearch(cdView.query).trim();
+    var kinds = cdView.prodKinds || [];
     var rows = (m.products || []).map(function (p, i) { return cdGoodsRow(p, i); }).filter(function (p) {
+      if (kinds.length && kinds.indexOf(p.kind || 'product') === -1) return false;
       if (!q) return true;
       return normSearch(p.name + ' ' + p.code).indexOf(q) !== -1;
     });
+    if (cdView.onlyDev) {
+      var editable = cdGoodsEditable();
+      var hasPl = cdHasPriceList(m);
+      rows = rows.filter(function (r) {
+        var d = cdDev(r, hasPl, editable);
+        return !!(d && d.kind === 'ok' && d.bad);
+      });
+    }
     if (cdGoodsSort.key) {
       var col = null;
       GOODS_COLS.forEach(function (c) { if (c.key === cdGoodsSort.key) col = c; });
@@ -3553,7 +3859,9 @@ function storyCombined() {
     head.innerHTML = '';
     cdGoodsOrdered().forEach(function (col) {
       var on = cdGoodsSort.key === col.key;
-      var sortable = col.sortable !== false;
+      /* вариант «ссылка в шапке»: ячейка «Цена» с ссылкой не сортируется — иначе кнопка внутри кнопки */
+      var makeLink = col.key === 'price' && cdView.priceLink && cdGoodsEditable() && ((cdView.model && cdView.model.products) || []).length > 0;
+      var sortable = col.sortable !== false && !makeLink;
       var th = el('div', 'ds-table-header-cell' + (sortable ? ' th-sort' : '') + ' ' + col.cls + (col.num ? ' is-num' : ''));
       th.setAttribute('data-col', col.key);
       if (sortable) {
@@ -3561,7 +3869,7 @@ function storyCombined() {
         th.setAttribute('tabindex', '0');
         th.setAttribute('aria-label', 'Сортировать по столбцу «' + col.title + '»');
       }
-      if (on) th.setAttribute('aria-sort', cdGoodsSort.dir === 'asc' ? 'ascending' : 'descending');
+      if (on && sortable) th.setAttribute('aria-sort', cdGoodsSort.dir === 'asc' ? 'ascending' : 'descending');
       var ec = el('div', 'ds-element-cell ds-element-cell--text-ui');
       var ui = el('div', 'ds-text-ui');
       var content = el('div', 'ds-text-ui__content');
@@ -3584,9 +3892,43 @@ function storyCombined() {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cdToggleGoodsSort(col.key); }
         });
       }
+      /* вариант «ссылка в шапке» (ветка заполнения цен): «Заполнить цены» в колонке «Цена фасовки с НДС» */
+      if (makeLink) {
+        th.classList.add('th-link');
+        var lk = el('span', 'mp-th-link', 'Заполнить цены');
+        lk.id = 'linkChangePrice';
+        lk.setAttribute('role', 'button');
+        lk.setAttribute('tabindex', '0');
+        lk.setAttribute('aria-haspopup', 'dialog');
+        lk.setAttribute('aria-expanded', cdFillAnyOpen() ? 'true' : 'false');
+        lk.setAttribute('aria-label', 'Заполнить цены');
+        lk.setAttribute('title', 'Заполнить цены в колонке «Цена»');
+        lk.addEventListener('click', function (e) { e.stopPropagation(); cdOpenPriceFill(); });
+        lk.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); cdOpenPriceFill(); }
+        });
+        th.appendChild(lk);
+      }
       head.appendChild(th);
     });
-    head.appendChild(el('div', 'ds-table-header-cell c-actions'));
+    /* шестерёнка «Столбцы» — слот иконки 20 px в последней ячейке шапки, как в журнале */
+    var act = el('div', 'ds-table-header-cell c-actions');
+    var gear = el('span', 'ds-icon-size ds-icon-size--5x ds-icon-size--state mp-colsettings');
+    gear.id = 'btnGoodsColSettings';
+    gear.setAttribute('role', 'button');
+    gear.setAttribute('tabindex', '0');
+    gear.setAttribute('aria-label', 'Настройки столбцов');
+    gear.setAttribute('aria-haspopup', 'menu');
+    gear.setAttribute('title', 'Настройки столбцов');
+    var gglyph = el('span', 'material-icons', 'settings');
+    gglyph.setAttribute('aria-hidden', 'true');
+    gear.appendChild(gglyph);
+    gear.addEventListener('click', function (e) { e.stopPropagation(); cdOpenGoodsColsMenu(gear); });
+    gear.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); cdOpenGoodsColsMenu(gear); }
+    });
+    act.appendChild(gear);
+    head.appendChild(act);
   }
   /* ── массовое удаление позиций (срез 3, ветка documents-mass-delete): чекбоксы позиций,
      «Удалить», диалог подтверждения, пересчёт итогов; проведённый документ — только чтение ── */
@@ -3683,10 +4025,35 @@ function storyCombined() {
     if (!bar || !window.DocumentsTableToolbar) return;
     var n = cdSelectedCount();
     var showSel = editable && n > 0;
+    var hasItems = ((m && m.products) || []).length > 0;
+    var actions = [];
+    if (!showSel) {
+      /* кнопка-иконка фильтра по виду номенклатуры — как в «Расходной накладной» и подсветке цены */
+      actions.push({
+        key: 'filter', action: 'filter', label: 'Фильтр по виду номенклатуры', style: 'neutral-outlined', iconOnly: true, size: 's',
+        icon: { source: 'material', name: 'filter_list' }, elId: 'btnProdFilter', disabled: !hasItems,
+        ariaLabel: 'Фильтр по виду номенклатуры',
+        title: hasItems ? 'Фильтр по виду номенклатуры' : 'Фильтр недоступен: в документе нет продуктов',
+        attrs: { 'aria-haspopup': 'menu', 'aria-expanded': cdProdFilterOpen() ? 'true' : 'false' }
+      });
+      if (editable) {
+        actions.push({
+          key: 'add-products', action: 'add-products', label: 'Продукт', style: 'neutral-outlined', size: 's',
+          icon: { source: 'material', name: 'add' }, iconPosition: 'left', elId: 'btnAddProduct'
+        });
+      }
+    } else if (editable) {
+      actions.push({
+        key: 'price', action: 'price', label: 'Заполнить цены', style: 'neutral-outlined', size: 's',
+        elId: 'btnPrice', attrs: { 'aria-haspopup': 'dialog', 'aria-expanded': cdFillApplyOpen() ? 'true' : 'false' }
+      });
+    }
+    var badN = cdBadCount(m);
+    if (!badN) cdView.onlyDev = false;
     window.DocumentsTableToolbar.apply(bar, {
       profile: 'table', title: 'Продукты', mode: showSel ? 'selection' : 'default', count: n,
-      parts: { title: true, after: false, filters: false, chips: false, selection: true, actions: true },
-      actions: [],
+      parts: { title: true, after: badN > 0, filters: false, chips: false, selection: true, actions: true },
+      actions: actions,
       primaryAction: {
         /* надпись «Удалить» без числа: сколько выбрано — уже написано слева («Выбрано: N») */
         key: 'delete', label: 'Удалить', style: 'negative-outlined',
@@ -3697,12 +4064,650 @@ function storyCombined() {
         selectionAfter: 'cdSelAfter', primary: 'cdBtnDelete'
       }
     });
+    if (badN > 0) cdFillPlAfterTitle(bar);
+    cdSyncProdFilterDot();
+  }
+  /* слот «После заголовка» полосы «Продукты»: Divider и Slide toggle ДС «Только отклонения»
+     (как в прототипе подсветки цены) */
+  function cdFillPlAfterTitle(host) {
+    var afterSlot = host.querySelector('[data-tt-slot="afterTitle"]');
+    if (!afterSlot) return;
+    afterSlot.innerHTML = '';
+    afterSlot.appendChild(el('span', 'ds-divider tha__divider'));
+    var toggle = document.createElement('label');
+    toggle.className = 'ds-slide-toggle tha__toggle';
+    toggle.innerHTML = '<span class="ds-slide-toggle__row">' +
+      '<input class="ds-slide-toggle__input" type="checkbox" id="cdOnlyDev"' + (cdView.onlyDev ? ' checked' : '') + '>' +
+      '<span class="ds-slide-toggle__track"></span>' +
+      '<span class="ds-slide-toggle__title">Только отклонения</span></span>';
+    var inp = toggle.querySelector('#cdOnlyDev');
+    inp.addEventListener('change', function () {
+      cdView.onlyDev = inp.checked;
+      /* набор видимых строк изменился — отметки сбрасываем, чтобы под удаление не попали скрытые строки */
+      cdView.selected = {};
+      cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
+    });
+    afterSlot.appendChild(toggle);
+  }
+  /* ── фильтр по виду номенклатуры в полосе «Продукты»: пункты — только фактические виды строк
+     документа («Расходная накладная», подсветка цены), точка Badge ДС на кнопке при применённом фильтре ── */
+  var CD_PROD_KINDS = [
+    { key: 'product', label: 'Товар' },
+    { key: 'item', label: 'Изделие' },
+    { key: 'semi', label: 'Полуфабрикат' },
+    { key: 'modifier', label: 'Модификатор' }
+  ];
+  function cdProdFilterOpen() {
+    var h = document.getElementById('prodFilterMenu');
+    return !!(h && window.Menu && window.Menu.isOpen && window.Menu.isOpen(h));
+  }
+  function cdProdFilterItems() {
+    var seen = {};
+    ((cdView.model && cdView.model.products) || []).forEach(function (p) { seen[p.kind || 'product'] = true; });
+    return CD_PROD_KINDS.filter(function (k) { return !!seen[k.key]; }).map(function (k) {
+      return { key: k.key, label: k.label, checked: (cdView.prodKinds || []).indexOf(k.key) !== -1 };
+    });
+  }
+  function cdOpenProdFilterMenu(anchor) {
+    var h = document.getElementById('prodFilterMenu');
+    if (!h || !window.Menu || !anchor) return;
+    if (window.Menu.isOpen(h)) { window.Menu.close(h, 'toggle'); return; }
+    window.Menu.open(h, anchor, {
+      ariaLabel: 'Фильтр по виду номенклатуры', align: 'end', width: '280px', zIndex: 440,
+      checkable: true, markChecked: true, selectAll: true, closeOnReset: false,
+      footer: { reset: 'Сбросить', apply: 'Применить', resetStyle: 'neutral-outlined' },
+      defaults: { value: (cdView.prodKinds || []).slice() },
+      items: cdProdFilterItems()
+    });
+  }
+  function cdSyncProdFilterDot() {
+    var btn = document.getElementById('btnProdFilter');
+    if (!btn) return;
+    var on = (cdView.prodKinds || []).length > 0;
+    var dot = btn.querySelector('.filter-dot');
+    if (!dot) {
+      dot = el('span', 'ds-badge ds-badge--point ds-badge--accent filter-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      btn.appendChild(dot);
+    }
+    dot.hidden = !on;
+    btn.title = on ? 'Фильтр по виду номенклатуры — применён' : 'Фильтр по виду номенклатуры';
+  }
+  /* ── «+ Продукт» (ветка «Расходная накладная: заполнение цен»): выбор позиций каталога в диалоге ── */
+  var CD_CATALOG = [
+    { name: 'Томаты сладкие 500 г', code: '101', size: '500 г', pack: 'шт', basePack: 1, vat: 20, ratio: 1, price: 149.00, cost: 132.50, last: 151.00, kind: 'product' },
+    { name: 'Моцарелла 2 кг', code: '205', size: '2 кг', pack: 'кг', basePack: 1, vat: 20, ratio: 1, price: 1249.00, cost: 1087.00, last: 1260.00, kind: 'product' },
+    { name: 'Мука пшеничная 10 кг', code: '310', size: '10 кг', pack: 'шт', basePack: 1, vat: 20, ratio: 1, price: 899.00, cost: 812.00, last: 905.00, kind: 'product' },
+    { name: 'Пеперони 1 кг', code: '412', size: '1 кг', pack: 'шт', basePack: 1, vat: 20, ratio: 1, price: 1199.00, cost: 1090.00, last: 1210.00, kind: 'semi' },
+    { name: 'Сливки 33% 1 л', code: '507', size: '1 л', pack: 'шт', basePack: 1, vat: 20, ratio: 1, price: 450.00, cost: 410.00, last: 468.00, kind: 'product' },
+    { name: 'Молоко 3,2% 1 л', code: '518', size: '1 л', pack: 'шт', basePack: 1, vat: 20, ratio: 1, price: 85.00, cost: 79.60, last: 88.00, kind: 'product' }
+  ];
+  var CD_PICK_COLS = [
+    { key: 'name', title: 'Название', cls: 'c-pname' },
+    { key: 'code', title: 'Код', cls: 'c-pcode' },
+    { key: 'unit', title: 'Ед.', cls: 'c-punit' }
+  ];
+  var cdPickSelected = {};
+  function cdCatalogKey(p) { return p.code + '|' + p.name; }
+  function cdPickCount() { return Object.keys(cdPickSelected).length; }
+  function cdPickFill() {
+    var host = document.getElementById('pickDialog');
+    if (!host) return;
+    var slot = host.querySelector('[data-ad-slot="content"]');
+    if (!slot) return;
+    slot.innerHTML = '';
+    var n = cdPickCount();
+    var btn = document.getElementById('btnPickAdd');
+    if (btn) {
+      var lbl = btn.querySelector('.ds-btn__label');
+      if (lbl) lbl.textContent = 'Добавить: ' + n;
+      btn.disabled = n === 0;
+    }
+    var wrap = el('div', 'mp-tbl mp-pick');
+    wrap.id = 'pickTbl';
+    var head = el('div', 'ds-table-header-row');
+    var hc = el('div', 'ds-table-header-cell c-check');
+    var hlab = el('label', 'ds-checkbox');
+    var hinp = document.createElement('input');
+    hinp.type = 'checkbox';
+    hinp.className = 'ds-checkbox__input';
+    hinp.id = 'pickAll';
+    hinp.checked = n > 0 && n === CD_CATALOG.length;
+    hinp.indeterminate = n > 0 && n < CD_CATALOG.length;
+    hinp.setAttribute('aria-label', 'Отметить все позиции');
+    hinp.addEventListener('change', function () {
+      cdPickSelected = {};
+      if (hinp.checked) CD_CATALOG.forEach(function (p) { cdPickSelected[cdCatalogKey(p)] = true; });
+      cdPickFill();
+    });
+    hlab.appendChild(hinp);
+    hlab.appendChild(el('span', 'ds-checkbox__box'));
+    hc.appendChild(hlab);
+    head.appendChild(hc);
+    CD_PICK_COLS.forEach(function (c) {
+      var th = el('div', 'ds-table-header-cell ' + c.cls);
+      var box = el('div', 'ds-element-cell');
+      box.appendChild(el('span', 'ds-table-header-cell__label', c.title));
+      th.appendChild(box);
+      head.appendChild(th);
+    });
+    wrap.appendChild(head);
+    var body = el('div');
+    CD_CATALOG.forEach(function (p, i) {
+      var key = cdCatalogKey(p);
+      var row = el('div', 'ds-table-content-row' + (i === CD_CATALOG.length - 1 ? ' is-last' : ''));
+      var cell = el('div', 'ds-table-content-cell c-check');
+      var lab = el('label', 'ds-checkbox');
+      var inp = document.createElement('input');
+      inp.type = 'checkbox';
+      inp.className = 'ds-checkbox__input';
+      inp.setAttribute('data-pick', key);
+      inp.setAttribute('aria-label', 'Выбрать позицию «' + p.name + '»');
+      inp.checked = !!cdPickSelected[key];
+      inp.addEventListener('change', function () {
+        if (inp.checked) cdPickSelected[key] = true; else delete cdPickSelected[key];
+        cdPickFill();
+      });
+      lab.appendChild(inp);
+      lab.appendChild(el('span', 'ds-checkbox__box'));
+      cell.appendChild(lab);
+      row.appendChild(cell);
+      CD_PICK_COLS.forEach(function (c) {
+        var td = el('div', 'ds-table-content-cell ' + c.cls);
+        var box;
+        if (c.key === 'name' && window.DocumentsTableCells && window.DocumentsTableCells.nameCell) {
+          box = window.DocumentsTableCells.nameCell(p.kind || 'product', p.name);
+        } else {
+          var tv = c.key === 'unit' ? (p.unit || p.pack || '—') : p[c.key];
+          box = el('div', 'ds-table-content-cell__element');
+          box.appendChild(el('span', 'ds-table-content-cell__label', String(tv)));
+        }
+        td.appendChild(box);
+        row.appendChild(td);
+      });
+      body.appendChild(row);
+    });
+    wrap.appendChild(body);
+    slot.appendChild(wrap);
+  }
+  function cdOpenPicker() {
+    var host = document.getElementById('pickDialog');
+    if (!host || !window.DocumentsAlertDialog) return;
+    cdPickSelected = {};
+    CD_CATALOG.forEach(function (p) { cdPickSelected[cdCatalogKey(p)] = true; });
+    if (!host.__pickApplied) {
+      window.DocumentsAlertDialog.apply(host, {
+        profile: 'confirm',
+        title: 'Добавить продукты',
+        description: 'Отметьте позиции номенклатуры — после «Добавить» они появятся в табличной части «Продукты».',
+        actions: [
+          { key: 'cancel', label: 'Отмена', style: 'neutral-outlined', elId: 'btnPickCancel', close: false },
+          { key: 'add', label: 'Добавить', style: 'accent-filled', primary: true, elId: 'btnPickAdd', close: false }
+        ],
+        parts: { close: true, description: true, content: true, footer: true, summary: false }
+      });
+      host.__pickApplied = true;
+    }
+    cdPickFill();
+    window.DocumentsAlertDialog.open(host);
+    var dlg = host.querySelector('.ds-dialog-view');
+    if (dlg) { try { dlg.focus(); } catch (e) {} }
+  }
+  function cdClosePicker() {
+    var host = document.getElementById('pickDialog');
+    if (host && window.DocumentsAlertDialog && window.DocumentsAlertDialog.isOpen && window.DocumentsAlertDialog.isOpen(host)) {
+      window.DocumentsAlertDialog.close(host, 'state');
+    }
+  }
+  function cdAddPickedProducts() {
+    var m = cdView.model;
+    if (!m) return 0;
+    var nextUid = 1;
+    (m.products || []).forEach(function (p) { nextUid = Math.max(nextUid, (Number(p.uid) || 0) + 1); });
+    var added = 0;
+    CD_CATALOG.forEach(function (p) {
+      if (!cdPickSelected[cdCatalogKey(p)]) return;
+      if ((m.products || []).some(function (it) { return it.code === p.code && it.name === p.name; })) return;
+      /* добавленные позиции приходят с пустой ценой (как в ветке заполнения цен): цена заполняется
+         кнопкой «Заполнить цены» — по себестоимости или по прейскуранту; до этого сумма «—» */
+      m.products.push({
+        uid: nextUid++, name: p.name, code: p.code, size: p.size, qty: 1, pack: p.pack, unit: p.pack,
+        basePack: p.basePack, vat: p.vat, ratio: p.ratio, kind: p.kind, price: null, list: p.price,
+        basePrice: p.price, sum: null, cost: p.cost, last: p.last, pl: p.price, tol: CD_PL_TOL
+      });
+      added++;
+    });
+    if (added) cdRecalcTotals(m);
+    return added;
+  }
+  /* ── «Заполнить цены» (та же ветка): диалог способа заполнения для отмеченных позиций ── */
+  var CD_FILL_CATS = [
+    { key: 'base', label: 'Базовая', factor: 1 },
+    { key: 'opt', label: 'Оптовая', factor: 0.95 }
+  ];
+  function cdFillCat(key) {
+    for (var i = 0; i < CD_FILL_CATS.length; i++) if (CD_FILL_CATS[i].key === key) return CD_FILL_CATS[i];
+    return CD_FILL_CATS[0];
+  }
+  function cdFillApplyOpen() {
+    var h = document.getElementById('priceFillDialog');
+    return !!(h && window.DocumentsAlertDialog && window.DocumentsAlertDialog.isOpen && window.DocumentsAlertDialog.isOpen(h));
+  }
+  function cdFillMarkupField() {
+    var box = el('div', 'mp-shipfill__field');
+    var inp = el('div', 'ds-input ds-input--m ds-input--populated mp-shipfill__input');
+    var frame = el('div', 'ds-input__frame');
+    var content = el('div', 'ds-input__content');
+    var label = el('label', 'ds-input__label', 'Наценка, %');
+    label.setAttribute('for', 'cdFillMarkup');
+    var f = document.createElement('input');
+    f.className = 'ds-input__field';
+    f.id = 'cdFillMarkup';
+    f.type = 'text';
+    f.setAttribute('inputmode', 'decimal');
+    f.setAttribute('autocomplete', 'off');
+    f.setAttribute('aria-label', 'Наценка, %');
+    f.value = String(cdView.fillMarkup === undefined || cdView.fillMarkup === null ? 0 : cdView.fillMarkup).replace('.', ',');
+    f.addEventListener('input', function () {
+      var v = parseFloat(String(f.value).replace(',', '.'));
+      cdView.fillMarkup = isFinite(v) ? v : 0;
+    });
+    content.appendChild(label);
+    content.appendChild(f);
+    frame.appendChild(content);
+    inp.appendChild(frame);
+    box.appendChild(inp);
+    return box;
+  }
+  function cdFillCatField() {
+    var box = el('div', 'mp-shipfill__field');
+    var cat = cdFillCat(cdView.fillCat);
+    var form = el('div', 'ds-select-form ds-select-form--m ds-select-form--populated mp-shipfill__select');
+    form.id = 'cdFillCatSelect';
+    form.setAttribute('role', 'combobox');
+    form.setAttribute('tabindex', '0');
+    form.setAttribute('aria-haspopup', 'listbox');
+    form.setAttribute('aria-expanded', 'false');
+    form.setAttribute('aria-label', 'Ценовая категория');
+    var inp = el('div', 'ds-input ds-input--m ds-input--populated');
+    var frame = el('div', 'ds-input__frame');
+    var content = el('div', 'ds-input__content');
+    content.appendChild(el('span', 'ds-input__label', 'Ценовая категория'));
+    content.appendChild(el('span', 'ds-input__field', cat.label));
+    frame.appendChild(content);
+    var ico = el('span', 'ds-input__icon');
+    var size = el('span', 'ds-icon-size ds-icon-size--5x');
+    var glyph = el('span', 'material-icons', 'arrow_drop_down');
+    glyph.setAttribute('aria-hidden', 'true');
+    size.appendChild(glyph);
+    ico.appendChild(size);
+    frame.appendChild(ico);
+    inp.appendChild(frame);
+    form.appendChild(inp);
+    form.addEventListener('click', function () { cdOpenFillCatMenu(form); });
+    form.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cdOpenFillCatMenu(form); }
+    });
+    box.appendChild(form);
+    return box;
+  }
+  function cdOpenFillCatMenu(anchor) {
+    var h = document.getElementById('priceCatMenu');
+    if (!h || !window.Menu || !anchor) return;
+    if (window.Menu.isOpen(h)) { window.Menu.close(h, 'toggle'); return; }
+    window.Menu.open(h, anchor, {
+      ariaLabel: 'Ценовая категория', align: 'start', width: '280px', zIndex: 1010, closeOnSelect: true,
+      items: CD_FILL_CATS.map(function (c) { return { key: c.key, label: c.label }; })
+    });
+    anchor.setAttribute('aria-expanded', 'true');
+  }
+  function cdFillBuild() {
+    var n = cdFillScopeCount();
+    var wrap = el('div', 'mp-shipfill');
+    wrap.id = 'cdFillForm';
+    var group = el('div', 'ds-radio-group ds-radio-group--vertical mp-shipfill__opts');
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', 'Способ заполнения цен');
+    [['cost', 'По себестоимости'], ['price', 'По прейскуранту ресторана']].forEach(function (m) {
+      var key = m[0];
+      var on = (cdView.fillMode || 'cost') === key;
+      var opt = el('div', 'ds-card ds-card--outlined ds-card--custom mp-shipfill__opt' + (on ? ' mp-shipfill__opt--on' : ''));
+      var lab = el('label', 'ds-radio');
+      var inp = document.createElement('input');
+      inp.type = 'radio';
+      inp.className = 'ds-radio__input';
+      inp.name = 'cdFillMode';
+      inp.value = key;
+      inp.id = 'cdFillOpt-' + key;
+      inp.checked = on;
+      inp.addEventListener('change', function () {
+        if (!inp.checked) return;
+        cdView.fillMode = key;
+        cdFillForm();
+      });
+      lab.appendChild(inp);
+      lab.appendChild(el('span', 'ds-radio__box'));
+      lab.appendChild(el('span', 'ds-radio__label', m[1]));
+      opt.appendChild(lab);
+      opt.appendChild(el('span', 'ds-radio__support', key === 'cost'
+        ? 'Себестоимость единицы без НДС на дату документа, ' + cdFillDocDate()
+        : 'Прейскурант «Основной» на ' + cdFillDocDate() + ', категория «' + cdFillCat(cdView.fillCat).label + '»'));
+      if (key === 'cost' && on) opt.appendChild(cdFillMarkupField());
+      if (key === 'price' && on) opt.appendChild(cdFillCatField());
+      group.appendChild(opt);
+    });
+    wrap.appendChild(group);
+    var info = el('div', 'mp-shipfill__info');
+    var ico = el('span', 'ds-icon-size ds-icon-size--5x');
+    var glyph = el('span', 'material-icons', 'info');
+    glyph.setAttribute('aria-hidden', 'true');
+    ico.appendChild(glyph);
+    info.appendChild(ico);
+    info.appendChild(el('span', 'mp-shipfill__info-txt', 'Цены в ' + n + ' ' + (cdPluralPos(n) === 'позиция' ? 'позиции' : 'позициях') + ' будут заменены.'));
+    wrap.appendChild(info);
+    return wrap;
+  }
+  /* ── форма «Заполнить цены»: диалог (основной вариант) или правая панель organisms.base.right-panel
+        (вариант «панель справа», экран doc-fill-panel) — форма одна и та же, вторая пустая ── */
+  var CD_FILL_PANEL = { title: 'Заполнить цены', ariaLabel: 'Заполнить цены', width: '480px', parts: { close: true, footer: true } };
+  function cdFillDialogOpen() {
+    var h = document.getElementById('priceFillDialog');
+    return !!(h && window.DocumentsAlertDialog && window.DocumentsAlertDialog.isOpen && window.DocumentsAlertDialog.isOpen(h));
+  }
+  function cdFillPanelHost() { return document.getElementById('shipPanel'); }
+  function cdFillPanelOpen() {
+    var h = cdFillPanelHost();
+    if (!h || h.hidden) return false;
+    if (window.RightPanel && h.__rpConfig) return window.RightPanel.isOpen(h);
+    return false;
+  }
+  function cdFillAnyOpen() { return cdFillDialogOpen() || cdFillPanelOpen(); }
+  function cdEnsureFillPanel() {
+    var host = cdFillPanelHost();
+    if (host && window.RightPanel && !host.__rpConfig) window.RightPanel.render(host, CD_FILL_PANEL);
+    return host;
+  }
+  function cdFillSyncExpanded() {
+    var on = cdFillAnyOpen();
+    ['btnPrice', 'linkChangePrice'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+  }
+  function cdFillFormTo(target) {
+    var dHost = document.getElementById('priceFillDialog');
+    var dSlot = dHost ? dHost.querySelector('[data-ad-slot="content"]') : null;
+    var pSlot = document.getElementById('shipFillPanel');
+    if (dSlot) dSlot.innerHTML = '';
+    if (pSlot) pSlot.innerHTML = '';
+    if (target === 'panel') { if (pSlot) pSlot.appendChild(cdFillBuild()); return; }
+    if (dSlot) dSlot.appendChild(cdFillBuild());
+  }
+  function cdFillForm() { cdFillFormTo(cdFillPanelOpen() ? 'panel' : 'dialog'); }
+  function cdFillApplyOpen() { return cdFillAnyOpen(); }
+  function cdOpenPriceFill() {
+    var host = document.getElementById('priceFillDialog');
+    if (!host || !window.DocumentsAlertDialog || !cdGoodsEditable() || !cdFillScopeCount()) return;
+    cdView.fillMode = cdView.fillMode === 'price' ? 'price' : 'cost';
+    if (cdView.fillMarkup === undefined) cdView.fillMarkup = 0;
+    if (!cdView.fillCat) cdView.fillCat = 'base';
+    if (!host.__fillApplied) {
+      window.DocumentsAlertDialog.apply(host, {
+        profile: 'confirm',
+        title: 'Заполнить цены',
+        description: 'Цены будут проставлены в позициях документа.',
+        actions: [
+          { key: 'cancel', label: 'Отмена', style: 'neutral-outlined', elId: 'btnFillCancel', close: false },
+          { key: 'apply', label: 'Заполнить', style: 'accent-filled', primary: true, elId: 'btnFillApply', close: false }
+        ],
+        parts: { close: true, description: true, content: true, footer: true, summary: false }
+      });
+      host.__fillApplied = true;
+    }
+    cdFillFormTo('dialog');
+    window.DocumentsAlertDialog.open(host);
+    var dlg = host.querySelector('.ds-dialog-view');
+    if (dlg) { try { dlg.focus(); } catch (e) {} }
+    cdFillSyncExpanded();
+  }
+  function cdFillScopeCount() {
+    return cdSelectedCount() || ((cdView.model && cdView.model.products) || []).length;
+  }
+  function cdOpenPriceFillPanel() {
+    if (!cdGoodsEditable() || !cdFillScopeCount()) return;
+    if (cdView.fillMarkup === undefined) cdView.fillMarkup = 0;
+    if (!cdView.fillCat) cdView.fillCat = 'base';
+    cdOpenPriceFillPanelNow(0);
+  }
+  function cdOpenPriceFillPanelNow(tries) {
+    var host = cdEnsureFillPanel();
+    var hostPanel = document.getElementById('panel') || document.querySelector('.panel');
+    if (hostPanel && host && host.parentElement !== hostPanel) hostPanel.appendChild(host);
+    cdFillFormTo('panel');
+    if (host && window.RightPanel && host.__rpConfig) {
+      if (!window.RightPanel.isOpen(host)) window.RightPanel.open(host);
+      cdFillSyncExpanded();
+      return;
+    }
+    if (tries < 40) { setTimeout(function () { cdOpenPriceFillPanelNow(tries + 1); }, 50); return; }
+    if (host) host.hidden = false;
+    cdFillSyncExpanded();
+  }
+  function cdClosePriceFill() {
+    var host = document.getElementById('priceFillDialog');
+    if (host && window.DocumentsAlertDialog && window.DocumentsAlertDialog.isOpen && window.DocumentsAlertDialog.isOpen(host)) {
+      window.DocumentsAlertDialog.close(host, 'state');
+    }
+    var p = cdFillPanelHost();
+    if (p && window.RightPanel && p.__rpConfig) window.RightPanel.close(p, 'state');
+    cdFillSyncExpanded();
+  }
+  function cdConfirmPriceFill() {
+    var m = cdView.model;
+    if (!m) return;
+    var host = document.getElementById('priceFillDialog');
+    if (host && window.DocumentsAlertDialog && window.DocumentsAlertDialog.isOpen && window.DocumentsAlertDialog.isOpen(host)) {
+      window.DocumentsAlertDialog.close(host, 'confirm');
+    }
+    var p = cdFillPanelHost();
+    if (p && window.RightPanel && p.__rpConfig) window.RightPanel.close(p, 'confirm');
+    cdFillSyncExpanded();
+    var key = cdView.fillMode === 'price' ? 'price' : 'cost';
+    var factor = cdFillCat(cdView.fillCat).factor;
+    var markup = Number(cdView.fillMarkup) || 0;
+    var hasSel = cdSelectedCount() > 0;
+    var n = 0;
+    (m.products || []).forEach(function (pr) {
+      if (hasSel && !cdView.selected[String(pr.uid)]) return;
+      /* как в ветке заполнения цен: «по себестоимости» — себестоимость ед. × (1 + наценка/100),
+         «по прейскуранту» — цена прейскуранта × коэффициент категории; у старых строк без list/cost —
+         расчёт от цены строки (basePrice) */
+      if (key === 'cost') {
+        var cost = pr.cost != null ? Number(pr.cost) : (Number(pr.basePrice != null ? pr.basePrice : pr.price) || 0) * 0.888;
+        pr.price = cdRound2(cost * (1 + markup / 100));
+      } else {
+        var list = pr.list != null ? Number(pr.list) : (Number(pr.basePrice != null ? pr.basePrice : pr.price) || 0);
+        pr.price = cdRound2(list * factor);
+      }
+      pr.sum = cdRound2(pr.price * (pr.qty || 1));
+      n++;
+    });
+    cdRecalcTotals(m);
+    cdView.selected = {};
+    cdRenderProducts(cdDocByUid(cdView.uid), m);
+    showSnackResult('Цены заполнены: ' + n + ' ' + cdPluralPos(n), false, 4000, 'success');
+  }
+  function cdFillDocDate() {
+    return (cdView.model && cdView.model.values && cdView.model.values.date) || '';
+  }
+  /* ── «Провести»: предупреждение, если цена позиции выходит за допустимое отклонение (PB-8307,
+     ветка подсветки цены): окно post-invoice — текст предупреждения и счётчик позиций ── */
+  var CD_POST_WARN = 'В документе присутствуют позиции, отклонение цены которых выходит за пределы допустимых пределов.';
+  function cdOpenPostWarn() {
+    var host = document.getElementById('postDialog');
+    if (!host || !window.DocumentsAlertDialog) return;
+    var bad = cdBadCount(cdView.model);
+    var total = ((cdView.model && cdView.model.products) || []).length;
+    if (!host.__postApplied) {
+      window.DocumentsAlertDialog.apply(host, { profile: 'post-invoice', description: CD_POST_WARN });
+      host.__postApplied = true;
+    }
+    if (window.DocumentsAlertDialog.setDescription) {
+      window.DocumentsAlertDialog.setDescription(host, CD_POST_WARN + '\nПозиций с отклонением цены: ' + bad + ' из\u00A0' + total + '.');
+    }
+    window.DocumentsAlertDialog.open(host);
+    var dlg = host.querySelector('.ds-dialog-view');
+    if (dlg) { try { dlg.focus(); } catch (e) {} }
+  }
+  function cdConfirmPostDoc() {
+    var host = document.getElementById('postDialog');
+    if (host && window.DocumentsAlertDialog && window.DocumentsAlertDialog.isOpen && window.DocumentsAlertDialog.isOpen(host)) {
+      window.DocumentsAlertDialog.close(host, 'confirm');
+    }
+    var dp = cdDocByUid(cdView.uid);
+    if (dp && dp.st !== 'posted') {
+      dp.st = 'posted';
+      cdView.model = null;
+      cdView.selected = {};
+      cdRenderCard();
+      showSnackResult('Документ проведён', false, 2500, 'success');
+    }
+  }
+  /* ── меню действий по строке «⋮» (PB-8424, ветка подсветки цены) и вспомогательные экраны
+     «Элемент номенклатуры» / «Движение товара» — открываются в новой вкладке браузера ── */
+  function cdRowMenuItems() {
+    return [
+      { key: 'nomenclature', label: 'Элемент номенклатуры', icon: 'package' },
+      { key: 'movement', label: 'Движение товара', icon: 'show_chart' }
+    ];
+  }
+  function cdDecorateRowMenu() {
+    var items = document.querySelectorAll('#rowMenu .ds-menu-item[data-mn-key]');
+    for (var i = 0; i < items.length; i++) {
+      var key = items[i].getAttribute('data-mn-key');
+      if (key !== 'nomenclature' && key !== 'movement') continue;
+      if (items[i].querySelector('.ds-menu-item__element-right')) continue;
+      var right = el('span', 'ds-menu-item__element-right');
+      right.setAttribute('aria-hidden', 'true');
+      var ico = el('span', 'ds-menu-item__icon');
+      ico.innerHTML = '<span class="ds-icon-size ds-icon-size--5x"><span class="material-icons">open_in_new</span></span>';
+      right.appendChild(ico);
+      items[i].appendChild(right);
+      items[i].setAttribute('title', 'Откроется в новой вкладке браузера');
+    }
+  }
+  function cdOpenRowMenu(p, anchor) {
+    var h = document.getElementById('rowMenu');
+    if (!h || !window.Menu || !anchor || !p) return;
+    if (window.Menu.isOpen(h)) { window.Menu.close(h, 'toggle'); return; }
+    cdView.rowMenuUid = String(p.uid);
+    window.Menu.open(h, anchor, {
+      ariaLabel: 'Действия с позицией', align: 'end', closeOnSelect: true, width: '288px',
+      items: cdRowMenuItems()
+    });
+    anchor.setAttribute('aria-expanded', 'true');
+    cdDecorateRowMenu();
+  }
+  function cdRowMenuUrl(st, uid) {
+    return location.href.split('#')[0].split('?')[0] + '?state=' + st + '&row=' + encodeURIComponent(uid);
+  }
+  var CD_MV_COLS = [
+    { key: 'date', title: 'Дата', cls: 'c-mvdate' },
+    { key: 'doc', title: 'Документ', cls: 'c-mvdoc' },
+    { key: 'op', title: 'Операция', cls: 'c-mvop' },
+    { key: 'in', title: 'Приход', cls: 'c-mvnum', num: true },
+    { key: 'out', title: 'Расход', cls: 'c-mvnum', num: true },
+    { key: 'rest', title: 'Остаток', cls: 'c-mvnum', num: true }
+  ];
+  function cdAuxQty(r) { return (Number(r.qty) || 0) + ' ' + (r.unit || r.pack || 'шт'); }
+  function cdAuxRenderParams(hostId, fields) {
+    var host = document.getElementById(hostId);
+    if (!host || !window.Requisites) return;
+    window.Requisites.render(host, { readonly: true, flat: true, columns: 2, sections: [{ key: 'main', fields: fields }] });
+  }
+  function cdMvHeadCell(col) {
+    var th = el('div', 'ds-table-header-cell ' + col.cls + (col.num ? ' is-num' : ''));
+    th.setAttribute('data-col', col.key);
+    var ec = el('div', 'ds-element-cell');
+    ec.appendChild(el('span', 'ds-table-header-cell__label', col.title));
+    th.appendChild(ec);
+    return th;
+  }
+  function cdMvCell(data, col) {
+    var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
+    var box = el('div', 'ds-table-content-cell__element');
+    box.appendChild(el('span', 'ds-table-content-cell__label', data[col.key]));
+    td.appendChild(box);
+    return td;
+  }
+  function cdHideAux() {
+    var mv = document.getElementById('pageMove');
+    if (mv) mv.hidden = true;
+    var it = document.getElementById('pageItem');
+    if (it) it.hidden = true;
+  }
+  function cdShowAuxPage(kind) {
+    var d = cdFindDoc('510044', 'Расходная накладная');
+    if (d) cdOpenCard(d._uid);
+    var cp = document.getElementById('cardPage');
+    if (cp) cp.hidden = true;
+    var pp = document.getElementById('postingsPage');
+    if (pp) pp.hidden = true;
+    var mv = document.getElementById('pageMove');
+    if (mv) mv.hidden = kind !== 'movement';
+    var it = document.getElementById('pageItem');
+    if (it) it.hidden = kind !== 'item';
+    var rows = (cdView.model && cdView.model.products) || [];
+    var rid = decodeURIComponent((location.search.match(/[?&]row=([^&]+)/) || [])[1] || '');
+    var r = null;
+    rows.forEach(function (p, i) { if (String(p.uid) === rid) r = cdGoodsRow(p, i); });
+    if (!r && rows.length) r = cdGoodsRow(rows[0], 0);
+    if (!r) return;
+    var docDate = (cdView.model && cdView.model.values && cdView.model.values.date) || '';
+    if (kind === 'item') {
+      cdAuxRenderParams('itemParams', [
+        { id: 'name', type: 'static', label: 'Название', value: r.name },
+        { id: 'code', type: 'static', label: 'Код поставщика', value: r.code || '—' },
+        { id: 'art', type: 'static', label: 'Артикул поставщика', value: r.art || '—' },
+        { id: 'sup', type: 'static', label: 'Название позиции поставщика', value: r.sup || '—' },
+        { id: 'unit', type: 'static', label: 'Базовая единица', value: r.unit || r.pack || '—' },
+        { id: 'pack', type: 'static', label: 'Фасовка', value: r.pack || '—' }
+      ]);
+      return;
+    }
+    cdAuxRenderParams('moveParams', [
+      { id: 'product', type: 'static', label: 'Товар', value: r.name },
+      { id: 'restaurant', type: 'static', label: 'Ресторан', value: 'Все рестораны (5)' },
+      { id: 'warehouse', type: 'static', label: 'Склад', value: r.wh || 'Основной' },
+      { id: 'period', type: 'static', label: 'Период', value: docDate }
+    ]);
+    var head = document.getElementById('mvHead');
+    var body = document.getElementById('mvBody');
+    if (head) {
+      head.innerHTML = '';
+      CD_MV_COLS.forEach(function (c) { head.appendChild(cdMvHeadCell(c)); });
+    }
+    if (body) {
+      body.innerHTML = '';
+      var row = el('div', 'ds-table-content-row is-last');
+      var data = {
+        date: docDate, doc: 'Приходная накладная № 510154', op: 'Приход',
+        'in': cdAuxQty(r), out: '—', rest: cdAuxQty(r)
+      };
+      CD_MV_COLS.forEach(function (c) { row.appendChild(cdMvCell(data, c)); });
+      body.appendChild(row);
+    }
+    var emp = document.getElementById('mvEmpty');
+    if (emp) emp.hidden = true;
   }
   function cdOpenDeleteDialog() {
     var n = cdSelectedCount();
     if (!n) return;
     var host = document.getElementById('deleteDialog');
     if (!host || !window.DocumentsAlertDialog) return;
+    /* заголовок «Удалить позиции?» — как в ветке массового удаления и в профиле delete-position;
+       в ветке заполнения цен заголовок с числом («Удалить 3 позиции?») — варианты спорные (1:1),
+       оставлен профиль ДС */
     window.DocumentsAlertDialog.apply(host, {
       profile: 'delete-position',
       description: 'Выбранные позиции (' + n + ') будут удалены из документа.',
@@ -3835,6 +4840,8 @@ function storyCombined() {
     }
     td.addEventListener('click', function () { start(p[col.key]); });
     td.addEventListener('keydown', function (e) {
+      /* поле правки внутри ячейки: его собственные клавиши сюда не обрабатываем (иначе ввод «200» → «2») */
+      if (e.target !== td) return;
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(p[col.key]); }
       else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); start(e.key); }
     });
@@ -3901,6 +4908,7 @@ function storyCombined() {
     m = m || cdView.model;
     if (!m) return;
     var editable = cdCardEditable(d);
+    var hasPl = cdHasPriceList(m);
     if (!editable) cdView.selected = {};
     var cellsProfile = editable ? cdCellsProfile(m) : null;
     var editMap = cellsProfile ? window.DocumentsTableCells.editable(cellsProfile) : {};
@@ -3912,10 +4920,13 @@ function storyCombined() {
     body.innerHTML = '';
     rows.forEach(function (p, i) {
       var isSel = editable && !!cdView.selected[String(p.uid)];
-      var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : '') +
+      /* жёлтый фон строки — только у позиции с отклонением цены (у позиции вне прайс-листа фон обычный) */
+      var dRow = cdDev(p, hasPl, editable);
+      var warnCls = dRow && dRow.kind === 'ok' && dRow.bad ? ' mp-hl-row' : '';
+      var row = el('div', 'ds-table-content-row' + (i === rows.length - 1 ? ' is-last' : '') + warnCls +
         (isSel ? ' ds-table-content-row--selected' : ''));
       row.appendChild(cdGoodsCheckCell(p, editable, isSel));
-      GOODS_COLS.forEach(function (col) {
+      cdGoodsOrdered().forEach(function (col) {
         if (editMap[col.key]) { row.appendChild(cdEditCell(p, col, editMap[col.key], cellsProfile)); return; }
         var td = el('div', 'ds-table-content-cell ' + col.cls + (col.num ? ' is-num' : ''));
         td.setAttribute('data-col', col.key);
@@ -3926,6 +4937,20 @@ function storyCombined() {
           box = window.DocumentsTableCells.nameCell(p.kind || 'product', text);
           var nl = box.querySelector('.ds-table-content-cell__label');
           if (nl && text.length > 16) nl.setAttribute('title', text);
+          /* сверка цены с прайс-листом: статус отклонения / иконка «i» после названия */
+          var dev = cdDev(p, hasPl, editable);
+          if (dev && (dev.kind === 'absent' || (dev.kind === 'ok' && dev.bad))) box.appendChild(cdMarkEl(p, dev));
+          /* меню действий по строке «⋮» после названия позиции (ветка подсветки цены, PB-8424) */
+          var kb = document.createElement('button');
+          kb.type = 'button';
+          kb.className = 'mp-rowmenu ds-btn-icon ds-btn-icon--s ds-btn-icon--neutral ds-btn-icon--text';
+          kb.setAttribute('data-rowmenu-id', String(p.uid));
+          kb.setAttribute('aria-haspopup', 'menu');
+          kb.setAttribute('aria-expanded', 'false');
+          kb.setAttribute('aria-label', 'Действия с позицией «' + text + '»');
+          kb.setAttribute('title', 'Действия с позицией');
+          kb.innerHTML = '<span class="ds-btn-icon__icon"><span class="ds-icon-size ds-icon-size--5x"><span class="material-icons" aria-hidden="true">more_vert</span></span></span>';
+          box.appendChild(kb);
         } else {
           box = el('div', 'ds-table-content-cell__element');
           var lbl = el('span', 'ds-table-content-cell__label', text);
@@ -3942,15 +4967,27 @@ function storyCombined() {
       /* пустое состояние — единый канон раздела: иллюстрация 194×120 и один текст по центру */
       var q = normSearch(cdView.query).trim();
       tableEmptyState(body, 'empty-products.svg',
-        q ? 'По запросу ничего не найдено' : 'В документе нет продуктов');
+        (q || (cdView.prodKinds || []).length) ? 'По запросу ничего не найдено' : 'В документе нет продуктов');
     }
     var foot = document.getElementById('goodsTotals');
     if (foot && window.DocumentsTotals) {
       var show = rows.length > 0 && cdView.on && cdView.screen === 'card' && cdView.tab === 'products';
       foot.hidden = !show;
-      if (rows.length) window.DocumentsTotals.apply(foot, { profile: 'card', values: m.totals });
+      if (rows.length) {
+        var tot = m.totals;
+        if ((cdView.prodKinds || []).length) {
+          /* фильтр по виду номенклатуры применён — итоги по видимым строкам */
+          var sum = 0;
+          rows.forEach(function (p) { sum += Number(p.total) || 0; });
+          sum = cdRound2(sum);
+          var vat = cdRound2(sum * 20 / 120);
+          tot = { sumVat: sum, vat: vat, noVat: cdRound2(sum - vat) };
+        }
+        window.DocumentsTotals.apply(foot, { profile: 'card', values: tot });
+      }
     }
     cdSyncFooters();
+    cdSyncPostButton(d);
   }
 
   /* ── карточка: вкладки «ЭДО» и «Маркировка» ─────────────────────────────── */
@@ -4014,6 +5051,22 @@ function storyCombined() {
     });
     host.appendChild(list);
   }
+  /* «Создать» → «Расходная накладная» (ветка заполнения цен): новый черновик РН 510061 с пустыми «Продуктами»,
+     вкладка «Продукты»: пустое состояние, «Провести» недоступна без продуктов и цен */
+  function cdNewExpenseDoc() {
+    var d = cdFindDoc('510061', 'Расходная накладная');
+    if (!d) return;
+    d.st = 'draft';
+    d.deleted = false;
+    d.edo = false;
+    d.items = [];
+    d.s = 0; d.dataS = 0; d.noVat = 0; d.vat = 0;
+    cdOpenCard(d._uid);
+    cdView.tab = 'products';
+    cdApplyTabs();
+    cdRenderPanes();
+    cdRenderProducts(d, cdView.model);
+  }
   function cdRenderCard() {
     var d = cdDocByUid(cdView.uid);
     if (!d) return;
@@ -4027,6 +5080,19 @@ function storyCombined() {
     cdRenderEdo(d, m);
     cdRenderMarking(d, m);
     cdSyncFooters();
+    cdSyncPostButton(d);
+  }
+  /* «Провести» в шапке карточки: активна только при продуктах и заполненных ценах (после правок
+     состава/цен кнопку обновляем на месте — шапку целиком не перерисовываем, чтобы не терять фокус поиска) */
+  function cdSyncPostButton(d) {
+    var btn = document.getElementById('btnCardPost');
+    if (!btn || !d || d.st === 'posted' || d.st === 'approval' || d.deleted) return;
+    var prods = (cdView.model && cdView.model.products) || [];
+    var block = !prods.length ? 'Нельзя провести: не добавлены продукты'
+      : prods.some(function (pr) { return pr.price === null || pr.price === undefined || pr.price === ''; }) ? 'Нельзя провести: не заполнены цены' : '';
+    btn.disabled = !!block;
+    btn.classList.toggle('ds-btn--disabled', !!block);
+    btn.setAttribute('title', block || 'Провести');
   }
 
   /* ── экран «Проводки по счёту» ──────────────────────────────────────────── */
@@ -4338,6 +5404,7 @@ function storyCombined() {
     if (cp) cp.hidden = true;
     var pp = document.getElementById('postingsPage');
     if (pp) pp.hidden = true;
+    cdHideAux();
     cdSetJournalHidden(false);
   }
   function cdOpenCard(uid) {
@@ -4361,6 +5428,7 @@ function storyCombined() {
     if (cp) cp.hidden = false;
     var pp = document.getElementById('postingsPage');
     if (pp) pp.hidden = true;
+    cdHideAux();
     cdRenderCard();
   }
   function cdShowPostings(uid, opts) {
@@ -4378,6 +5446,7 @@ function storyCombined() {
     if (cp) cp.hidden = true;
     var pp = document.getElementById('postingsPage');
     if (pp) pp.hidden = false;
+    cdHideAux();
     cdRenderPostings();
   }
   function cdShowOpiu() {
@@ -4392,6 +5461,7 @@ function storyCombined() {
     if (cp) cp.hidden = true;
     var pp = document.getElementById('postingsPage');
     if (pp) pp.hidden = false;
+    cdHideAux();
     cdRenderPostings();
   }
   function cdBackToList() {
@@ -4423,6 +5493,11 @@ function storyCombined() {
     var cp = document.getElementById('cardPage');
     if (cp) cp.hidden = false;
     var uidDoc = function (num, type) { var d = cdFindDoc(num, type); return d ? d._uid : null; };
+    if (id === 'item' || id === 'movement') {
+      cdShowAuxPage(id);
+      if (typeof syncPanelTop === 'function') syncPanelTop();
+      return;
+    }
     if (id.indexOf('ship-') === 0) {
       cdClosePage();
       applyState('plus');
@@ -4487,6 +5562,25 @@ function storyCombined() {
       }
       cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
       if (id === 'doc-del-confirm') cdOpenDeleteDialog();
+    } else if (id === 'doc-fill-panel' || id === 'doc-fill-link' || id === 'doc-post-warn') {
+      var uidFill = uidDoc('510044', 'Расходная накладная');
+      cdOpenCard(uidFill);
+      cdView.tab = 'products';
+      cdView.priceLink = id === 'doc-fill-link';
+      cdApplyTabs();
+      cdRenderPanes();
+      cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
+      if (id === 'doc-fill-panel') cdOpenPriceFillPanel();
+      else if (id === 'doc-post-warn') cdOpenPostWarn();
+      else {
+        var linkTbl = document.getElementById('goodsTbl');
+        var linkTh = document.querySelector('#gtHead [data-col="price"]');
+        if (linkTbl && linkTh) {
+          var ltr = linkTbl.getBoundingClientRect();
+          var lhr = linkTh.getBoundingClientRect();
+          linkTbl.scrollLeft += Math.round(lhr.left - ltr.left) - 48;
+        }
+      }
     } else {
       var uid = id === 'doc-posted' ? uidDoc('510291', 'Приходная накладная')
         : id === 'doc-deleted' ? uidDoc('510301', 'Приходная накладная')
@@ -4605,6 +5699,9 @@ function storyCombined() {
   function cdSyncListShip() {
     if (cdView.on) return;
     var btn = document.getElementById('cdBtnShipList');
+    /* кнопка «Отгрузить» в списке — только на страницах с меню отгрузки (documents.html, расходная-накладная.html);
+       в копии задачи documents-mass-post.html хоста меню нет — кнопку не показываем */
+    if (!document.getElementById('shipMenu')) { if (btn && btn.parentNode) btn.parentNode.removeChild(btn); return; }
     var docsSel = cdSelectedShipDocs();
     var place = document.querySelector('.tha__right');
     if (!docsSel.length || !place) { if (btn && btn.parentNode) btn.parentNode.removeChild(btn); return; }
@@ -4649,6 +5746,11 @@ function storyCombined() {
         else if (a === 'post') {
           var dp = cdDocByUid(cdView.uid);
           if (dp && dp.st !== 'posted') {
+            /* без продуктов (или с незаполненными ценами) провести нельзя */
+            if (!((cdView.model && cdView.model.products) || []).length) return;
+            if ((cdView.model.products || []).some(function (pr) { return pr.price === null || pr.price === undefined || pr.price === ''; })) return;
+            /* PB-8307: есть позиции с отклонением цены вне допуска — сначала окно предупреждения */
+            if (cdCardEditable(dp) && cdBadCount(cdView.model) > 0) { cdOpenPostWarn(); return; }
             dp.st = 'posted';
             cdView.model = null;
             cdView.selected = {};
@@ -4690,6 +5792,9 @@ function storyCombined() {
       ptblBar.addEventListener('documents-toolbar-action', function (e) {
         var a = (e.detail && e.detail.action) || '';
         if (a === 'delete') cdOpenDeleteDialog();
+        else if (a === 'filter') cdOpenProdFilterMenu(document.getElementById('btnProdFilter'));
+        else if (a === 'add-products') cdOpenPicker();
+        else if (a === 'price') cdOpenPriceFill();
       });
       ptblBar.addEventListener('documents-toolbar-clear-selection', function () {
         cdView.selected = {};
@@ -4700,6 +5805,48 @@ function storyCombined() {
         cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
       });
     }
+    var prodFilterMenu = document.getElementById('prodFilterMenu');
+    if (prodFilterMenu) {
+      prodFilterMenu.addEventListener('menu-apply', function (e) {
+        cdView.prodKinds = ((e.detail && e.detail.value) || []).slice();
+        cdView.selected = {};
+        cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
+        var fb = document.getElementById('btnProdFilter');
+        if (fb) fb.setAttribute('aria-expanded', 'false');
+      });
+      prodFilterMenu.addEventListener('menu-reset', function () {
+        cdView.prodKinds = [];
+        cdView.selected = {};
+        cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
+      });
+      prodFilterMenu.addEventListener('menu-close', function () {
+        var fb = document.getElementById('btnProdFilter');
+        if (fb) fb.setAttribute('aria-expanded', 'false');
+      });
+    }
+    var goodsColsMenu = document.getElementById('goodsColsMenu');
+    if (goodsColsMenu) {
+      goodsColsMenu.addEventListener('menu-apply', function (e) {
+        var order = (e.detail && e.detail.order) || [];
+        var checked = (e.detail && e.detail.value) || [];
+        if (order.length) cdGoodsOrder = order.slice();
+        GOODS_COLS.forEach(function (c) { cdGoodsHidden[c.key] = checked.length > 0 && checked.indexOf(c.key) === -1; });
+        cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
+      });
+      goodsColsMenu.addEventListener('menu-reset', function () {
+        cdGoodsOrder = GOODS_COLS.map(function (c) { return c.key; });
+        cdGoodsHidden = {};
+        cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
+      });
+      goodsColsMenu.addEventListener('menu-close', function () { goodsColsMenuOpen = false; });
+    }
+    var createMenuHost = document.getElementById('createMenu');
+    if (createMenuHost) {
+      createMenuHost.addEventListener('menu-select', function (e) {
+        var key = (e.detail && e.detail.key) || '';
+        if (key === 'Расходная накладная') cdNewExpenseDoc();
+      });
+    }
     var delHost = document.getElementById('deleteDialog');
     if (delHost) {
       delHost.addEventListener('documents-dialog-action', function (e) {
@@ -4708,6 +5855,89 @@ function storyCombined() {
         else if (a === 'cancel') cdCloseDeleteDialog('cancel');
       });
       delHost.addEventListener('documents-dialog-close', function () { cdView.dialogOpen = false; });
+    }
+    var pickHost = document.getElementById('pickDialog');
+    if (pickHost) {
+      pickHost.addEventListener('documents-dialog-action', function (e) {
+        var a = e.detail && e.detail.action;
+        if (a === 'add') {
+          var n = cdAddPickedProducts();
+          cdClosePicker();
+          if (n) {
+            cdRenderProducts(cdDocByUid(cdView.uid), cdView.model);
+            showSnackResult('Добавлено ' + n + ' ' + cdPluralPos(n), false, 4000, 'success');
+          }
+        } else if (a === 'cancel') cdClosePicker();
+      });
+    }
+    var fillHost = document.getElementById('priceFillDialog');
+    if (fillHost) {
+      fillHost.addEventListener('documents-dialog-action', function (e) {
+        var a = e.detail && e.detail.action;
+        if (a === 'apply') cdConfirmPriceFill();
+        else if (a === 'cancel') cdClosePriceFill();
+      });
+    }
+    var postWarnHost = document.getElementById('postDialog');
+    if (postWarnHost) {
+      postWarnHost.addEventListener('documents-dialog-action', function (e) {
+        var a = e.detail && e.detail.action;
+        if (a === 'post') cdConfirmPostDoc();
+        else if (a === 'cancel' && window.DocumentsAlertDialog) window.DocumentsAlertDialog.close(postWarnHost, 'cancel');
+      });
+      postWarnHost.addEventListener('documents-dialog-close', function () {});
+    }
+    var fillPanel = document.getElementById('shipPanel');
+    if (fillPanel) {
+      fillPanel.addEventListener('right-panel-close', function () { cdFillSyncExpanded(); });
+    }
+    var btnPanelCancel = document.getElementById('btnPanelCancel');
+    if (btnPanelCancel) btnPanelCancel.addEventListener('click', function () { cdClosePriceFill(); });
+    var btnPanelApply = document.getElementById('btnPanelApply');
+    if (btnPanelApply) btnPanelApply.addEventListener('click', function () { cdConfirmPriceFill(); });
+    /* «Назад» на экранах «Элемент номенклатуры» / «Движение товара» (открываются в новой вкладке) */
+    ['moveHeader', 'itemHeader'].forEach(function (hid) {
+      var hd = document.getElementById(hid);
+      if (!hd) return;
+      hd.addEventListener('header-content-action', function (e) {
+        if (!e.detail || e.detail.action !== 'back') return;
+        if (window.history.length > 1) window.history.back();
+        else window.location.href = location.href.split('#')[0].split('?')[0] + '?state=docrn';
+      });
+    });
+    var rowMenu = document.getElementById('rowMenu');
+    if (rowMenu) {
+      rowMenu.addEventListener('menu-select', function (e) {
+        var key = (e.detail && e.detail.key) || '';
+        var uid = cdView.rowMenuUid;
+        if (!key || !uid) return;
+        window.open(cdRowMenuUrl(key === 'movement' ? 'movement' : 'item', uid), '_blank');
+      });
+    }
+    var gtBody = document.getElementById('gtBody');
+    if (gtBody) {
+      gtBody.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('.mp-rowmenu') : null;
+        if (!b) return;
+        e.preventDefault();
+        var uid = b.getAttribute('data-rowmenu-id');
+        var p = null;
+        ((cdView.model && cdView.model.products) || []).forEach(function (x) {
+          if (String(x.uid) === String(uid)) p = x;
+        });
+        if (p) cdOpenRowMenu(p, b);
+      });
+    }
+    var fillCatMenu = document.getElementById('priceCatMenu');
+    if (fillCatMenu) {
+      fillCatMenu.addEventListener('menu-select', function (e) {
+        var k = e.detail && (e.detail.key || (e.detail.item && e.detail.item.key));
+        if (k) { cdView.fillCat = k; cdFillForm(); }
+      });
+      fillCatMenu.addEventListener('menu-close', function () {
+        var f = document.getElementById('cdFillCatSelect');
+        if (f) f.setAttribute('aria-expanded', 'false');
+      });
     }
     var btnBack = document.getElementById('btnPostingsBack');
     if (btnBack) btnBack.addEventListener('click', function () {
